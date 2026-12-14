@@ -61,6 +61,8 @@ est-3jo-odiga/
 │   │   └── RouteSegment.swift
 │   ├── Services/
 │   │   ├── Location/                       # 위치 권한과 실시간 위치 갱신
+│   │   ├── Networking/                     # 공통 HTTP 요청과 JSON 변환
+│   │   │   └── HTTPClient.swift
 │   │   ├── Places/                         # 한국관광공사 관광정보 조회와 추천
 │   │   ├── Weather/                        # 추천에 사용할 날씨 정보 조회
 │   │   ├── Directions/                     # MapKit 도보·자동차, 카카오맵 버스 경로
@@ -78,7 +80,7 @@ est-3jo-odiga/
 └── GLTTTests/                               # 테스트 타깃을 추가할 때 생성
 ```
 
-이 트리는 앱의 구현 목표를 보여준다. 현재 공용 모델, `PlanningDraft`, 최근 경로 저장소와 테마 저장 코드가 구현되어 있다. `AppDelegate.swift`와 `SceneDelegate.swift`의 현재 위치는 `GLTT/` 바로 아래다. 화면별 스토리보드와 외부 서비스는 화면 구현 순서에 따라 추가한다.
+이 트리는 앱의 구현 목표를 보여준다. 현재 공용 모델, `PlanningDraft`, 최근 경로 저장소, 테마 저장 코드와 공통 HTTP 요청 코드가 구현되어 있다. `AppDelegate.swift`와 `SceneDelegate.swift`의 현재 위치는 `GLTT/` 바로 아래다. 화면별 스토리보드와 외부 서비스는 화면 구현 순서에 따라 추가한다.
 
 ## 화면 연결과 상태
 
