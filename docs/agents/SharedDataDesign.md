@@ -1,6 +1,6 @@
 # 공용 모델과 저장 계층 설계
 
-PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 경로 재사용에서 공유할 데이터와 저장 인터페이스를 정의한다. 기존 앱에는 Core Data 컨테이너가 있으며 데이터 모델은 비어 있다. 아래 구조는 구현 목표다. 화면의 동작과 예외 조건은 [화면별 개발 계획](./ImplementationPlan.md#화면별-가이드)에서 연결된 가이드를 따른다.
+PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 경로 재사용에서 공유할 데이터와 저장 인터페이스를 정의한다. 화면의 동작과 예외 조건은 [화면별 개발 계획](./ImplementationPlan.md#화면별-가이드)에서 연결된 가이드를 따른다.
 
 ## 코드 배치와 의존 관계
 
@@ -56,11 +56,11 @@ protocol RecentRouteStore {
 | 엔티티 | 속성 | 관계 |
 | --- | --- | --- |
 | `SavedRouteEntity` | `id: String`(UUID 문자열, 고유 제약), `createdAt: Date`, `scheduleKind: String`, `durationMinutes: Integer 64`, `transportMode: String` | `stops`는 방문 항목과의 일대다 관계. 최소 한 곳을 저장한다. |
-| `SavedRouteStopEntity` | `position: Integer 32`, `placeID: String`, `name: String`, `category: String`, `latitude: Double`, `longitude: Double`, `openingHours: String?`, `thumbnailURL: String?` | `route`는 역관계이며 각 항목은 한 경로에 속한다. |
+| `SavedRouteStopEntity` | `position: Integer 32`, `placeID: String`, `name: String`, `category: String`, `latitude: Double`, `longitude: Double`, `openingHours: String?`, `thumbnailURL: String?` | `route`는 역관계다. Core Data 모델에서는 선택값으로 정의하고, 저장소는 방문 항목을 만들 때 한 경로에 연결한다. |
 
 `stops`의 삭제 규칙은 `Cascade`로 설정해 경로 삭제 시 방문 항목도 정리한다. `position`은 저장 시 0부터 연속으로 부여하고, 복원할 때 이 값으로 정렬한다. 같은 장소가 다른 경로에 들어가도 경로별로 장소 이름과 좌표를 보관해 최근 경로를 앱 실행 후 즉시 열 수 있다. [Apple Core Data 연관 데이터 삭제 규칙](https://developer.apple.com/documentation/coredata/nsdeleterule/cascadedeleterule)
 
-기존 `NSPersistentContainer(name: "GLTT")`를 재사용하고, 저장소는 로드가 완료된 컨테이너를 주입받는다. 최근 경로의 조회·쓰기·삭제에 전용 백그라운드 컨텍스트 한 개를 사용한다. 컨텍스트의 `perform` 안에서 조회, 추가, 오래된 항목 삭제, 저장까지 처리해 같은 저장소에 동시에 요청이 와도 순서대로 적용한다. 이 컨텍스트는 부모 컨텍스트 없이 컨테이너의 영구 저장소에 연결한다. [Apple Core Data 백그라운드 처리](https://developer.apple.com/documentation/coredata/using-core-data-in-the-background), [Apple Core Data 저장 동작](https://developer.apple.com/documentation/coredata/nsmanagedobjectcontext/save())
+`AppDelegate.loadRecentRouteStore()`는 기존 `NSPersistentContainer(name: "GLTT")` 구성으로 저장소를 로드하고, 앱에서 공유할 `RecentRouteStore`를 반환한다. 기존 빈 모델 버전은 보존하고 새 엔티티가 있는 `GLTTV2`로 자동 변환한다. 최근 경로의 조회·쓰기·삭제는 전용 백그라운드 컨텍스트의 `perform`에서 순서대로 처리한다. 이 컨텍스트는 부모 컨텍스트 없이 컨테이너의 영구 저장소에 연결한다. [Apple Core Data 백그라운드 처리](https://developer.apple.com/documentation/coredata/using-core-data-in-the-background), [Apple Core Data 저장 동작](https://developer.apple.com/documentation/coredata/nsmanagedobjectcontext/save())
 
 새 경로를 추가할 때 10개를 초과하는 만큼 가장 오래된 기존 항목을 같은 저장 작업에서 제거한다. 추가와 삭제를 모두 준비한 뒤 한 번 저장하고, 실패하면 컨텍스트의 변경을 되돌린 뒤 오류를 반환한다. 저장 가능한 경로가 10개인 경우에는 새 1개가 추가되고 가장 오래된 기존 경로 1개가 제거된다.
 
