@@ -6,8 +6,9 @@ final class AppDelegate: UIResponder {
 
   private var recentRouteStoreTask: Task<CoreDataRecentRouteStore, Error>?
 
-  // MARK: - Recent route storage
+  // MARK: - 최근 경로 저장소
 
+  /// 저장소를 처음 요청할 때 로드하고, 호출자들이 같은 인스턴스를 공유하도록 한다.
   func loadRecentRouteStore() async throws -> any RecentRouteStore {
     if let task = self.recentRouteStoreTask {
       return try await task.value
@@ -16,6 +17,7 @@ final class AppDelegate: UIResponder {
     let task = Task {
       let container = NSPersistentContainer(name: "GLTT")
       let description = container.persistentStoreDescriptions.first
+      // 저장소는 백그라운드에서 열고 기존 데이터는 새 모델 버전에 맞춰 자동으로 변환한다.
       description?.shouldAddStoreAsynchronously = true
       description?.shouldMigrateStoreAutomatically = true
       description?.shouldInferMappingModelAutomatically = true
@@ -36,6 +38,7 @@ final class AppDelegate: UIResponder {
     do {
       return try await task.value
     } catch {
+      // 로드 실패를 캐시에서 지워 다음 요청이 다시 시도할 수 있게 한다.
       self.recentRouteStoreTask = nil
       throw error
     }

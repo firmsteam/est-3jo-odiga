@@ -1,12 +1,14 @@
 import CoreData
 import Foundation
 
-// The store accesses its context only through the context's private queue.
+/// Core Data에 최근 경로를 저장한다. 백그라운드 컨텍스트의 전용 대기열에서 작업을 순서대로 처리한다.
+/// 여러 작업에서 공유할 수 있도록 컨텍스트 접근은 `perform` 안에서만 수행한다.
 nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked Sendable {
   private static let maximumRecentRoutes = 10
 
   private let context: NSManagedObjectContext
 
+  /// 영구 저장소를 로드한 컨테이너를 받아, 최근 경로용 컨텍스트를 한 번 생성한다.
   init(container: NSPersistentContainer) {
     self.context = container.newBackgroundContext()
   }
@@ -22,6 +24,7 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
   func save(_ route: SavedRoute) async throws -> SavedRoute {
     try await self.context.perform {
       let storedRoutes = try self.context.fetch(Self.recentRoutesRequest())
+      // 동일 요청이 재시도돼도 기록을 중복 추가하지 않도록 저장 ID와 내용을 확인한다.
       if let existing = storedRoutes.first(where: { $0.id == route.id.uuidString }) {
         let savedRoute = try Self.savedRoute(from: existing)
         guard route == savedRoute else {
@@ -31,6 +34,7 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
       }
 
       self.insert(route)
+      // 새 경로를 포함해 열 개를 남긴다. 추가와 오래된 경로 삭제를 함께 저장한다.
       for oldestRoute in storedRoutes.dropFirst(Self.maximumRecentRoutes - 1) {
         self.context.delete(oldestRoute)
       }
@@ -54,6 +58,7 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
 
   private static func recentRoutesRequest() -> NSFetchRequest<SavedRouteEntity> {
     let request = NSFetchRequest<SavedRouteEntity>(entityName: "SavedRouteEntity")
+    // 생성 시각이 같은 경로도 조회나 삭제 때마다 순서가 같도록 ID를 보조 기준으로 쓴다.
     request.sortDescriptors = [
       NSSortDescriptor(keyPath: \SavedRouteEntity.createdAt, ascending: false),
       NSSortDescriptor(keyPath: \SavedRouteEntity.id, ascending: false),
@@ -65,10 +70,10 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
     let entity = SavedRouteEntity(context: self.context)
     entity.id = route.id.uuidString
     entity.createdAt = route.createdAt
-    entity.scheduleKind = route.plan.schedule.kind.rawValue
     entity.durationMinutes = Int64(route.plan.schedule.durationMinutes)
     entity.transportMode = route.plan.transportMode.rawValue
 
+    // 저장 경로에서 장소를 다시 조회할 필요가 없도록 방문지 정보와 순서를 함께 보존한다.
     for (index, place) in route.plan.stops.enumerated() {
       let stop = SavedRouteStopEntity(context: self.context)
       stop.position = Int32(index)
@@ -86,13 +91,13 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
   private static func savedRoute(from entity: SavedRouteEntity) throws -> SavedRoute {
     let invalidRoute = RecentRouteStoreError.invalidSavedRoute(entity.id)
     guard let id = UUID(uuidString: entity.id),
-          let kind = TripSchedule.Kind(rawValue: entity.scheduleKind),
-          let schedule = TripSchedule(kind: kind, durationMinutes: Int(entity.durationMinutes)),
+          let schedule = TripSchedule(durationMinutes: Int(entity.durationMinutes)),
           let transportMode = TransportMode(rawValue: entity.transportMode)
     else {
       throw invalidRoute
     }
 
+    // Core Data 관계는 집합이므로 저장한 위치 번호로 방문 순서를 복원하고 누락을 검사한다.
     let orderedStops = entity.stops.sorted { $0.position < $1.position }
     let places = try orderedStops.enumerated().map { index, stop in
       guard index == Int(stop.position), let category = PlaceCategory(rawValue: stop.category)
@@ -121,6 +126,7 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
     do {
       try self.context.save()
     } catch {
+      // 실패한 요청의 변경을 되돌려 다음 저장이나 조회에 섞이지 않게 한다.
       self.context.rollback()
       throw error
     }
