@@ -8,6 +8,11 @@
 ## 전문 용어
 - 전문 용어를 사용해서 설명할 경우, 쉬운 설명을 함께 포함한다.
 
+## 프로젝트 개발 가이드
+
+- 화면 동작, 예외 조건, 요구사항은 [앱 기획 통합 명세](./docs/product/GyulleongttungttangAppSpecification.md)에서 확인한다.
+- 기능을 구현하거나 파일 배치, 스토리보드, 화면 전환을 변경할 때는 [개발 가이드](./docs/agents/DevelopmentGuide.md)에서 해당 화면의 경로와 책임 범위를 확인한다.
+
 ## 보안
 - 키 파일, 인증서 등 보안과 관련된 파일에는 절대 접근하지 않는다.
 - 접근이 필요한 경우 반드시 사용자의 허가를 요청한다.
@@ -32,7 +37,7 @@ feat(auth): add JWT login endpoint
 
 ## Swift 스타일 가이드
 
-이 절은 전수열과 StyleShare의 Swift 스타일 가이드를 요약했다. 세부 규칙과 코드 예시는 [SwiftStyleGuide.md](./SwiftStyleGuide.md)를 참조한다. 원본은 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)에 따라 제공된다.
+이 절은 전수열과 StyleShare의 Swift 스타일 가이드를 요약했다. 세부 규칙과 코드 예시는 [SwiftStyleGuide.md](./docs/agents/SwiftStyleGuide.md)를 참조한다. 원본은 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)에 따라 제공된다.
 
 원본에 명시하지 않은 규칙은 [Swift API Design Guidelines](https://swift.org/documentation/api-design-guidelines)와 [SE-0005](https://github.com/apple/swift-evolution/blob/master/proposals/0005-objective-c-name-translation.md)를 따른다.
 
