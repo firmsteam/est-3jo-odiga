@@ -4,53 +4,43 @@ import UIKit
 @main
 final class AppDelegate: UIResponder {
 
-  // MARK: - Core Data stack
+  private var recentRouteStoreTask: Task<CoreDataRecentRouteStore, Error>?
 
-  lazy var persistentContainer: NSPersistentContainer = {
-    /*
-    The persistent container for the application. This implementation
-    creates and returns a container, having loaded the store for the
-    application to it. This property is optional since there are legitimate
-    error conditions that could cause the creation of the store to fail.
-    */
-    let container = NSPersistentContainer(name: "GLTT")
-    container.loadPersistentStores { _, error in
-      if let error = error as NSError? {
-        // Replace this implementation with code to handle the error appropriately.
-        // fatalError() causes the application to generate a crash log and terminate. You should
-        // not use this function in a shipping application, although it may be useful during
-        // development.
+  // MARK: - 최근 경로 저장소
 
-        /*
-        Typical reasons for an error here include:
-        * The parent directory does not exist, cannot be created, or disallows writing.
-        * The persistent store is not accessible due to permissions or data protection when the
-          device is locked.
-        * The device is out of space.
-        * The store could not be migrated to the current model version.
-        Check the error message to determine what the actual problem was.
-        */
-        fatalError("Unresolved error \(error), \(error.userInfo)")
-      }
+  /// 저장소를 처음 요청할 때 로드하고, 호출자들이 같은 인스턴스를 공유하도록 한다.
+  func loadRecentRouteStore() async throws -> any RecentRouteStore {
+    if let task = self.recentRouteStoreTask {
+      return try await task.value
     }
-    return container
-  }()
 
-  // MARK: - Core Data Saving support
+    let task = Task {
+      let container = NSPersistentContainer(name: "GLTT")
+      let description = container.persistentStoreDescriptions.first
+      // 저장소는 백그라운드에서 열고 기존 데이터는 새 모델 버전에 맞춰 자동으로 변환한다.
+      description?.shouldAddStoreAsynchronously = true
+      description?.shouldMigrateStoreAutomatically = true
+      description?.shouldInferMappingModelAutomatically = true
 
-  func saveContext() {
-    let context = self.persistentContainer.viewContext
-    if context.hasChanges {
-      do {
-        try context.save()
-      } catch {
-        // Replace this implementation with code to handle the error appropriately.
-        // fatalError() causes the application to generate a crash log and terminate. You should
-        // not use this function in a shipping application, although it may be useful during
-        // development.
-        let nserror = error as NSError
-        fatalError("Unresolved error \(nserror), \(nserror.userInfo)")
+      let _: Void = try await withCheckedThrowingContinuation { continuation in
+        container.loadPersistentStores { _, error in
+          if let error {
+            continuation.resume(throwing: error)
+          } else {
+            continuation.resume()
+          }
+        }
       }
+      return CoreDataRecentRouteStore(container: container)
+    }
+    self.recentRouteStoreTask = task
+
+    do {
+      return try await task.value
+    } catch {
+      // 로드 실패를 캐시에서 지워 다음 요청이 다시 시도할 수 있게 한다.
+      self.recentRouteStoreTask = nil
+      throw error
     }
   }
 }
