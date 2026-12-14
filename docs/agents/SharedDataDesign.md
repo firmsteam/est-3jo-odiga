@@ -1,6 +1,6 @@
 # 공용 모델과 저장 계층 설계
 
-PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 경로 재사용에서 공유할 데이터와 저장 인터페이스를 정의한다. 화면의 동작과 예외 조건은 [화면별 개발 계획](./ImplementationPlan.md#화면별-가이드)에서 연결된 가이드를 따른다.
+PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 경로 재사용에 사용할 공용 모델과 저장소의 현재 구현을 설명한다. 화면과 외부 API를 연결할 때는 [화면별 개발 계획](./ImplementationPlan.md#화면별-가이드)을 따른다.
 
 ## 코드 배치와 의존 관계
 
@@ -8,9 +8,9 @@ PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 
 | --- | --- |
 | `GLTT/Models/` | 화면과 서비스 사이에서 주고받는 Swift 값 타입. 장소, 일정, 이동 수단, 경로와 최근 경로를 정의한다. |
 | `GLTT/Features/Planning/` | 새 일정 흐름의 `PlanningDraft`. 탭 전환과 화면 복귀 시 필요한 현재 선택을 유지한다. |
-| `GLTT/Services/Places/`, `GLTT/Services/Directions/` | 관광공사·카카오맵 응답 및 MapKit 결과를 공용 모델로 변환하는 코드. |
+| `GLTT/Services/Places/`, `GLTT/Services/Directions/` | 외부 연동을 추가할 때 관광공사·카카오맵 응답과 MapKit 결과를 공용 모델로 변환할 위치. |
 | `GLTT/Services/Persistence/` | `RecentRouteStore` 인터페이스, `CoreDataRecentRouteStore` 구현, `GLTT.xcdatamodeld`와 엔티티 변환 코드. |
-| `GLTT/App/Theme/` | `AppTheme`과 `UserDefaults`를 통한 테마 읽기·저장. |
+| `GLTT/App/Theme/` | `AppTheme`, `ThemeStore`, UIKit 적용값인 `AppTheme.interfaceStyle`. |
 
 화면은 필요한 공용 모델과 서비스 인터페이스를 화면 전환 코드에서 받는다. 저장소에서 사용하는 `NSManagedObject`나 외부 API의 응답 타입은 각 서비스 안에서 Swift 값으로 변환해 화면에 전달한다.
 
@@ -22,13 +22,14 @@ PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 
 | `PlaceCategory` | `restaurant`, `cafe`, `nature`, `activity`, `culture`. 화면 표시명과 저장용 식별값을 별도로 관리한다. | PLN-01~03, RT-01~02 |
 | `Place` | `id: String`(관광공사 장소 식별자), `name: String`, `category: PlaceCategory`, `coordinate: Coordinate`, `openingHours: String?`, `thumbnailURL: URL?`. 영업시간은 받은 문구를 보존한다. | PLN-02~03, RT-01~02, RCN-01 |
 | `PlanningDraft` | `origin: Coordinate?`, `radiusMeters: Int?`, `selectedCategories: [PlaceCategory]`, `likedPlacesByCategory: [PlaceCategory: [Place]]`, `selectedPlacesByCategory: [PlaceCategory: Place]`. 같은 일정의 각 단계가 이 상태를 공유한다. | PLN-01~03 |
-| `TripSchedule` | `durationMinutes: Int`는 확정된 양의 일정 시간이다. 화면에서 하루·반일·사용자 지정 옵션을 제공할 때는 선택 결과를 분으로 변환해 전달한다. | RT-01, RCN-01에서 복원 |
+| `TripSchedule` | `init?(durationMinutes:)`는 0 이하를 거부한다. 일정 시간은 분 단위 양의 정수 하나로 표현하며, 화면의 하루·반일·사용자 지정 옵션은 시간으로 변환해 전달한다. | RT-01, RCN-01에서 복원 |
 | `TransportMode` | `walking`, `bus`, `automobile`. 화면 표시명은 도보·버스·자동차다. | RT-01~02, RCN-01, 경로 서비스 |
-| `RoutePlan` | `schedule: TripSchedule`, `transportMode: TransportMode`, `stops: [Place]`. 배열 순서가 곧 방문 순서다. 저장과 안내에 넘기는 코스는 한 곳 이상의 방문 장소를 가진다. | RT-01~02, RCN-01 |
+| `RoutePlan` | `schedule: TripSchedule`, `transportMode: TransportMode`, `stops: [Place]`. 배열 순서가 곧 방문 순서다. 방문지가 없거나 하나라도 좌표가 유효하지 않으면 `init?(schedule:transportMode:stops:)`가 `nil`을 반환한다. | RT-01~02, RCN-01 |
 | `SavedRoute` | `id: UUID`, `createdAt: Date`, `plan: RoutePlan`. 저장 ID로 목록 행을 식별하고 선택 삭제한다. | RT-01, RCN-01, 저장소 |
-| `RouteSegment` | 한 출발지와 목적지 사이의 `distanceMeters: Double`, `expectedTravelTime: TimeInterval`(초), `polyline: [Coordinate]`, `steps: [RouteStep]`. `RouteStep`은 구간 이동 수단·거리·시간과 필요 시 안내 문구 또는 버스 노선·정류장을 담는다. | `Services/Directions`, RT-02 |
+| `RouteSegment` | 한 출발지와 목적지 사이의 `distanceMeters: Double`, `expectedTravelTime: TimeInterval`(초), `polyline: [Coordinate]`, `steps: [RouteStep]`. `RouteStep`은 이동 수단·거리·시간과 선택값인 안내 문구 및 `busRide`를 담는다. `RouteStep.BusRide`는 노선 번호, 선택값인 노선 유형, 이동 순서대로 정렬된 정류장 이름을 담는다. | `Services/Directions`, RT-02 |
 
-- PLN-01의 반경은 `1,000·3,000·5,000·10,000·20,000m` 중 하나다. PLN-02에서는 각 카테고리 안에서 장소 ID 기준으로 Like를 최대 3개까지 보관한다. PLN-03은 Like가 있는 카테고리마다 한 곳을 확정한다.
+- PLN-01은 `PlanningDraft.availableRadiiMeters`에서 선택지를 가져와 `setRadius(_:)`로 반영하고, `setCategories(_:)`로 선택 카테고리를 갱신한다. 반경을 바꾸면 선택을 보존하며, 카테고리를 해제하면 해당 카테고리의 Like와 확정 장소를 제거한다.
+- PLN-02는 `like(_:)`를 호출한다. 선택한 카테고리에 한해 장소 ID 중복을 막고 최대 3개를 저장한다. PLN-03은 `selectPlace(_:)`로 Like 목록에서 한 곳을 확정한 뒤 `confirmedPlaces`를 RT-01에 넘긴다. 이 배열은 카테고리 선택 순서로 반환된다.
 - RT-01은 새 일정의 확정 장소에만 가까운 순 초기 정렬을 적용한다. RCN-01에서 연 경로와 RT-02에서 순서 변경으로 돌아온 경로는 전달받은 배열 순서를 그대로 편집한다.
 - 탐색 좌표와 선택 목록은 일정 작성 중 메모리에 둔다. RT-02는 안내 시작 시 현재 위치를 받아 경로선을 조회하고 다음 방문 장소의 ETA(도착 예정 시각)를 계산한다. 경로선과 갱신 상태는 안내 화면에서 관리하며, 최근 경로에는 방문지 좌표와 확정된 경로 설정을 저장한다.
 - 도보와 자동차의 `RouteSegment`는 MapKit 기본 `MKDirections`, 버스는 카카오맵 대중교통 REST API 결과로 만든다. 버스 안내는 경로의 예상 소요 시간과 노선·정류장 정보를 사용한다. [연동 및 개발 범위](./DevelopmentGuide.md#여행-코스-생성과-경로-안내)
@@ -36,7 +37,7 @@ PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 
 ## 최근 경로 저장 인터페이스
 
 ```swift
-protocol RecentRouteStore {
+nonisolated protocol RecentRouteStore {
   func fetchRecentRoutes() async throws -> [SavedRoute]
   func save(_ route: SavedRoute) async throws -> SavedRoute
   func deleteRoutes(ids: Set<UUID>) async throws
@@ -45,11 +46,11 @@ protocol RecentRouteStore {
 
 | 호출 | 동작 |
 | --- | --- |
-| `fetchRecentRoutes()` | 생성일이 최신인 순으로 최대 10개를 반환한다. 생성일이 같으면 UUID 문자열로 순서를 고정한다. 조회 성공 시 빈 배열은 저장된 경로가 없음을 뜻하고, 조회 실패는 오류로 전달한다. |
-| `save(_:)` | RT-01에서 `안내 시작`을 한 번 실행할 때 UUID와 생성 시각을 만들고, 같은 요청을 재시도할 때 재사용한다. 보관 중인 동일 UUID의 같은 내용은 기존 저장 결과를 반환하고, 내용이 다른 경우는 충돌 오류로 처리한다. 저장 성공 시 호출자가 얻은 `RoutePlan`으로 RT-02를 연다. |
+| `fetchRecentRoutes()` | 생성일 내림차순으로 최대 10개를 반환한다. 생성일이 같으면 UUID 문자열 내림차순을 사용한다. 조회 성공 시 빈 배열은 저장된 경로가 없음을 뜻하며, 잘못된 경로 데이터를 읽으면 `RecentRouteStoreError.invalidSavedRoute`를 전달한다. |
+| `save(_:)` | RT-01에서 `안내 시작`을 한 번 실행할 때 `SavedRoute(plan:)`을 만들고, 같은 요청을 재시도할 때 해당 값을 재사용한다. 보관 중인 동일 UUID의 같은 값은 기존 결과를 반환하고, 값이 다르면 `RecentRouteStoreError.conflictingRouteID`를 전달한다. 성공한 `SavedRoute`의 `plan`으로 RT-02를 연다. |
 | `deleteRoutes(ids:)` | RCN-01에서 확인한 UUID만 삭제한다. 이미 사라진 ID 또는 빈 집합은 삭제할 항목이 없는 것으로 처리한다. 성공 후 RCN-01에서 목록을 다시 조회한다. |
 
-저장 오류는 화면이 받은 편집 상태와 분리한다. 실패하면 RT-01은 방문 순서와 선택을 유지하고, RCN-01은 마지막으로 표시한 목록을 유지한 채 오류나 재시도 동작을 제공한다. 최근 경로에서 다시 연 `RoutePlan`의 편집은 다음 `안내 시작`에서 새 최근 경로로 기록된다.
+RT-01과 RCN-01은 `try await appDelegate.loadRecentRouteStore()`가 돌려주는 같은 저장소를 사용하도록 연결한다. 처음 요청할 때 저장소를 로드하며, 로드에 실패하면 다음 호출에서 다시 시도할 수 있다. 저장에 실패하면 RT-01은 편집값을 유지하고, RCN-01은 마지막 목록을 유지한 채 오류와 재시도를 표시한다. 최근 경로에서 다시 연 `RoutePlan`의 편집은 다음 `안내 시작`에서 새 최근 경로로 기록한다.
 
 ## Core Data 엔티티
 
@@ -66,12 +67,13 @@ protocol RecentRouteStore {
 
 ## 테마와 파일 저장
 
-- `AppTheme`은 `system`, `light`, `dark`로 정의한다. `App/Theme`에서 `UserDefaults`에 저장하고 앱 시작 시 복원한다. 저장값이 비어 있거나 지원하지 않는 값이면 `system`을 적용한다.
+- `AppTheme`은 `system`, `light`, `dark`로 정의한다. `ThemeStore.theme`이 `UserDefaults`에서 읽고 쓰며, 빈 값이나 지원하지 않는 값은 `system`으로 처리한다. `SceneDelegate`는 창을 연결할 때 복원된 테마의 `interfaceStyle`을 적용한다.
 - 이미지나 다운로드 파일을 오프라인에서 재사용해야 할 때 파일 저장을 추가한다. 최초 경로 저장은 Core Data의 장소 정보와 썸네일 URL로 구성한다. 프로젝트 저장소 정책은 [개발 가이드](./DevelopmentGuide.md#데이터-모델과-저장소)를 따른다.
 
-## 구현 순서와 검증
+## 검증과 화면 연결
 
-1. 공용 값 모델과 `RecentRouteStore` 인터페이스를 먼저 정의한다. 추천·경로·최근 경로 담당자는 같은 모델과 예시 데이터를 사용해 화면 작업을 병렬로 진행할 수 있다.
-2. 기존 Core Data 모델에 저장 경로와 방문 항목을 추가하고, `CoreDataRecentRouteStore`의 조회·저장·삭제를 구현한다. 수정한 방문 순서와 테마가 앱을 다시 실행한 뒤에도 복원되는지 확인한다.
-3. RT-01과 RCN-01에 같은 저장소를 연결한다. 11번째 저장, 같은 저장 요청의 재시도, 여러 저장 요청의 동시 처리, 다중 삭제, 저장 실패 시 롤백을 확인한다.
-4. RT-02에 `RoutePlan`과 경로 조회 서비스를 연결한다. 저장 경로가 원래 방문 순서로 열리고, 경로선과 ETA가 현재 위치를 기준으로 새로 계산되는지 확인한다.
+공용 모델과 저장 계층은 iOS 빌드와 임시 SQLite 저장소로 검증했다. 초기 빈 모델과 `GLTTV2`에서 `GLTTV3`로 변환한 뒤 기존 경로를 복원하고 새 경로를 저장하는 흐름, 11번째 저장, 동일 요청 재시도, 동시 저장, 선택 삭제, 저장 실패 후 변경 되돌리기를 확인했다.
+
+1. PLN-01~03은 같은 `PlanningDraft`를 사용해 화면 전환 시 선택을 전달한다.
+2. RT-01과 RCN-01에 공용 저장소를 연결하고, 화면에서 저장 성공·실패·재시도와 선택 삭제를 확인한다.
+3. RT-02에 `RoutePlan`과 경로 조회 서비스를 연결한다. 저장 경로가 원래 방문 순서로 열리고, 경로선과 ETA가 현재 위치를 기준으로 새로 계산되는지 확인한다.

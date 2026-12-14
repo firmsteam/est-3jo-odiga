@@ -28,11 +28,14 @@ est-3jo-odiga/
 │   │   ├── SceneDelegate.swift
 │   │   ├── Navigation/                     # 탭 구성과 화면 전환
 │   │   └── Theme/                          # 시스템·라이트·다크 테마
+│   │       ├── AppTheme+UIKit.swift
+│   │       └── ThemeStore.swift
 │   ├── Features/
 │   │   ├── Home/                           # HOM-01 · 홈
 │   │   │   ├── Home.storyboard
 │   │   │   └── HomeViewController.swift
 │   │   ├── Planning/
+│   │   │   ├── PlanningDraft.swift         # 탐색 조건과 선택 상태
 │   │   │   ├── SearchFilters/              # PLN-01 · 탐색 범위와 카테고리
 │   │   │   │   ├── SearchFilters.storyboard
 │   │   │   │   └── SearchFiltersViewController.swift
@@ -52,14 +55,20 @@ est-3jo-odiga/
 │   │   └── RecentRoutes/                   # RCN-01 · 최근 경로 목록
 │   │       ├── RecentRoutes.storyboard
 │   │       └── RecentRoutesViewController.swift
-│   ├── Models/                             # 장소, 여행 일정, 경로, 이동 수단
+│   ├── Models/
+│   │   ├── Place.swift
+│   │   ├── RoutePlan.swift
+│   │   └── RouteSegment.swift
 │   ├── Services/
 │   │   ├── Location/                       # 위치 권한과 실시간 위치 갱신
 │   │   ├── Places/                         # 한국관광공사 관광정보 조회와 추천
 │   │   ├── Weather/                        # 추천에 사용할 날씨 정보 조회
 │   │   ├── Directions/                     # MapKit 도보·자동차, 카카오맵 버스 경로
 │   │   └── Persistence/                    # 최근 경로 저장·조회·삭제
-│   │       └── GLTT.xcdatamodeld/
+│   │       ├── CoreDataRecentRouteStore.swift
+│   │       ├── GLTT.xcdatamodeld/
+│   │       ├── RecentRouteStore.swift
+│   │       └── SavedRouteEntity.swift
 │   ├── Resources/
 │   │   ├── Assets.xcassets/
 │   │   └── Base.lproj/
@@ -69,7 +78,7 @@ est-3jo-odiga/
 └── GLTTTests/                               # 테스트 타깃을 추가할 때 생성
 ```
 
-이 트리는 앱의 구현 목표를 보여준다. 소스와 리소스는 기능을 구현하는 단계에 맞춰 배치한다.
+이 트리는 앱의 구현 목표를 보여준다. 현재 공용 모델, `PlanningDraft`, 최근 경로 저장소와 테마 저장 코드가 구현되어 있다. `AppDelegate.swift`와 `SceneDelegate.swift`의 현재 위치는 `GLTT/` 바로 아래다. 화면별 스토리보드와 외부 서비스는 화면 구현 순서에 따라 추가한다.
 
 ## 화면 연결과 상태
 
@@ -117,5 +126,5 @@ POI(Point of Interest)는 관광지, 식당, 카페처럼 방문할 만한 장�
 
 1. **앱 뼈대와 화면 전환** — UIKit과 화면별 스토리보드로 홈·최근 경로 탭을 연결한다. Auto Layout으로 화면을 배치하고, 새 일정과 최근 경로가 같은 경로 설정 화면으로 진입하는 흐름을 확인한다.
 2. **위치와 장소 추천** — 위치 권한과 실시간 위치 갱신을 구현하고, 한국관광공사 API에서 제주 POI 후보를 가져온다. 관심사, 위치, 시간대, 날씨에 따라 추천 후보가 달라지는지 확인한다. 권한 거부, 추천 예외, Like 제한, 카테고리별 장소 확정도 점검한다.
-3. **코스 생성과 저장** — 하루·반일·사용자 지정 일정과 이동 수단별 코스를 구현하고, 방문 순서를 조정할 수 있게 한다. Core Data 저장·복원·선택 삭제와 11번째 저장 시 가장 오래된 경로 삭제를 확인한다.
+3. **코스 생성과 저장** — 하루·반일·사용자 지정 일정과 이동 수단별 코스를 구현하고, 방문 순서를 조정할 수 있게 한다. 구현된 `RecentRouteStore`를 경로 설정과 최근 경로 화면에 연결해 저장·복원·선택 삭제를 검증한다.
 4. **지도와 경로 안내** — MapKit에 현재 위치와 경로를 표시한다. 도보·자동차는 `MKDirections`, 버스는 카카오맵 대중교통 조회 결과로 각각 타임라인과 ETA를 구성한다. 제주 내 출발지와 도착지를 기준으로 각 이동 수단의 경로 표시와 소요 시간을 확인한다.

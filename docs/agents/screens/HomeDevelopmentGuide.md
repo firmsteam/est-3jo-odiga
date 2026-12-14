@@ -4,7 +4,7 @@
 
 ## 기능과 화면 전환
 
-- 상단 왼쪽에 테마 메뉴 버튼을 두고 시스템·라이트·다크 중 현재 선택에 체크를 표시한다. 초기값은 시스템이다. 선택 즉시 메뉴를 닫고 현재 창의 화면 전체에 테마를 적용한다. `App/Theme`에서 설정을 관리하고 `UserDefaults`에 보존한다.
+- 상단 왼쪽에 테마 메뉴 버튼을 두고 `AppTheme.allCases`의 시스템·라이트·다크를 표시한다. 현재 체크 상태는 `ThemeStore.theme`에서 읽고, 선택 시 같은 속성에 저장한 뒤 창의 `overrideUserInterfaceStyle`에 선택값의 `interfaceStyle`을 적용하고 메뉴를 닫는다. 앱 시작 시 복원은 `SceneDelegate`가 맡는다. [테마 저장 방식](../SharedDataDesign.md#테마와-파일-저장)
 - 메인 일러스트, 서비스 소개, `시작하기` 버튼을 표시한다. 소개 문구는 상세 설명의 확정 문구인 “어디 갈지 고민될 땐, 일단 굴려보세요”를 적용한다.
 - `시작하기`는 새 일정 만들기 흐름의 [PLN-01](./SearchFiltersDevelopmentGuide.md)을 연다. 위치 권한 확인은 진입한 PLN-01에서 한 번 처리한다. 하단 `최근 경로` 탭은 [RCN-01](./RecentRoutesDevelopmentGuide.md)을 연다.
 - PLN-01의 권한 팝업 닫기, RT-02의 안내 종료, RCN-01 빈 상태의 `일정 만들기`는 모두 일정 만들기 탭의 홈으로 돌아온다.
