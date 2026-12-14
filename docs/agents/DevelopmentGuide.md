@@ -19,6 +19,7 @@ est-3jo-odiga/
 │       ├── DevelopmentGuide.md
 │       ├── ImplementationPlan.md
 │       ├── screens/                        # 독립 화면 7개의 기능 개발 가이드
+│       ├── SharedDataDesign.md
 │       └── SwiftStyleGuide.md
 ├── GLTT.xcodeproj/
 ├── GLTT/
@@ -101,6 +102,8 @@ POI(Point of Interest)는 관광지, 식당, 카페처럼 방문할 만한 장�
 ### 데이터 모델과 저장소
 
 `Models/`에 장소, 여행 일정, 경로, 이동 수단에 필요한 데이터 모델을 정의한다. 앱을 다시 실행해도 필요한 데이터는 유형에 맞는 저장소에 영구 저장한다. **SwiftData는 사용하지 않는다.**
+
+필드, Core Data 엔티티와 화면에 제공할 인터페이스는 [공용 모델과 저장 계층 설계](./SharedDataDesign.md)를 따른다.
 
 | 저장소 | 저장할 데이터 |
 | --- | --- |
