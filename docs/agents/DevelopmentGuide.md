@@ -62,7 +62,7 @@ est-3jo-odiga/
 │   ├── Resources/
 │   │   ├── Assets.xcassets/
 │   │   └── Base.lproj/
-│   │       ├── Main.storyboard              # 앱 진입점과 탭바
+│   │       ├── Main.storyboard              # 앱 진입점과 탭바, 지정 담당자만 수정
 │   │       └── LaunchScreen.storyboard      # 앱 실행 화면
 │   └── Info.plist
 └── GLTTTests/                               # 테스트 타깃을 추가할 때 생성
@@ -73,6 +73,7 @@ est-3jo-odiga/
 ## 화면 연결과 상태
 
 - `Main.storyboard`를 앱 진입점으로 사용하고, `App/Navigation`에서 일정 만들기 탭의 홈과 최근 경로 탭의 목록을 연결한다. 각 화면 스토리보드에 시작 화면을 지정하고 화면 전환 시 `UIStoryboard`로 불러온다. `LaunchScreen.storyboard`는 앱 실행 화면으로 사용한다. [Apple의 스토리보드 시작 화면 문서](https://developer.apple.com/documentation/uikit/uistoryboard/instantiateinitialviewcontroller%28%29)
+- `Main.storyboard`에서 바꿔야 하는 연결은 지정 담당자 한 명이 반영한다. [공통 구현 가이드](./CommonImplementationGuide.md#uikit-화면-테마-화면-전환)
 - 새 일정은 `HOM-01 → PLN-01 → PLN-02 → PLN-03 → RT-01 → RT-02` 순으로 진행한다. 최근 경로 항목에서 진입하면 `RCN-01 → RT-01`로 합류한다. 두 흐름은 같은 `RouteSetup.storyboard`를 사용한다. 안내 중 순서 변경은 `RT-01`, 안내 종료는 `HOM-01`로 연결한다.
 - `PLN-01-P01` 위치 권한 안내는 `SearchFilters`, `PLN-02-E01` 추천 예외 상태는 `Recommendations`에서 처리한다. `RCN-01-S01` 편집과 `RCN-01-E01` 빈 목록은 `RecentRoutes` 화면의 상태다. 도보·버스·자동차 안내와 하단 패널의 접힘·펼침은 `RouteGuidance` 안에서 전환한다.
 

@@ -10,8 +10,11 @@
 
 ## 프로젝트 개발 가이드
 
-- 화면 동작, 예외 조건, 요구사항은 [앱 기획 통합 명세](./docs/product/GyulleongttungttangAppSpecification.md)에서 확인한다.
-- 기능을 구현하거나 파일 배치, 스토리보드, 화면 전환을 변경할 때는 [개발 가이드](./docs/agents/DevelopmentGuide.md)에서 해당 화면의 경로와 책임 범위를 확인한다.
+- 개별 화면을 작업할 때는 [화면별 가이드 목록](./docs/agents/ImplementationPlan.md#화면별-가이드)에서 해당 화면의 가이드와 선행 작업을 먼저 확인한다.
+- 화면 동작, 문구, 예외 조건은 [앱 기획 통합 명세](./docs/product/GyulleongttungttangAppSpecification.md)에서 해당 화면 ID와 요구사항 ID를 기준으로 확인한다.
+- 최신 API 선택과 개발 범위는 [개발 가이드](./docs/agents/DevelopmentGuide.md)를 기준으로 삼는다. 이 항목이 기획 통합 명세와 다르면 개발 가이드의 결정을 우선 적용한다. 파일과 스토리보드의 배치도 개발 가이드에서 확인한다.
+- 여러 화면에 걸친 UI와 테마, 화면 전환, 데이터 전달, 저장 및 오류 처리를 작업할 때는 [공통 구현 가이드](./docs/agents/CommonImplementationGuide.md)의 관련 절을 확인한다.
+- 병렬 개발 중 `Main.storyboard`는 지정 담당자 한 명만 수정한다. 에이전트는 이 파일을 수정하지 않는다. 앱 진입점이나 탭 연결을 바꿔야 하는 경우 대상 화면과 필요한 변경 내용을 담당자에게 전달할 수 있도록 정리한다.
 
 ## 보안
 - 키 파일, 인증서 등 보안과 관련된 파일에는 절대 접근하지 않는다.
