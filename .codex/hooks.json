@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(apply_patch|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/protect_main_storyboard.py\"",
+            "timeout": 5,
+            "statusMessage": "Checking Main.storyboard protection"
+          }
+        ]
+      }
+    ]
+  }
+}

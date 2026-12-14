@@ -18,6 +18,7 @@
 
 - 단일 `GLTT` 타깃에서 UIKit·Storyboard·Auto Layout을 사용한다. 각 화면의 스토리보드와 `ViewController`는 같은 기능 폴더에 두고, 시작 컨트롤러의 클래스와 연결된 UI 요소(`IBOutlet`, `IBAction`)를 확인한다. `Main.storyboard`는 앱 진입점과 탭을 맡고, `LaunchScreen.storyboard`는 실행 화면을 맡는다.
 - `Main.storyboard` 변경은 지정 담당자 한 명이 맡는다. 병렬로 진행하는 화면 작업은 해당 화면의 스토리보드와 Swift 파일에서 진행하고, 앱 진입점이나 탭 연결 변경이 필요하면 변경 내용을 정리해 담당자에게 인계한다. [저장소 규칙](../../AGENTS.md#프로젝트-개발-가이드)
+- Codex의 [프로젝트 훅](../../.codex/hooks.json)은 `Main.storyboard`를 대상으로 하는 패치와 파일명을 직접 지정한 셸 편집을 실행 전에 차단한다. 단순 `cat` 조회는 허용한다. CLI의 `/hooks` 또는 앱의 **Settings → Hooks**에서 훅을 검토하고 신뢰하면 활성화된다. [Codex 훅 공식 문서](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 - 기준 크기는 iPhone 393 × 852pt다. 안전 영역과 Auto Layout을 기준으로 배치하고, 긴 한국어 장소명과 영업시간 및 큰 글자 설정에서도 주요 정보와 버튼을 확인할 수 있게 한다. 진행 단계, 선택 여부, 오류는 색과 함께 텍스트나 체크 표시로 전달한다.
 - 테마 기본값은 시스템이다. `App/Theme`에서 `UserDefaults`의 선택값을 복원하고, 변경 시 현재 창에 즉시 적용한다. 공통 배경색·글자색·선택색은 라이트와 다크 모드에서 구분되도록 관리한다.
 - 탭바는 HOM-01과 RCN-01의 일반 목록·빈 목록에서 표시한다. 일정 만들기 단계, 경로 설정·안내, 최근 경로 편집 모드에서는 숨긴다. 일정 생성 진행 표시는 `PLN-01 → PLN-02 → PLN-03 → RT-01`의 4단계에 맞춘다. `RT-01`은 새 일정, 최근 경로 재사용, 안내 중 순서 변경의 공통 진입점이다.
