@@ -11,19 +11,24 @@ nonisolated enum TourismPlaceServiceError: Error, Equatable {
 
 /// 한국관광공사 국문 관광정보 서비스에서 위치 기반 장소를 조회한다.
 nonisolated struct TourismPlaceService: Sendable {
-  private static let endpoint = "https://apis.data.go.kr/B551011/KorService2/locationBasedList2"
-
   private let serviceKey: String
+  private let baseURL: String
   private let httpClient: HTTPClient
 
-  /// 기본적으로 앱 설정의 API_KEY_TOURISM에서 일반 인증키(Decoding)를 읽는다.
+  /// 앱 설정에서 일반 인증키(Decoding)와 기본 주소를 읽는다.
   @MainActor
   init(httpClient: HTTPClient = HTTPClient()) {
     self.init(serviceKey: API_KEY_TOURISM, httpClient: httpClient)
   }
 
-  init(serviceKey: String, httpClient: HTTPClient = HTTPClient()) {
+  /// 기본 주소는 스킴을 뺀 호스트와 공통 경로로 지정한다.
+  init(
+    serviceKey: String,
+    baseURL: String = BASE_URL_TOURISM,
+    httpClient: HTTPClient = HTTPClient()
+  ) {
     self.serviceKey = serviceKey
+    self.baseURL = baseURL
     self.httpClient = httpClient
   }
 
@@ -44,9 +49,21 @@ nonisolated struct TourismPlaceService: Sendable {
     guard (1...20_000).contains(radiusMeters) else { throw TourismPlaceServiceError.invalidRadius }
     guard page > 0, pageSize > 0 else { throw TourismPlaceServiceError.invalidPagination }
 
-    guard var components = URLComponents(string: Self.endpoint) else {
+    let baseURL = self.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !baseURL.isEmpty,
+          baseURL != "$(BASE_URL_TOURISM)",
+          !baseURL.contains("://"),
+          var components = URLComponents(string: "https://\(baseURL)"),
+          let host = components.host, !host.isEmpty,
+          components.user == nil,
+          components.query == nil,
+          components.fragment == nil
+    else {
       throw TourismPlaceServiceError.invalidRequestURL
     }
+    let basePath = components.percentEncodedPath
+    let separator = basePath.hasSuffix("/") ? "" : "/"
+    components.percentEncodedPath = "\(basePath)\(separator)locationBasedList2"
     var queryItems = [
       URLQueryItem(name: "serviceKey", value: self.serviceKey),
       URLQueryItem(name: "MobileOS", value: "IOS"),
