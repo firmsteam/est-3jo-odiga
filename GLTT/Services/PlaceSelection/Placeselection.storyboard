@@ -23,10 +23,10 @@
             </objects>
             <point key="canvasLocation" x="139" y="131"/>
         </scene>
-        <!--Place selection View Controller-->
+        <!--Placeselection View Controller-->
         <scene sceneID="GFe-o3-OtC">
             <objects>
-                <viewController id="A6x-dl-CV6" customClass="Place_selectionViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController id="A6x-dl-CV6" customClass="PlaceselectionViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="p6R-At-PdF">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>

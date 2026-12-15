@@ -7,7 +7,7 @@
 
 import UIKit
 
-class Place_selectionViewController: UIViewController {
+class PlaceselectionViewController: UIViewController {
 
 
 
