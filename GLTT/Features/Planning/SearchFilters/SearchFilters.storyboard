@@ -23,21 +23,6 @@
             </objects>
             <point key="canvasLocation" x="141" y="131"/>
         </scene>
-        <!--Star View Controller-->
-        <scene sceneID="YxX-8f-5VB">
-            <objects>
-                <viewController id="LTL-Bw-FBb" customClass="StarViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
-                    <view key="view" contentMode="scaleToFill" id="qcy-bs-XDU">
-                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <viewLayoutGuide key="safeArea" id="pn0-rQ-vkm"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                    </view>
-                </viewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="ylT-FV-rPe" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="1347" y="130"/>
-        </scene>
     </scenes>
     <resources>
         <systemColor name="systemBackgroundColor">
