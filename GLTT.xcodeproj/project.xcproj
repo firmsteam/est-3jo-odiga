@@ -21,6 +21,7 @@
         {
           "target": "GLTT",
           "exclusions": [
+            "Config/Config.xcconfig",
             "Config/Config.xcconfig.example",
             "Info.plist",
           ],
