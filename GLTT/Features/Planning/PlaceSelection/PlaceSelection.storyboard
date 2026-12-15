@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="24152" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="place-selection">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="24144"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="place-selection-scene">
+            <objects>
+                <viewController storyboardIdentifier="PlaceSelectionViewController" id="place-selection" customClass="PlaceSelectionViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="screen">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <subviews>
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="layout">
+                                <rect key="frame" x="20" y="71" width="353" height="731"/>
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="header">
+                                        <rect key="frame" x="0.0" y="0.0" width="353" height="44"/>
+                                        <subviews>
+                                            <button opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="back">
+                                                <rect key="frame" x="0.0" y="0.0" width="44" height="44"/>
+                                                <accessibility key="accessibilityConfiguration" label="뒤로"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="width" constant="44" priority="999" id="back-width"/>
+                                                    <constraint firstAttribute="height" constant="44" id="back-height"/>
+                                                </constraints>
+                                                <state key="normal" image="chevron.backward" catalog="system"/>
+                                                <connections>
+                                                    <action selector="backButtonDidTap:" destination="place-selection" eventType="touchUpInside" id="back-action"/>
+                                                </connections>
+                                            </button>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="장소 확정" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="title">
+                                                <rect key="frame" x="56" y="5" width="259" height="34"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
+                                                <color key="textColor" systemColor="labelColor"/>
+                                            </label>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="751" horizontalCompressionResistancePriority="751" text="3/4" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="step">
+                                                <rect key="frame" x="327" y="12" width="26" height="20"/>
+                                                <accessibility key="accessibilityConfiguration" label="4단계 중 3단계"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleSubheadline"/>
+                                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                                            </label>
+                                        </subviews>
+                                    </stackView>
+                                    <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="category-scroll">
+                                        <rect key="frame" x="0.0" y="60" width="353" height="46"/>
+                                        <subviews>
+                                            <stackView opaque="NO" contentMode="scaleToFill" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="categories">
+                                                <rect key="frame" x="0.0" y="0.0" width="0.0" height="46"/>
+                                            </stackView>
+                                        </subviews>
+                                        <constraints>
+                                            <constraint firstItem="categories" firstAttribute="top" secondItem="category-content" secondAttribute="top" id="category-top"/>
+                                            <constraint firstItem="categories" firstAttribute="leading" secondItem="category-content" secondAttribute="leading" id="category-leading"/>
+                                            <constraint firstItem="category-content" firstAttribute="trailing" secondItem="categories" secondAttribute="trailing" id="category-trailing"/>
+                                            <constraint firstItem="category-content" firstAttribute="bottom" secondItem="categories" secondAttribute="bottom" id="category-bottom"/>
+                                            <constraint firstItem="categories" firstAttribute="height" secondItem="category-frame" secondAttribute="height" id="category-same-height"/>
+                                            <constraint firstAttribute="height" relation="lessThanOrEqual" constant="46" priority="249" id="category-compact-height"/>
+                                        </constraints>
+                                        <viewLayoutGuide key="contentLayoutGuide" id="category-content"/>
+                                        <viewLayoutGuide key="frameLayoutGuide" id="category-frame"/>
+                                    </scrollView>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="5" translatesAutoresizingMaskIntoConstraints="NO" id="instructions">
+                                        <rect key="frame" x="0.0" y="122" width="353" height="44"/>
+                                        <subviews>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="카테고리별로 방문할 장소를 1곳씩 골라주세요" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="choose-message">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="21"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
+                                                <color key="textColor" systemColor="labelColor"/>
+                                            </label>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="처음에는 랜덤으로 1곳이 선택되어 있어요." numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="random-message">
+                                                <rect key="frame" x="0.0" y="26" width="353" height="18"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleSubheadline"/>
+                                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                                            </label>
+                                        </subviews>
+                                    </stackView>
+                                    <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" estimatedRowHeight="88" rowHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="places">
+                                        <rect key="frame" x="0.0" y="182" width="353" height="481"/>
+                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                        <prototypes>
+                                            <tableViewCell contentMode="scaleToFill" selectionStyle="none" indentationWidth="10" reuseIdentifier="PlaceSelectionCell" rowHeight="-1" id="place-cell" customClass="PlaceSelectionCell" customModule="GLTT" customModuleProvider="target">
+                                                <rect key="frame" x="0.0" y="50" width="353" height="88"/>
+                                                <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" tableViewCell="place-cell" id="place-cell-content">
+                                                    <rect key="frame" x="0.0" y="0.0" width="353" height="88"/>
+                                                    <subviews>
+                                                        <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="place-labels">
+                                                            <rect key="frame" x="12" y="12" width="329" height="64"/>
+                                                            <subviews>
+                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="장소명" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="place-name">
+                                                                    <rect key="frame" x="0.0" y="0.0" width="329" height="21"/>
+                                                                    <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
+                                                                    <color key="textColor" systemColor="labelColor"/>
+                                                                </label>
+                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="영업 11:00 – 21:00" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="place-hours">
+                                                                    <rect key="frame" x="0.0" y="25" width="329" height="18"/>
+                                                                    <fontDescription key="fontDescription" style="UICTFontTextStyleSubheadline"/>
+                                                                    <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                                </label>
+                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="랜덤 선택" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="place-random">
+                                                                    <rect key="frame" x="0.0" y="47" width="329" height="17"/>
+                                                                    <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
+                                                                    <color key="textColor" systemColor="systemBlueColor"/>
+                                                                </label>
+                                                            </subviews>
+                                                        </stackView>
+                                                    </subviews>
+                                                    <constraints>
+                                                        <constraint firstItem="place-labels" firstAttribute="top" secondItem="place-cell-content" secondAttribute="top" constant="12" id="place-top"/>
+                                                        <constraint firstItem="place-labels" firstAttribute="leading" secondItem="place-cell-content" secondAttribute="leading" constant="12" id="place-leading"/>
+                                                        <constraint firstAttribute="trailing" secondItem="place-labels" secondAttribute="trailing" constant="12" id="place-trailing"/>
+                                                        <constraint firstAttribute="bottom" secondItem="place-labels" secondAttribute="bottom" constant="12" id="place-bottom"/>
+                                                    </constraints>
+                                                </tableViewCellContentView>
+                                                <connections>
+                                                    <outlet property="nameLabel" destination="place-name" id="name-outlet"/>
+                                                    <outlet property="hoursLabel" destination="place-hours" id="hours-outlet"/>
+                                                    <outlet property="randomSelectionLabel" destination="place-random" id="random-outlet"/>
+                                                </connections>
+                                            </tableViewCell>
+                                        </prototypes>
+                                        <connections>
+                                            <outlet property="dataSource" destination="place-selection" id="table-data-source"/>
+                                            <outlet property="delegate" destination="place-selection" id="table-delegate"/>
+                                        </connections>
+                                    </tableView>
+                                    <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="left" text="선택할 장소가 없어요. 이전 화면에서 마음에 드는 장소를 골라주세요." textAlignment="center" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="empty">
+                                        <rect key="frame" x="0.0" y="0.0" width="353" height="0.0"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                        <color key="textColor" systemColor="secondaryLabelColor"/>
+                                    </label>
+                                    <button opaque="NO" contentMode="scaleToFill" enabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="next">
+                                        <rect key="frame" x="0.0" y="679" width="353" height="52"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="52" id="next-height"/>
+                                        </constraints>
+                                        <buttonConfiguration key="configuration" style="filled" title="다음"/>
+                                        <connections>
+                                            <action selector="nextButtonDidTap:" destination="place-selection" eventType="touchUpInside" id="next-action"/>
+                                        </connections>
+                                    </button>
+                                </subviews>
+                            </stackView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="safe-area"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="layout" firstAttribute="top" secondItem="safe-area" secondAttribute="top" constant="12" id="layout-top"/>
+                            <constraint firstItem="layout" firstAttribute="leading" secondItem="safe-area" secondAttribute="leading" constant="20" id="layout-leading"/>
+                            <constraint firstItem="safe-area" firstAttribute="trailing" secondItem="layout" secondAttribute="trailing" constant="20" id="layout-trailing"/>
+                            <constraint firstItem="safe-area" firstAttribute="bottom" secondItem="layout" secondAttribute="bottom" constant="16" id="layout-bottom"/>
+                        </constraints>
+                    </view>
+                    <connections>
+                        <outlet property="backButton" destination="back" id="back-outlet"/>
+                        <outlet property="categoryScrollView" destination="category-scroll" id="category-scroll-outlet"/>
+                        <outlet property="categoryStackView" destination="categories" id="category-stack-outlet"/>
+                        <outlet property="instructionsStackView" destination="instructions" id="instructions-outlet"/>
+                        <outlet property="placesTableView" destination="places" id="places-outlet"/>
+                        <outlet property="emptyLabel" destination="empty" id="empty-outlet"/>
+                        <outlet property="nextButton" destination="next" id="next-outlet"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="place-first-responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="0.0" y="0.0"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="chevron.backward" catalog="system" width="97" height="128"/>
+        <systemColor name="labelColor">
+            <color white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
+        <systemColor name="secondaryLabelColor">
+            <color red="0.2352941176" green="0.2352941176" blue="0.262745098" alpha="0.6" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <systemColor name="systemBackgroundColor">
+            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
+        <systemColor name="systemBlueColor">
+            <color red="0.0" green="0.4784313725" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+    </resources>
+</document>
