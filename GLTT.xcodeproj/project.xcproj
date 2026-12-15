@@ -1,7 +1,7 @@
 {
   "default-configuration": "Release",
   "configurations": [
-    "Debug",
+    { "name": "Debug", "file": { "anchor": "GLTT", "relative-path": "Config/Config.xcconfig" } },
     "Release",
   ],
   "localizations": {
@@ -21,6 +21,8 @@
         {
           "target": "GLTT",
           "exclusions": [
+            "Config/Config.xcconfig",
+            "Config/Config.xcconfig.example",
             "Info.plist",
           ],
         },
