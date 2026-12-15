@@ -7,7 +7,7 @@
 
 import UIKit
 
-class RecenTroutesViewController: UIViewController {
+class RecentRoutesViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
