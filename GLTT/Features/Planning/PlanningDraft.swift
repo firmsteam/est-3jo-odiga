@@ -1,6 +1,6 @@
 /// 탐색 조건, 관심 장소, 확정 장소를 일정 작성 화면 사이에서 전달하는 상태다.
 nonisolated struct PlanningDraft: Sendable {
-  static let availableRadiiMeters = [1_000, 3_000, 5_000, 10_000, 20_000]
+  static let availableRadiiMeters = [1_000, 5_000, 10_000, 15_000, 20_000]
 
   private static let maximumLikesPerCategory = 3
 

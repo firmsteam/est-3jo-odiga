@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="230" height="200" viewBox="0 0 230 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mascot">
+<ellipse id="Ellipse" opacity="0.08" cx="130" cy="188.333" rx="60" ry="8.33333" fill="#1F1E22"/>
+<rect id="Rectangle" x="10" y="76.6667" width="26.6667" height="8.33333" rx="4.16667" fill="#FFB866"/>
+<rect id="Rectangle_2" y="103.333" width="36.6667" height="8.33333" rx="4.16667" fill="#FFB866"/>
+<rect id="Rectangle_3" x="13.3333" y="130" width="23.3333" height="8.33333" rx="4.16667" fill="#FFB866"/>
+<ellipse id="Ellipse_2" cx="130" cy="106.667" rx="86.6667" ry="80" fill="#FF8A1F"/>
+<ellipse id="Ellipse_3" opacity="0.45" cx="96.4299" cy="48.1344" rx="23.3333" ry="12.5" transform="rotate(-25 96.4299 48.1344)" fill="white"/>
+<rect id="Rectangle_4" x="125" y="13.3333" width="8.33333" height="21.6667" rx="4.16667" fill="#45434A"/>
+<ellipse id="Ellipse_4" cx="149.914" cy="22.947" rx="25" ry="12.5" transform="rotate(18 149.914 22.947)" fill="#43A363"/>
+<ellipse id="Ellipse_5" opacity="0.9" cx="80" cy="127.5" rx="13.3333" ry="7.5" fill="#FDECEC"/>
+<ellipse id="Ellipse_6" opacity="0.9" cx="180" cy="127.5" rx="13.3333" ry="7.5" fill="#FDECEC"/>
+<ellipse id="Ellipse_7" cx="115" cy="95.8333" rx="8.33333" ry="10.8333" fill="#1F1E22"/>
+<ellipse id="Ellipse_8" cx="165" cy="95.8333" rx="8.33333" ry="10.8333" fill="#1F1E22"/>
+<circle id="Ellipse_9" cx="114.583" cy="91.25" r="2.91667" fill="white"/>
+<circle id="Ellipse_10" cx="164.583" cy="91.25" r="2.91667" fill="white"/>
+<path id="Vector" d="M128.333 118.333C136.111 126.111 143.889 126.111 151.667 118.333" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#1F1E22"/>
+</g>
+</svg>
