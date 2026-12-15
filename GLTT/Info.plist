@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>API_KEY_KAKAO</key>
+	<string>$(API_KEY_KAKAO)</string>
+	<key>API_KEY_TOURISM</key>
+	<string>$(API_KEY_TOURISM)</string>
+	<key>BASE_URL_KAKAO</key>
+	<string>$(BASE_URL_KAKAO)</string>
+	<key>BASE_URL_TOURISM</key>
+	<string>$(BASE_URL_TOURISM)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
