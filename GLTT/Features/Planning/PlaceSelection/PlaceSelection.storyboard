@@ -187,7 +187,7 @@
                                 </prototypes>
                             </tableView>
                             <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="선택할 장소가 없어요." textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="empty">
-                                <rect key="frame" x="20" y="259" width="353" height="19.333333333333314"/>
+                                <rect key="frame" x="20" y="510.83333333333331" width="353" height="19.333333333333314"/>
                                 <fontDescription key="fontDescription" type="system" pointSize="16"/>
                                 <color key="textColor" systemColor="secondaryLabelColor"/>
                             </label>
@@ -214,7 +214,7 @@
                             <constraint firstItem="back" firstAttribute="top" secondItem="qi3-Q4-bOB" secondAttribute="top" id="c-back-top-qi3-Q4-bOB"/>
                             <constraint firstItem="back" firstAttribute="width" constant="44" id="c-back-width-size"/>
                             <constraint firstItem="empty" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-empty-leading-qi3-Q4-bOB"/>
-                            <constraint firstItem="empty" firstAttribute="top" secondItem="intro" secondAttribute="bottom" constant="32" id="c-empty-top-intro"/>
+                            <constraint firstItem="empty" firstAttribute="centerY" secondItem="places" secondAttribute="centerY" id="c-empty-centerY-places"/>
                             <constraint firstItem="empty" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-20" id="c-empty-trailing-qi3-Q4-bOB"/>
                             <constraint firstItem="intro" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-intro-leading-qi3-Q4-bOB"/>
                             <constraint firstItem="intro" firstAttribute="top" secondItem="progress" secondAttribute="bottom" constant="16" id="c-intro-top-progress"/>
