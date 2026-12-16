@@ -146,31 +146,28 @@ final class SearchFiltersViewController: UIViewController {
   }
 
   private func updateLocation(_ state: PlanningLocationService.State) {
-    self.locationStatusLabel.isHidden = false
+    self.locationStatusLabel.isHidden = true
     self.retryLocationButton.isHidden = true
 
     switch state {
     case .awaitingAuthorization:
       self.draft.origin = nil
       self.locationStatusLabel.text = "위치 권한을 확인하는 중이에요."
+      self.locationStatusLabel.isHidden = false
     case .locating:
       self.draft.origin = nil
       self.locationStatusLabel.text = "현재 위치를 확인하는 중이에요."
+      self.locationStatusLabel.isHidden = false
     case .available(let coordinate):
       self.draft.origin = coordinate
-      self.locationStatusLabel.isHidden = true
     case .denied:
       self.draft.origin = nil
-      self.locationStatusLabel.text = "장소를 추천하려면 위치 권한이 필요해요."
       self.showPermissionAlert()
     case .failed:
       self.draft.origin = nil
-      self.locationStatusLabel.text = """
-        현재 위치를 확인할 수 없어요.
-        기기의 위치 서비스가 켜져 있는지 확인한 뒤 다시 시도해 주세요.
-        """
       self.retryLocationButton.setTitle("다시 시도", for: .normal)
       self.retryLocationButton.isHidden = false
+      self.showLocationRetryAlert()
     }
     self.updateSelection()
     if self.automaticallyContinuesWhenLocated, self.nextButton.isEnabled {
@@ -178,20 +175,25 @@ final class SearchFiltersViewController: UIViewController {
     }
   }
 
+  private var canPresentLocationAlert: Bool {
+    self.presentedViewController == nil
+      && self.view.window != nil
+      && !self.isOpeningSettings
+      && !self.isReturningHome
+      && !self.isMovingFromParent
+      && !self.isShowingRecommendations
+  }
+
   private func showPermissionAlert() {
-    guard self.permissionAlert == nil,
-          self.presentedViewController == nil,
-          self.view.window != nil,
-          !self.isOpeningSettings,
-          !self.isReturningHome,
-          !self.isShowingRecommendations
-    else { return }
+    guard self.permissionAlert == nil, self.canPresentLocationAlert else { return }
 
     let alert = UIAlertController(
       title: "위치 권한이 필요해요",
       message: """
-        현재 위치 기준으로 주변 장소를 추천하려면 위치 권한이 필요해요.
-        설정 > 귤렁뚱땅 > 위치에서 위치 접근을 허용해 주세요.
+        주변 장소를 추천하려면 위치 권한이 필요해요.
+
+        ‘설정으로 이동’을 눌러 위치를 ‘앱을 사용하는 동안’으로 바꿔 주세요.
+        기기의 위치 서비스가 꺼져 있다면 설정 > 개인정보 보호 및 보안 > 위치 서비스에서 켜 주세요.
         """,
       preferredStyle: .alert
     )
@@ -202,6 +204,21 @@ final class SearchFiltersViewController: UIViewController {
       self?.openLocationSettings()
     })
     self.permissionAlert = alert
+    self.present(alert, animated: true)
+  }
+
+  private func showLocationRetryAlert() {
+    guard self.canPresentLocationAlert else { return }
+
+    let alert = UIAlertController(
+      title: "위치를 다시 확인해 주세요",
+      message: "아직 현재 위치를 받지 못했어요. 잠시 후 다시 시도해 주세요.",
+      preferredStyle: .alert
+    )
+    alert.addAction(UIAlertAction(title: "닫기", style: .cancel))
+    alert.addAction(UIAlertAction(title: "다시 시도", style: .default) { [weak self] _ in
+      self?.locationService.refresh()
+    })
     self.present(alert, animated: true)
   }
 

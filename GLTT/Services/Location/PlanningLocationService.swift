@@ -73,7 +73,7 @@ final class PlanningLocationService: NSObject {
       }
       guard let self, self.isActive else { return }
       self.cancelLocationRequest()
-      self.onStateChange?(.failed)
+      self.reportLocationFailure()
     }
     self.onStateChange?(.locating)
     self.manager.requestLocation()
@@ -91,6 +91,19 @@ final class PlanningLocationService: NSObject {
       self.manager.stopUpdatingLocation()
     }
   }
+
+  private func reportLocationFailure(_ error: Error? = nil) {
+    guard self.isActive else { return }
+
+    let authorization = self.manager.authorizationStatus
+    let errorCode = (error as? CLError)?.code
+    if authorization == .denied || authorization == .restricted || errorCode == .denied {
+      self.coordinate = nil
+      self.onStateChange?(.denied)
+    } else {
+      self.onStateChange?(.failed)
+    }
+  }
 }
 
 extension PlanningLocationService: CLLocationManagerDelegate {
@@ -102,7 +115,7 @@ extension PlanningLocationService: CLLocationManagerDelegate {
     guard self.finishLocationRequest() else { return }
 
     guard let location = locations.last, location.horizontalAccuracy >= 0 else {
-      if self.isActive { self.onStateChange?(.failed) }
+      self.reportLocationFailure()
       return
     }
 
@@ -111,7 +124,7 @@ extension PlanningLocationService: CLLocationManagerDelegate {
       longitude: location.coordinate.longitude
     )
     guard coordinate.isValid else {
-      if self.isActive { self.onStateChange?(.failed) }
+      self.reportLocationFailure()
       return
     }
 
@@ -121,6 +134,6 @@ extension PlanningLocationService: CLLocationManagerDelegate {
 
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
     guard self.finishLocationRequest() else { return }
-    if self.isActive { self.onStateChange?(.failed) }
+    self.reportLocationFailure(error)
   }
 }
