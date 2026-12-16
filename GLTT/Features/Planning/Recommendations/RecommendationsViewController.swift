@@ -1,4 +1,10 @@
 import UIKit
 
-final class RecommendationsViewController: UIViewController {}
+final class RecommendationsViewController: UIViewController {
+  var draft = PlanningDraft() {
+    didSet { self.onDraftChange?(self.draft) }
+  }
+
+  var onDraftChange: ((PlanningDraft) -> Void)?
+}
 

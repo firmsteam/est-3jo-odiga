@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25509" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="Y6W-OH-hqX">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25509" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="screen">
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
@@ -8,23 +8,202 @@
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
-        <!--Search Filters View Controller-->
-        <scene sceneID="s0d-6b-0kx">
+        <scene sceneID="scene">
             <objects>
-                <viewController id="Y6W-OH-hqX" customClass="SearchFiltersViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
-                    <view key="view" contentMode="scaleToFill" id="5EZ-qb-Rvc">
+                <viewController id="screen" customClass="SearchFiltersViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="root">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <viewLayoutGuide key="safeArea" id="vDu-zF-Fre"/>
+                        <subviews>
+                            <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="scroll">
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="24" translatesAutoresizingMaskIntoConstraints="NO" id="body">
+                                        <subviews>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="1/4" textAlignment="natural" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="step">
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleSubhead"/>
+                                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="radius-section">
+                                                <subviews>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="얼마나 멀리 가볼까요?" textAlignment="natural" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="radius-title">
+                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleTitle2"/>
+                                                        <color key="textColor" systemColor="labelColor"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="슬라이더를 움직여 현재 위치 기준 탐색 거리를 선택해 주세요." textAlignment="natural" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="radius-hint">
+                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                                        <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                    <slider opaque="NO" contentMode="scaleToFill" value="0.0" minValue="0.0" maxValue="4" translatesAutoresizingMaskIntoConstraints="NO" id="radius-slider" customClass="SearchRadiusSlider" customModule="GLTT" customModuleProvider="target">
+                                                        <constraints>
+                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="radius-slider-min-height"/>
+                                                        </constraints>
+                                                        <connections>
+                                                            <action selector="radiusSliderDidChange:" destination="screen" eventType="valueChanged" id="radius-slider-change"/>
+                                                            <action selector="radiusSliderDidFinish:" destination="screen" eventType="touchUpInside" id="radius-slider-finish-inside"/>
+                                                            <action selector="radiusSliderDidFinish:" destination="screen" eventType="touchUpOutside" id="radius-slider-finish-outside"/>
+                                                        </connections>
+                                                    </slider>
+                                                    <stackView opaque="NO" contentMode="scaleToFill" distribution="equalSpacing" translatesAutoresizingMaskIntoConstraints="NO" id="radius-scale"/>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="선택한 거리 없음" textAlignment="natural" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="radius-selection">
+                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleSubhead"/>
+                                                        <color key="textColor" systemColor="labelColor"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                </subviews>
+                                            </stackView>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="category-section">
+                                                <subviews>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="어떤 곳에 가고 싶나요?" textAlignment="natural" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="category-title">
+                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleTitle2"/>
+                                                        <color key="textColor" systemColor="labelColor"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="가고 싶은 장소의 카테고리를 모두 골라주세요. (중복 선택 가능)" textAlignment="natural" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="category-hint">
+                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                                        <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="category-rows">
+                                                        <subviews>
+                                                            <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="category-row-1">
+                                                                <subviews>
+                                                                    <button opaque="NO" contentMode="scaleToFill" tag="0" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="category-0">
+                                                                        <constraints>
+                                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="category-0-min-height"/>
+                                                                        </constraints>
+                                                                        <state key="normal" title="맛집"/>
+                                                                        <connections>
+                                                                            <action selector="categoryButtonDidTap:" destination="screen" eventType="touchUpInside" id="category-0-action"/>
+                                                                        </connections>
+                                                                    </button>
+                                                                    <button opaque="NO" contentMode="scaleToFill" tag="1" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="category-1">
+                                                                        <constraints>
+                                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="category-1-min-height"/>
+                                                                        </constraints>
+                                                                        <state key="normal" title="카페"/>
+                                                                        <connections>
+                                                                            <action selector="categoryButtonDidTap:" destination="screen" eventType="touchUpInside" id="category-1-action"/>
+                                                                        </connections>
+                                                                    </button>
+                                                                    <button opaque="NO" contentMode="scaleToFill" tag="2" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="category-2">
+                                                                        <constraints>
+                                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="category-2-min-height"/>
+                                                                        </constraints>
+                                                                        <state key="normal" title="자연·힐링"/>
+                                                                        <connections>
+                                                                            <action selector="categoryButtonDidTap:" destination="screen" eventType="touchUpInside" id="category-2-action"/>
+                                                                        </connections>
+                                                                    </button>
+                                                                </subviews>
+                                                            </stackView>
+                                                            <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="category-row-2">
+                                                                <subviews>
+                                                                    <button opaque="NO" contentMode="scaleToFill" tag="3" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="category-3">
+                                                                        <constraints>
+                                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="category-3-min-height"/>
+                                                                        </constraints>
+                                                                        <state key="normal" title="액티비티"/>
+                                                                        <connections>
+                                                                            <action selector="categoryButtonDidTap:" destination="screen" eventType="touchUpInside" id="category-3-action"/>
+                                                                        </connections>
+                                                                    </button>
+                                                                    <button opaque="NO" contentMode="scaleToFill" tag="4" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="category-4">
+                                                                        <constraints>
+                                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="category-4-min-height"/>
+                                                                        </constraints>
+                                                                        <state key="normal" title="체험·문화"/>
+                                                                        <connections>
+                                                                            <action selector="categoryButtonDidTap:" destination="screen" eventType="touchUpInside" id="category-4-action"/>
+                                                                        </connections>
+                                                                    </button>
+                                                                </subviews>
+                                                            </stackView>
+                                                        </subviews>
+                                                    </stackView>
+                                                </subviews>
+                                            </stackView>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="scroll-content" firstAttribute="width" relation="equal" secondItem="scroll-frame" secondAttribute="width" constant="0" priority="1000" id="content-width"/>
+                                    <constraint firstItem="body" firstAttribute="leading" relation="equal" secondItem="scroll-content" secondAttribute="leading" constant="24" priority="1000" id="content-leading"/>
+                                    <constraint firstItem="body" firstAttribute="trailing" relation="equal" secondItem="scroll-content" secondAttribute="trailing" constant="-24" priority="1000" id="content-trailing"/>
+                                    <constraint firstItem="body" firstAttribute="top" relation="equal" secondItem="scroll-content" secondAttribute="top" constant="24" priority="1000" id="content-top"/>
+                                    <constraint firstItem="body" firstAttribute="bottom" relation="equal" secondItem="scroll-content" secondAttribute="bottom" constant="-24" priority="1000" id="content-bottom"/>
+                                </constraints>
+                                <viewLayoutGuide key="contentLayoutGuide" id="scroll-content"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="scroll-frame"/>
+                            </scrollView>
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="footer">
+                                <subviews>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="현재 위치를 확인하는 중이에요." textAlignment="center" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="status">
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                        <color key="textColor" systemColor="secondaryLabelColor"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                    <button hidden="YES" opaque="NO" contentMode="scaleToFill" tag="0" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="retry">
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" priority="999" id="retry-min-height"/>
+                                        </constraints>
+                                        <state key="normal" title="다시 시도"/>
+                                        <connections>
+                                            <action selector="retryLocationButtonDidTap:" destination="screen" eventType="touchUpInside" id="retry-action"/>
+                                        </connections>
+                                    </button>
+                                    <button opaque="NO" contentMode="scaleToFill" tag="0" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="next">
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="54" id="next-min-height"/>
+                                        </constraints>
+                                        <state key="normal" title="다음"/>
+                                        <connections>
+                                            <action selector="nextButtonDidTap:" destination="screen" eventType="touchUpInside" id="next-action"/>
+                                        </connections>
+                                    </button>
+                                </subviews>
+                            </stackView>
+                        </subviews>
+                        <constraints>
+                            <constraint firstItem="scroll" firstAttribute="top" relation="equal" secondItem="safe" secondAttribute="top" constant="0" priority="1000" id="scroll-top"/>
+                            <constraint firstItem="scroll" firstAttribute="leading" relation="equal" secondItem="safe" secondAttribute="leading" constant="0" priority="1000" id="scroll-leading"/>
+                            <constraint firstItem="scroll" firstAttribute="trailing" relation="equal" secondItem="safe" secondAttribute="trailing" constant="0" priority="1000" id="scroll-trailing"/>
+                            <constraint firstItem="scroll" firstAttribute="bottom" relation="equal" secondItem="footer" secondAttribute="top" constant="-4" priority="1000" id="scroll-bottom"/>
+                            <constraint firstItem="footer" firstAttribute="leading" relation="equal" secondItem="safe" secondAttribute="leading" constant="24" priority="1000" id="footer-leading"/>
+                            <constraint firstItem="footer" firstAttribute="trailing" relation="equal" secondItem="safe" secondAttribute="trailing" constant="-24" priority="1000" id="footer-trailing"/>
+                            <constraint firstItem="footer" firstAttribute="bottom" relation="equal" secondItem="safe" secondAttribute="bottom" constant="-16" priority="1000" id="footer-bottom"/>
+                        </constraints>
+                        <viewLayoutGuide key="safeArea" id="safe"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                     </view>
+                    <connections>
+                        <outlet property="radiusSlider" destination="radius-slider" id="out-radius-slider"/>
+                        <outlet property="radiusScale" destination="radius-scale" id="out-radius-scale"/>
+                        <outlet property="radiusSelectionLabel" destination="radius-selection" id="out-radius-selection"/>
+                        <outletCollection property="categoryButtons" destination="category-0" collectionClass="NSMutableArray" id="out-category-0"/>
+                        <outletCollection property="categoryButtons" destination="category-1" collectionClass="NSMutableArray" id="out-category-1"/>
+                        <outletCollection property="categoryButtons" destination="category-2" collectionClass="NSMutableArray" id="out-category-2"/>
+                        <outletCollection property="categoryButtons" destination="category-3" collectionClass="NSMutableArray" id="out-category-3"/>
+                        <outletCollection property="categoryButtons" destination="category-4" collectionClass="NSMutableArray" id="out-category-4"/>
+                        <outlet property="locationStatusLabel" destination="status" id="out-status"/>
+                        <outlet property="retryLocationButton" destination="retry" id="out-retry"/>
+                        <outlet property="nextButton" destination="next" id="out-next"/>
+                    </connections>
                 </viewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="Ief-a0-LHa" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="first-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
             </objects>
-            <point key="canvasLocation" x="141" y="131"/>
+            <point key="canvasLocation" x="140" y="130"/>
         </scene>
     </scenes>
     <resources>
+        <systemColor name="labelColor">
+            <color white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
+        <systemColor name="secondaryLabelColor">
+            <color red="0.235" green="0.235" blue="0.263" alpha="0.6" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>
