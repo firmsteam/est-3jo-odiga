@@ -4,95 +4,44 @@ import UIKit
 final class RouteGuidanceViewController: UIViewController {
 
   @IBOutlet weak var mapView: MKMapView!
-  @IBOutlet weak var bottomSheetView: UIView!
   @IBOutlet private weak var panelHeightConstraint: NSLayoutConstraint!
 
-  private var bottomSheetController: BottomSheetController?
+  private var collapsedPanelHeight: CGFloat = 0
+
+  private var panelHeightRange: ClosedRange<CGFloat> {
+    let safeAreaHeight = self.view.safeAreaLayoutGuide.layoutFrame.height
+    return self.collapsedPanelHeight...max(self.collapsedPanelHeight, safeAreaHeight)
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
-
-    self.bottomSheetController = BottomSheetController(
-      containerView: self.view,
-      sheetView: self.bottomSheetView,
-      heightConstraint: self.panelHeightConstraint
-    )
+    self.collapsedPanelHeight = self.panelHeightConstraint.constant
   }
 
-  @IBAction private func panelHandleDidTap(_ sender: UIButton) {
-    self.bottomSheetController?.toggle(button: sender)
-  }
+  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+    super.prepare(for: segue, sender: sender)
 
-  @IBAction private func panelHandleDidPan(_ gesture: UIPanGestureRecognizer) {
-    self.bottomSheetController?.handlePan(gesture)
-  }
-}
-
-@MainActor
-private final class BottomSheetController {
-
-  private let containerView: UIView
-  private let heightConstraint: NSLayoutConstraint
-  private let collapsedHeight: CGFloat
-  private var isExpanded = false
-  private var dragStartHeight: CGFloat = 0
-
-  private var expandedHeight: CGFloat {
-    max(self.collapsedHeight, self.containerView.safeAreaLayoutGuide.layoutFrame.height)
-  }
-
-  init(containerView: UIView, sheetView: UIView, heightConstraint: NSLayoutConstraint) {
-    self.containerView = containerView
-    self.heightConstraint = heightConstraint
-    self.collapsedHeight = heightConstraint.constant
-
-    let sheetLayer = sheetView.layer
-    sheetLayer.cornerRadius = 38
-    sheetLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-    sheetLayer.masksToBounds = true
-  }
-
-  func toggle(button: UIButton) {
-    self.setExpanded(!self.isExpanded, button: button)
-  }
-
-  func handlePan(_ gesture: UIPanGestureRecognizer) {
-    guard let button = gesture.view as? UIButton
+    guard let bottomSheet = segue.destination as? RouteBottomSheetViewController
     else {
       return
     }
 
-    switch gesture.state {
-    case .began:
-      self.dragStartHeight = self.heightConstraint.constant
-
-    case .changed:
-      let height = self.dragStartHeight - gesture.translation(in: self.containerView).y
-      self.heightConstraint.constant = min(max(height, self.collapsedHeight), self.expandedHeight)
-      self.containerView.layoutIfNeeded()
-
-    case .ended:
-      let height = self.dragStartHeight - gesture.translation(in: self.containerView).y
-      let midpoint = (self.collapsedHeight + self.expandedHeight) / 2
-      self.setExpanded(height >= midpoint, button: button)
-
-    case .cancelled:
-      self.setExpanded(self.isExpanded, button: button)
-
-    default:
-      break
+    bottomSheet.heightRange = { [weak self] in self?.panelHeightRange }
+    bottomSheet.onHeightChange = { [weak self] height, animated in
+      self?.setPanelHeight(height, animated: animated)
     }
   }
 
-  private func setExpanded(_ isExpanded: Bool, button: UIButton) {
-    let height = isExpanded ? self.expandedHeight : self.collapsedHeight
-    self.containerView.layoutIfNeeded()
-    self.isExpanded = isExpanded
-    self.heightConstraint.constant = height
-    button.accessibilityLabel = isExpanded ? "경로 안내 접기" : "경로 안내 펼치기"
+  private func setPanelHeight(_ height: CGFloat, animated: Bool) {
+    self.view.layoutIfNeeded()
+    self.panelHeightConstraint.constant = height
 
-    UIView.animate(withDuration: 0.25) {
-      self.containerView.layoutIfNeeded()
+    if animated {
+      UIView.animate(withDuration: 0.25) {
+        self.view.layoutIfNeeded()
+      }
+    } else {
+      self.view.layoutIfNeeded()
     }
   }
 }
