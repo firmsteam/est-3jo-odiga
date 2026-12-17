@@ -3,6 +3,16 @@
     {
       "filename": "HomeEllipse.svg",
       "idiom": "universal"
+    },
+    {
+      "filename": "HomeEllipseDark.svg",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

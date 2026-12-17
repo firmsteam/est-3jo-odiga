@@ -3,6 +3,16 @@
     {
       "filename": "HomeTheme.svg",
       "idiom": "universal"
+    },
+    {
+      "filename": "HomeThemeDark.svg",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

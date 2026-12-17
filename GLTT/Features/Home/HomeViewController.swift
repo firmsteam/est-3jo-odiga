@@ -4,12 +4,18 @@ final class HomeViewController: UIViewController {
   @IBOutlet private weak var themeButton: UIButton!
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
+  @IBOutlet private weak var tagline: UIStackView!
   @IBOutlet private weak var accentLabel: UILabel!
   @IBOutlet private weak var startButton: UIButton!
   @IBOutlet private weak var randomButton: UIButton!
 
   private let themeStore = ThemeStore()
-  private let brandColor = UIColor(named: "HomeBrand") ?? .systemOrange
+  private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
+  private lazy var darkTaglineWidth: NSLayoutConstraint = {
+    let constraint = self.tagline.widthAnchor.constraint(equalToConstant: 251)
+    constraint.priority = UILayoutPriority(999)
+    return constraint
+  }()
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -17,12 +23,17 @@ final class HomeViewController: UIViewController {
     self.navigationItem.backButtonDisplayMode = .minimal
 
     self.titleLabel.font = self.displayFont(size: 40, textStyle: .largeTitle)
-    self.subtitleLabel.font = self.displayFont(size: 20, textStyle: .body)
-    self.accentLabel.font = self.displayFont(size: 20, textStyle: .body)
+    self.applyTaglineAppearance()
+    self.registerForTraitChanges([
+      UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self,
+    ]) {
+      (home: HomeViewController, _: UITraitCollection) in
+      home.applyTaglineAppearance()
+    }
 
     var themeConfiguration = UIButton.Configuration.glass()
     themeConfiguration.image = UIImage(named: "HomeTheme")?.withRenderingMode(.alwaysTemplate)
-    themeConfiguration.baseForegroundColor = .label
+    themeConfiguration.baseForegroundColor = UIColor(named: "iconPrimary")
     themeConfiguration.cornerStyle = .capsule
     themeConfiguration.contentInsets = .zero
     self.themeButton.configuration = themeConfiguration
@@ -32,14 +43,14 @@ final class HomeViewController: UIViewController {
 
     var randomConfiguration = UIButton.Configuration.prominentGlass()
     randomConfiguration.baseBackgroundColor = self.brandColor
-    randomConfiguration.baseForegroundColor = .white
     self.randomButton.configuration = self.planningButtonConfiguration(
       randomConfiguration,
-      title: "다 랜덤으로 할래요!"
+      title: nil
     )
+    self.configureRandomButtonTitle()
 
     var startConfiguration = UIButton.Configuration.glass()
-    startConfiguration.baseForegroundColor = .label
+    startConfiguration.baseForegroundColor = UIColor(named: "textPrimary")
     self.startButton.configuration = self.planningButtonConfiguration(
       startConfiguration,
       title: "직접 거리/카테고리 선택 할게요"
@@ -49,6 +60,7 @@ final class HomeViewController: UIViewController {
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     self.navigationController?.setNavigationBarHidden(true, animated: animated)
+    self.applyTaglineAppearance()
     self.applyTabBarStyle()
     self.updateThemeMenu()
   }
@@ -58,9 +70,66 @@ final class HomeViewController: UIViewController {
     return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: font)
   }
 
+  private func applyTaglineAppearance() {
+    let isDark = self.traitCollection.userInterfaceStyle == .dark
+    self.darkTaglineWidth.isActive = isDark
+    self.subtitleLabel.preferredMaxLayoutWidth = isDark ? 251 : 0
+    self.accentLabel.preferredMaxLayoutWidth = isDark ? 251 : 0
+
+    let metrics = UIFontMetrics(forTextStyle: .body)
+    let noto = UIFont(name: "NotoSansKR-Medium", size: 20)
+      ?? .systemFont(ofSize: 20, weight: .medium)
+    let font = isDark ? metrics.scaledFont(for: noto) : self.displayFont(size: 20, textStyle: .body)
+    let labels: [(UILabel, CGFloat)] = [(self.subtitleLabel, 22), (self.accentLabel, 26)]
+    for (label, lineHeight) in labels {
+      label.font = font
+      guard let text = label.text else { continue }
+      if isDark {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineBreakMode = .byCharWrapping
+        paragraph.minimumLineHeight = metrics.scaledValue(for: lineHeight)
+        paragraph.maximumLineHeight = paragraph.minimumLineHeight
+        label.attributedText = NSAttributedString(
+          string: text,
+          attributes: [.paragraphStyle: paragraph]
+        )
+      } else {
+        label.attributedText = nil
+        label.text = text
+      }
+    }
+  }
+
+  private static func buttonFont() -> UIFont {
+    let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 16)
+      ?? .systemFont(ofSize: 16, weight: .bold)
+    return UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+  }
+
+  private func configureRandomButtonTitle() {
+    let label = UILabel()
+    label.text = "다 랜덤으로 할래요!"
+    label.font = Self.buttonFont()
+    label.adjustsFontForContentSizeCategory = true
+    label.textColor = UIColor(named: "textOnBrand")
+    label.numberOfLines = 0
+    label.textAlignment = .center
+    label.isAccessibilityElement = false
+    label.translatesAutoresizingMaskIntoConstraints = false
+    self.randomButton.accessibilityLabel = label.text
+    self.randomButton.addSubview(label)
+    NSLayoutConstraint.activate([
+      label.leadingAnchor.constraint(equalTo: self.randomButton.leadingAnchor, constant: 16),
+      label.trailingAnchor.constraint(equalTo: self.randomButton.trailingAnchor, constant: -16),
+      label.centerYAnchor.constraint(equalTo: self.randomButton.centerYAnchor),
+      label.topAnchor.constraint(greaterThanOrEqualTo: self.randomButton.topAnchor, constant: 12),
+    ])
+  }
+
   private func planningButtonConfiguration(
     _ base: UIButton.Configuration,
-    title: String
+    title: String?
   ) -> UIButton.Configuration {
     var configuration = base
     configuration.title = title
@@ -71,9 +140,7 @@ final class HomeViewController: UIViewController {
     configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
       attributes in
       var attributes = attributes
-      let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 16)
-        ?? .systemFont(ofSize: 16, weight: .bold)
-      attributes.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+      attributes.font = Self.buttonFont()
       return attributes
     }
     return configuration
@@ -83,6 +150,7 @@ final class HomeViewController: UIViewController {
     guard let controller = self.tabBarController else { return }
 
     controller.tabBar.tintColor = self.brandColor
+    controller.tabBar.unselectedItemTintColor = UIColor(named: "textPrimary")
     if let recentRoutes = controller.viewControllers?.first(where: { child in
       let root = (child as? UINavigationController)?.viewControllers.first ?? child
       return root is RecentRoutesViewController
@@ -92,6 +160,7 @@ final class HomeViewController: UIViewController {
     }
 
     let appearance = controller.tabBar.standardAppearance
+    appearance.selectionIndicatorTintColor = UIColor(named: "backgroundSubtle")
     let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 12)
       ?? .systemFont(ofSize: 12, weight: .bold)
     for item in [
