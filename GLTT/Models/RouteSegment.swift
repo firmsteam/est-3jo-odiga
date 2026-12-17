@@ -21,7 +21,8 @@ nonisolated struct RouteStep: Equatable, Sendable {
 
   let transportMode: TransportMode
   let distanceMeters: Double
-  let expectedTravelTime: TimeInterval
+  /// 제공자가 이동 단계의 소요 시간을 제공한 경우에만 사용한다.
+  let expectedTravelTime: TimeInterval?
   let instruction: String?
   let busRide: BusRide?
 }
