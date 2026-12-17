@@ -1,11 +1,17 @@
+import Foundation
+
 /// 카테고리별로 아직 넘기지 않은 카드만 보관한다. Like 목록은 PlanningDraft에서 관리한다.
 struct RecommendationDeck {
   enum EmptyState {
+    case outsideHours
     case noPlaces
     case exhausted
     case maximumRadius
   }
 
+  private var checkedIDs: Set<String> = []
+  private var skippedCategories: Set<PlaceCategory> = []
+  private var swipedCategories: Set<PlaceCategory> = []
   private let isMaximumRadius: Bool
   private var seenIDs: [PlaceCategory: Set<String>] = [:]
   private var pages: [PlaceCategory: Int] = [:]
@@ -17,6 +23,29 @@ struct RecommendationDeck {
     return self.queues[category] ?? []
   }
 
+  var readyPlaces: ArraySlice<Place> {
+    self.remainingPlaces.prefix { self.checkedIDs.contains($0.id) }
+  }
+
+  func uncheckedPlaces(limit: Int) -> [Place] {
+    self.remainingPlaces.prefix(limit).filter { !self.checkedIDs.contains($0.id) }
+  }
+
+  mutating func markChecked(_ places: [Place]) {
+    self.checkedIDs.formUnion(places.map(\.id))
+  }
+
+  mutating func removeClosedPlaces(hoursByID: [String: String], at date: Date = Date()) {
+    guard let category = self.category else { return }
+    let closed = self.readyPlaces.filter { place in
+      RecommendationHours.isClosed(place.openingHours ?? hoursByID[place.id], at: date)
+    }
+    guard !closed.isEmpty else { return }
+    self.skippedCategories.insert(category)
+    let ids = Set(closed.map(\.id))
+    self.queues[category]?.removeAll { ids.contains($0.id) }
+  }
+
   var nextPage: Int? {
     guard let category = self.category, self.remainingPlaces.isEmpty else { return nil }
     return self.pages[category]
@@ -25,6 +54,9 @@ struct RecommendationDeck {
   var emptyState: EmptyState? {
     guard self.nextPage == nil, self.remainingPlaces.isEmpty, let category = self.category else {
       return nil
+    }
+    if self.skippedCategories.contains(category), !self.swipedCategories.contains(category) {
+      return .outsideHours
     }
     if self.isMaximumRadius { return .maximumRadius }
     return self.seenIDs[category]?.isEmpty == false ? .exhausted : .noPlaces
@@ -68,6 +100,7 @@ struct RecommendationDeck {
 
   mutating func advance(afterLike: Bool, draft: PlanningDraft) {
     guard let category = self.category, !self.remainingPlaces.isEmpty else { return }
+    self.swipedCategories.insert(category)
     self.queues[category]?.removeFirst()
 
     let categories = draft.selectedCategories

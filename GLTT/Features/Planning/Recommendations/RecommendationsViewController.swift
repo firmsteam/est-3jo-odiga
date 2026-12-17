@@ -51,12 +51,10 @@ final class RecommendationsViewController: UIViewController {
   private var interaction = Interaction.idle
   private lazy var deck = RecommendationDeck(draft: self.draft)
   private let details = RecommendationDetails()
-  private var hoursRequest: Task<Void, Never>?
-  private var likedHoursRequests: [String: Task<Void, Never>] = [:]
   private let service = TourismPlaceService()
   private var request: Task<Void, Never>?
-  private var selectionRequest: Task<Void, Never>?
-  private var didFail = false
+  private var isShowingSelection = false
+  private var shouldResumeSearch = false
   private var categoryButtons: [PlaceCategory: UIButton] = [:]
   private var cards: [PlaceCardView] = []
 
@@ -82,6 +80,12 @@ final class RecommendationsViewController: UIViewController {
       action: #selector(self.nextButtonDidTap),
       for: .touchUpInside
     )
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(self.refreshHours),
+      name: UIApplication.didBecomeActiveNotification,
+      object: nil
+    )
     self.configureCategories()
   }
 
@@ -93,12 +97,7 @@ final class RecommendationsViewController: UIViewController {
 
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
-    self.selectionRequest?.cancel()
-    self.selectionRequest = nil
-    self.nextButton.configuration?.showsActivityIndicator = false
-    self.cardContentView.isUserInteractionEnabled = true
-    self.categoryScrollView.isUserInteractionEnabled = true
-    self.hoursRequest?.cancel()
+    self.isShowingSelection = false
     self.request?.cancel()
     self.request = nil
   }
@@ -158,10 +157,24 @@ final class RecommendationsViewController: UIViewController {
 
   // MARK: - Nearby Places
 
-  private func showCurrentCategory() {
+  @objc private func refreshHours() {
+    guard self.viewIfLoaded?.window != nil, self.interaction == .idle,
+          !self.isShowingSelection, !self.deck.readyPlaces.isEmpty
+    else {
+      return
+    }
+    self.showCurrentCategory()
+  }
+
+  private enum Search {
+    static let maxChecks = 12
+  }
+
+  private func showCurrentCategory(checksLeft: Int = Search.maxChecks) {
     self.request?.cancel()
     self.request = nil
-    self.didFail = false
+    self.shouldResumeSearch = false
+    self.deck.removeClosedPlaces(hoursByID: self.details.hoursByID)
     self.displayCards()
     guard let category = self.deck.category,
           let origin = self.draft.origin,
@@ -169,6 +182,22 @@ final class RecommendationsViewController: UIViewController {
     else {
       self.configureEmptyState(.noPlaces)
       self.emptyTitleLabel.text = "탐색 조건을 확인해주세요."
+      return
+    }
+
+    let pending = self.deck.uncheckedPlaces(limit: Layout.visibleCardCount)
+    if !pending.isEmpty {
+      guard checksLeft > 0 else {
+        if self.deck.readyPlaces.isEmpty {
+          self.shouldResumeSearch = true
+          self.emptyTitleLabel.text = "지금 방문할 수 있는 장소를 더 찾아볼까요?"
+          self.emptyDescriptionLabel.isHidden = true
+          self.retryButton.configuration?.title = "계속 찾기"
+          self.retryButton.isHidden = false
+        }
+        return
+      }
+      self.checkHours(Array(pending.prefix(checksLeft)), for: category, checksLeft: checksLeft)
       return
     }
 
@@ -196,11 +225,11 @@ final class RecommendationsViewController: UIViewController {
           draft: self.draft
         )
         self.request = nil
-        self.showCurrentCategory()
+        self.showCurrentCategory(checksLeft: checksLeft)
       } catch {
         guard !Task.isCancelled, let self, self.deck.category == category else { return }
         self.request = nil
-        self.didFail = true
+        self.shouldResumeSearch = true
         self.emptyTitleLabel.text = "장소를 불러오지 못했어요."
         self.emptyDescriptionLabel.isHidden = true
         self.retryButton.configuration?.title = "다시 시도"
@@ -209,10 +238,34 @@ final class RecommendationsViewController: UIViewController {
     }
   }
 
+  /// 화면에 걸친 카드만 병렬 조회한다. 상세 조회 실패는 영업 여부 미상으로 처리한다.
+  private func checkHours(_ places: [Place], for category: PlaceCategory, checksLeft: Int) {
+    if self.deck.readyPlaces.isEmpty {
+      self.emptyTitleLabel.text = "영업시간을 확인하고 있어요."
+      self.emptyDescriptionLabel.isHidden = true
+      self.retryButton.isHidden = true
+    }
+    self.request = Task { [weak self, details] in
+      await withTaskGroup(of: Void.self) { group in
+        for place in places where place.openingHours == nil {
+          group.addTask {
+            _ = try? await details.openingHours(for: place)
+          }
+        }
+      }
+      guard !Task.isCancelled, let self, self.deck.category == category else { return }
+      self.request = nil
+      self.deck.markChecked(places)
+      if self.interaction == .idle {
+        self.showCurrentCategory(checksLeft: checksLeft - places.count)
+      }
+    }
+  }
+
   // MARK: - Cards
 
   private func displayCards() {
-    let places = self.deck.remainingPlaces
+    let places = self.deck.readyPlaces
     self.emptyStateView.isHidden = !places.isEmpty
     self.swipeGuideLabel.isHidden = places.isEmpty
     if let state = self.deck.emptyState {
@@ -231,30 +284,16 @@ final class RecommendationsViewController: UIViewController {
 
       let card = self.cards[index]
       card.configure(place: place)
+      card.showOpeningHours(place.openingHours ?? self.details.hoursByID[place.id])
       card.isUserInteractionEnabled = index == 0
       card.accessibilityElementsHidden = index != 0
     }
     self.updateCardPositions(horizontalOffset: 0)
     self.updateLikeCount()
-    self.loadOpeningHours()
-  }
-
-  private func loadOpeningHours() {
-    self.hoursRequest?.cancel()
-    guard let place = self.deck.remainingPlaces.first, place.openingHours == nil else { return }
-    self.hoursRequest = Task { [weak self, details] in
-      guard let hours = try? await details.openingHours(for: place),
-            !Task.isCancelled, let self,
-            self.deck.remainingPlaces.first?.id == place.id
-      else {
-        return
-      }
-      self.cards.first?.showOpeningHours(hours)
-    }
   }
 
   private func updateLikeCount() {
-    self.nextButton.isEnabled = self.draft.hasLikedPlaces && self.selectionRequest == nil
+    self.nextButton.isEnabled = self.draft.hasLikedPlaces && !self.isShowingSelection
     guard let category = self.deck.category else { return }
     let count = self.draft.likedPlacesByCategory[category]?.count ?? 0
     let limit = PlanningDraft.maximumLikesPerCategory
@@ -293,6 +332,13 @@ final class RecommendationsViewController: UIViewController {
     self.retryButton.isHidden = state == .maximumRadius
     self.emptyDescriptionLabel.isHidden = state == .exhausted
     switch state {
+    case .outsideHours:
+      let maximum = self.draft.radiusMeters == PlanningDraft.availableRadiiMeters.max()
+      self.emptyTitleLabel.text = "지금은 추천할 수 있는 장소가 없어요."
+      self.emptyDescriptionLabel.text = maximum
+        ? "다른 시간에 다시 시도해주세요."
+        : "탐색 범위를 넓히거나 다른 시간에 다시 시도해주세요."
+      self.retryButton.isHidden = maximum
     case .noPlaces:
       self.emptyTitleLabel.text = "선택한 범위 내에 추천 장소가 없어요."
       self.emptyDescriptionLabel.text = "탐색 범위를 다시 설정해주세요."
@@ -306,7 +352,7 @@ final class RecommendationsViewController: UIViewController {
 
   @objc private func retryButtonDidTap() {
     guard self.navigationController?.topViewController === self else { return }
-    if self.didFail {
+    if self.shouldResumeSearch {
       self.showCurrentCategory()
     } else {
       self.navigationController?.popViewController(animated: true)
@@ -318,7 +364,7 @@ final class RecommendationsViewController: UIViewController {
   @objc private func nextButtonDidTap() {
     guard self.draft.hasLikedPlaces,
           self.interaction == .idle,
-          self.selectionRequest == nil,
+          !self.isShowingSelection,
           self.navigationController?.topViewController === self,
           self.navigationController?.transitionCoordinator == nil
     else {
@@ -326,19 +372,8 @@ final class RecommendationsViewController: UIViewController {
     }
 
     self.nextButton.isEnabled = false
-    self.nextButton.configuration?.showsActivityIndicator = true
-    self.cardContentView.isUserInteractionEnabled = false
-    self.categoryScrollView.isUserInteractionEnabled = false
-    let pending = Array(self.likedHoursRequests.values)
-    self.selectionRequest = Task { [weak self] in
-      for request in pending {
-        await request.value
-        guard !Task.isCancelled else { return }
-      }
-      guard !Task.isCancelled, let self else { return }
-      self.likedHoursRequests.removeAll()
-      self.showPlaceSelection()
-    }
+    self.isShowingSelection = true
+    self.showPlaceSelection()
   }
 
   private func showPlaceSelection() {
@@ -413,13 +448,13 @@ final class RecommendationsViewController: UIViewController {
       return
     }
 
+    if RecommendationHours.isClosed(place.openingHours ?? self.details.hoursByID[place.id]) {
+      self.interaction = .idle
+      self.showCurrentCategory()
+      return
+    }
     self.interaction = .animating
     let accepted = choice == .pass || (choice == .like && self.draft.like(place))
-    if accepted, choice == .like {
-      // 다음 카드가 표시되더라도 Like한 장소의 영업시간 조회는 마무리한다.
-      self.likedHoursRequests[place.id] = self.hoursRequest
-      self.hoursRequest = nil
-    }
     let direction: CGFloat = choice == .like ? 1 : -1
     let distance = self.view.bounds.width + card.bounds.height * 0.1
     let target = accepted ? direction * distance : 0
@@ -432,10 +467,12 @@ final class RecommendationsViewController: UIViewController {
         self.updateCardPositions(horizontalOffset: target)
       },
       completion: { _ in
+        self.interaction = .idle
         if accepted {
           self.advanceCard(afterLike: choice == .like)
+        } else if self.request == nil {
+          self.showCurrentCategory()
         }
-        self.interaction = .idle
       }
     )
   }
