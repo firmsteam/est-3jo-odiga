@@ -92,6 +92,7 @@ final class RecommendationsViewController: UIViewController {
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     self.navigationController?.setNavigationBarHidden(false, animated: animated)
+    self.deck.restoreOpenPlaces(hoursByID: self.details.hoursByID)
     self.showCurrentCategory()
   }
 
@@ -122,6 +123,7 @@ final class RecommendationsViewController: UIViewController {
   private func categoryButtonDidTap(_ category: PlaceCategory) {
     guard self.interaction == .idle, category != self.deck.category else { return }
     self.deck.select(category)
+    self.deck.restoreOpenPlaces(hoursByID: self.details.hoursByID)
     self.updateCategories()
     self.showCurrentCategory()
   }
@@ -159,7 +161,9 @@ final class RecommendationsViewController: UIViewController {
 
   @objc private func refreshHours() {
     guard self.viewIfLoaded?.window != nil, self.interaction == .idle,
-          !self.isShowingSelection, !self.deck.readyPlaces.isEmpty
+          !self.isShowingSelection,
+          self.deck.restoreOpenPlaces(hoursByID: self.details.hoursByID)
+            || !self.deck.readyPlaces.isEmpty
     else {
       return
     }
