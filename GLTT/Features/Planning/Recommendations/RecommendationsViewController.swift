@@ -22,5 +22,12 @@ final class RecommendationsViewController: UIViewController {
   @IBOutlet private weak var likeButton: UIButton!
   @IBOutlet private weak var businessHoursTitleLabel: UILabel!
   @IBOutlet private weak var nextButton: UIButton!
-}
 
+  // MARK: - Planning State
+
+  var draft = PlanningDraft() {
+    didSet { self.onDraftChange?(self.draft) }
+  }
+
+  var onDraftChange: ((PlanningDraft) -> Void)?
+}
