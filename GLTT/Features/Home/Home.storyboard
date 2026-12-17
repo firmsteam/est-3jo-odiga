@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25509" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="screen">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25509" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="home-navigation">
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
@@ -8,6 +8,22 @@
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
+        <!--Home Navigation Controller-->
+        <scene sceneID="home-navigation-scene">
+            <objects>
+                <navigationController navigationBarHidden="YES" id="home-navigation" sceneMemberID="viewController">
+                    <tabBarItem key="tabBarItem" title="일정 생성" image="HomeRouteTab" id="if3-01-jzc"/>
+                    <navigationBar key="navigationBar" contentMode="scaleToFill" id="home-navigation-bar">
+                        <color key="tintColor" name="iconPrimary"/>
+                    </navigationBar>
+                    <connections>
+                        <segue destination="screen" kind="relationship" relationship="rootViewController" id="home-navigation-root"/>
+                    </connections>
+                </navigationController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="home-navigation-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="-510" y="130"/>
+        </scene>
         <!--일정 생성-->
         <scene sceneID="scene">
             <objects>
@@ -109,7 +125,7 @@
                             <constraint id="buttons-bottom" firstItem="buttons" firstAttribute="bottom" secondItem="safe" secondAttribute="bottom" constant="-20"/>
                         </constraints>
                     </view>
-                    <tabBarItem key="tabBarItem" title="일정 생성" image="HomeRouteTab" id="if3-01-jzc"/>
+                    <navigationItem key="navigationItem" id="home-navigation-item"/>
                     <simulatedTabBarMetrics key="simulatedBottomBarMetrics"/>
                     <connections>
                         <outlet property="themeButton" destination="theme" id="out-theme"/>
@@ -120,16 +136,28 @@
                         <outlet property="accentLabel" destination="accent" id="out-accent"/>
                         <outlet property="startButton" destination="manual" id="out-start"/>
                         <outlet property="randomButton" destination="random" id="out-random"/>
+                        <segue destination="search-filters-reference" kind="show" identifier="showSearchFilters" id="home-show-search-filters"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="first-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="140" y="130"/>
         </scene>
+        <!--Search Filters Storyboard Reference-->
+        <scene sceneID="search-filters-reference-scene">
+            <objects>
+                <viewControllerPlaceholder storyboardName="SearchFilters" id="search-filters-reference" sceneMemberID="viewController"/>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="search-filters-reference-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="780" y="130"/>
+        </scene>
     </scenes>
     <resources>
         <image name="HomeTheme" width="24" height="24"/>
         <image name="HomeRouteTab" width="24" height="24"/>
+        <namedColor name="iconPrimary">
+            <color red="0.121569" green="0.117647" blue="0.133333" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
         <namedColor name="backgroundCanvas">
             <color red="1.000000" green="0.980392" blue="0.952941" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>

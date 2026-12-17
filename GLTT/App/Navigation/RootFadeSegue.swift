@@ -4,6 +4,7 @@ import UIKit
 ///
 /// 현재 루트 화면을 서서히 투명하게 만든 뒤 루트 뷰 컨트롤러를 목적지 화면으로 바꾸고,
 /// 목적지 화면을 서서히 나타나게 한다. 이전 화면은 창에서 해제되므로 뒤로 돌아갈 수 없다.
+/// 탐색 화면은 뒤로가기 스택을 유지할 수 있도록 홈 내비게이션에서 연다.
 final class RootFadeSegue: UIStoryboardSegue {
 
   // MARK: - Constants
@@ -16,6 +17,16 @@ final class RootFadeSegue: UIStoryboardSegue {
   // MARK: - Perform
 
   override func perform() {
+    if self.destination is SearchFiltersViewController,
+       let tabs = self.source.tabBarController,
+       let navigation = HomeViewController.homeNavigationController(in: tabs),
+       let home = navigation.viewControllers.first as? HomeViewController {
+      navigation.popToRootViewController(animated: false)
+      tabs.selectedViewController = navigation
+      home.openSearchFilters(draft: PlanningDraft())
+      return
+    }
+
     guard let window = self.source.view.window else {
       assertionFailure("RootFadeSegue: 출발 화면이 창에 연결되어 있지 않습니다.")
       return

@@ -11,6 +11,7 @@ final class SearchFiltersViewController: UIViewController {
   private var categoryButtons: [SearchCategoryTile] = []
 
   var draft = PlanningDraft()
+  var onLocationPermissionAlertClosed: (() -> Void)?
 
   private let locationService = PlanningLocationService()
   private weak var permissionAlert: SearchLocationPermissionAlert?
@@ -60,20 +61,6 @@ final class SearchFiltersViewController: UIViewController {
   // MARK: - Layout
 
   private func configureNavigation() {
-    self.navigationItem.title = "거리 및 카테고리 선택"
-    self.navigationItem.backButtonDisplayMode = .minimal
-
-    let backImage = UIImage(named: "SearchFiltersBack") ?? UIImage(systemName: "chevron.backward")
-    let backButton = UIBarButtonItem(
-      image: backImage?.withRenderingMode(.alwaysTemplate),
-      style: .plain,
-      target: self,
-      action: #selector(self.backButtonDidTap)
-    )
-    backButton.tintColor = UIColor(named: "iconPrimary") ?? .label
-    backButton.accessibilityLabel = "뒤로"
-    self.navigationItem.leftBarButtonItem = backButton
-
     let appearance = UINavigationBarAppearance()
     appearance.configureWithTransparentBackground()
     appearance.titleTextAttributes = [
@@ -400,7 +387,7 @@ final class SearchFiltersViewController: UIViewController {
       self?.isReturningHome = true
       alert?.dismiss(animated: true) { [weak self] in
         self?.permissionAlert = nil
-        self?.backButtonDidTap()
+        self?.onLocationPermissionAlertClosed?()
       }
     }
     alert.onSettings = { [weak self, weak alert] in
@@ -454,18 +441,6 @@ final class SearchFiltersViewController: UIViewController {
     else { return }
     self.isOpeningSettings = false
     self.locationService.refresh()
-  }
-
-  @objc private func backButtonDidTap() {
-    self.isReturningHome = true
-    if let navigationController = self.navigationController,
-       navigationController.viewControllers.first !== self {
-      navigationController.popViewController(animated: true)
-    } else if self.navigationController?.presentingViewController != nil {
-      self.navigationController?.dismiss(animated: true)
-    } else {
-      self.dismiss(animated: true)
-    }
   }
 
   @objc private func retryLocationButtonDidTap() {

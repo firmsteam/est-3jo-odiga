@@ -76,6 +76,32 @@ final class HomeViewController: UIViewController {
     self.accentLabel.preferredMaxLayoutWidth = width
   }
 
+  static func homeNavigationController(in tabs: UITabBarController) -> UINavigationController? {
+    tabs.viewControllers?.compactMap { $0 as? UINavigationController }.first {
+      $0.viewControllers.first is HomeViewController
+    }
+  }
+
+  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+    super.prepare(for: segue, sender: sender)
+
+    guard segue.identifier == "showSearchFilters",
+          let filters = segue.destination as? SearchFiltersViewController,
+          let draft = sender as? PlanningDraft
+    else { return }
+
+    filters.draft = draft
+    filters.hidesBottomBarWhenPushed = true
+    filters.onLocationPermissionAlertClosed = { [weak self, weak filters] in
+      guard let self, let filters,
+            let navigation = self.navigationController,
+            navigation.topViewController === filters
+      else { return }
+
+      navigation.popToViewController(self, animated: true)
+    }
+  }
+
   private func displayFont(size: CGFloat, textStyle: UIFont.TextStyle) -> UIFont {
     let font = UIFont(name: "Jua-Regular", size: size) ?? .systemFont(ofSize: size, weight: .bold)
     return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: font)
@@ -221,20 +247,8 @@ final class HomeViewController: UIViewController {
     self.openSearchFilters(draft: PlanningDraft())
   }
 
-  private func openSearchFilters(draft: PlanningDraft) {
-    let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
-    guard let filters = storyboard.instantiateInitialViewController()
-      as? SearchFiltersViewController
-    else { return }
-
-    filters.draft = draft
-    filters.hidesBottomBarWhenPushed = true
-    if let navigationController = self.navigationController {
-      navigationController.pushViewController(filters, animated: true)
-    } else {
-      let navigationController = UINavigationController(rootViewController: filters)
-      navigationController.modalPresentationStyle = .fullScreen
-      self.present(navigationController, animated: true)
-    }
+  func openSearchFilters(draft: PlanningDraft) {
+    guard self.navigationController?.topViewController === self else { return }
+    self.performSegue(withIdentifier: "showSearchFilters", sender: draft)
   }
 }
