@@ -19,6 +19,14 @@ final class RecommendationsViewController: UIViewController {
   @IBOutlet private weak var emptyDescriptionLabel: UILabel!
   @IBOutlet private weak var retryButton: UIButton!
 
+  // MARK: - Planning State
+
+  var draft = PlanningDraft() {
+    didSet { self.onDraftChange?(self.draft) }
+  }
+
+  var onDraftChange: ((PlanningDraft) -> Void)?
+
   // MARK: - Card Deck
 
   private enum EmptyState {
@@ -47,7 +55,6 @@ final class RecommendationsViewController: UIViewController {
   }
 
   private var interaction = Interaction.idle
-  private var draft = PlanningDraft()
   private var remainingPlaces: ArraySlice<Place> = []
   private var cards: [PlaceCardView] = []
 
@@ -60,9 +67,13 @@ final class RecommendationsViewController: UIViewController {
     self.likeCountLabel.layer.cornerRadius = 14
     self.likeCountLabel.clipsToBounds = true
     self.emptyStateView.layer.cornerRadius = PlaceCardView.cornerRadius
-    self.draft.setCategories([.restaurant])
-    self.remainingPlaces = Self.samplePlaces[...]
-    self.displayCards(emptyState: .exhausted)
+    if self.draft.selectedCategories.isEmpty {
+      self.draft.setCategories([.restaurant])
+    }
+    self.remainingPlaces = Self.samplePlaces.filter {
+      self.draft.selectedCategories.contains($0.category)
+    }[...]
+    self.displayCards(emptyState: self.remainingPlaces.isEmpty ? .noPlaces : .exhausted)
   }
 
   private func displayCards(emptyState: EmptyState) {
