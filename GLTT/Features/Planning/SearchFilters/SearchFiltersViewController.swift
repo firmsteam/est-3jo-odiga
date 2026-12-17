@@ -43,19 +43,6 @@ final class SearchFiltersViewController: UIViewController {
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     self.navigationController?.setNavigationBarHidden(false, animated: animated)
-    if let navigationController = self.navigationController,
-       navigationController.viewControllers.first === self,
-       navigationController.presentingViewController != nil {
-      let item = UIBarButtonItem(
-        image: UIImage(named: "SearchFiltersBack"),
-        style: .plain,
-        target: self,
-        action: #selector(self.backButtonDidTap)
-      )
-      item.tintColor = UIColor(named: "iconPrimary")
-      item.accessibilityLabel = "뒤로"
-      self.navigationItem.leftBarButtonItem = item
-    }
     self.isShowingRecommendations = false
     self.updateSelection()
   }
@@ -75,6 +62,17 @@ final class SearchFiltersViewController: UIViewController {
   private func configureNavigation() {
     self.navigationItem.title = "거리 및 카테고리 선택"
     self.navigationItem.backButtonDisplayMode = .minimal
+
+    let backImage = UIImage(named: "SearchFiltersBack") ?? UIImage(systemName: "chevron.backward")
+    let backButton = UIBarButtonItem(
+      image: backImage?.withRenderingMode(.alwaysTemplate),
+      style: .plain,
+      target: self,
+      action: #selector(self.backButtonDidTap)
+    )
+    backButton.tintColor = UIColor(named: "iconPrimary") ?? .label
+    backButton.accessibilityLabel = "뒤로"
+    self.navigationItem.leftBarButtonItem = backButton
 
     let appearance = UINavigationBarAppearance()
     appearance.configureWithTransparentBackground()
@@ -460,10 +458,13 @@ final class SearchFiltersViewController: UIViewController {
 
   @objc private func backButtonDidTap() {
     self.isReturningHome = true
-    if self.navigationController?.viewControllers.first === self {
+    if let navigationController = self.navigationController,
+       navigationController.viewControllers.first !== self {
+      navigationController.popViewController(animated: true)
+    } else if self.navigationController?.presentingViewController != nil {
       self.navigationController?.dismiss(animated: true)
     } else {
-      self.navigationController?.popViewController(animated: true)
+      self.dismiss(animated: true)
     }
   }
 
