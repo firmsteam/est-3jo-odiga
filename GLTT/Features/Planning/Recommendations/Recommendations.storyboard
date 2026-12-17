@@ -48,7 +48,7 @@
                             </label>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="rnR-z4-W4i" userLabel="Title Label">
                                 <rect key="frame" x="20" y="110.33333333333331" width="362" height="43"/>
-                                <string key="text">카데고리별로 마음에 드는 장소를
+                                <string key="text">카테고리별로 마음에 드는 장소를
 최대 3곳까지 골라주세요</string>
                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="18"/>
                                 <nil key="highlightedColor"/>
@@ -110,11 +110,11 @@
                                                                     <constraint firstAttribute="height" constant="96" id="emp-Cn-002"/>
                                                                 </constraints>
                                                             </imageView>
-                                                            <label opaque="NO" userInteractionEnabled="NO" text="카드를 모두 넘겼어요" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Tt-001" userLabel="Message Label">
+                                                            <label opaque="NO" userInteractionEnabled="NO" text="선택한 범위 내에 추천 장소가 없어요." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Tt-001" userLabel="Message Label">
                                                                 <rect key="frame" x="37" y="106" width="152" height="20.33333333333333"/>
                                                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="17"/>
                                                             </label>
-                                                            <label opaque="NO" userInteractionEnabled="NO" text="거리를 넓혀서 새로운 장소를 만나보세요." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Ds-001" userLabel="Description Label">
+                                                            <label opaque="NO" userInteractionEnabled="NO" text="탐색 범위를 다시 설정해주세요." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Ds-001" userLabel="Description Label">
                                                                 <rect key="frame" x="0" y="136.33333333333334" width="226" height="16.33333333333333"/>
                                                                 <fontDescription key="fontDescription" type="system" pointSize="13"/>
                                                                 <color key="textColor" systemColor="secondaryLabelColor"/>
@@ -122,7 +122,7 @@
                                                             <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Bt-001" userLabel="Retry Button">
                                                                 <rect key="frame" x="51" y="162.66666666666666" width="124" height="40"/>
                                                                 <color key="tintColor" systemColor="systemOrangeColor"/>
-                                                                <buttonConfiguration key="configuration" style="filled" title="거리 다시 선택" cornerStyle="capsule"/>
+                                                                <buttonConfiguration key="configuration" style="filled" title="탐색 범위 다시 설정" cornerStyle="capsule"/>
                                                             </button>
                                                         </subviews>
                                                     </stackView>

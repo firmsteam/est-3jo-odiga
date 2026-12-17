@@ -14,6 +14,9 @@ final class PlaceCardView: UIView {
   @IBOutlet private weak var placeImageView: UIImageView!
   @IBOutlet private weak var placeNameLabel: UILabel!
 
+  private var imageRequest: Task<Void, Never>?
+  private var imageURL: URL?
+
   // MARK: - Events
 
   var onPass: (() -> Void)?
@@ -46,12 +49,52 @@ final class PlaceCardView: UIView {
     self.likeButton.addTarget(self, action: #selector(likeButtonDidTap), for: .touchUpInside)
   }
 
-  func configure(place: Place, image: UIImage?) {
-    self.placeImageView.contentMode = image?.isSymbolImage == true ? .center : .scaleAspectFill
+  func configure(place: Place) {
+    self.loadImage(place.thumbnailURL)
     self.placeNameLabel.text = place.name
-    self.placeImageView.image = image
-    self.businessHoursLabel.text = place.openingHours
-    self.businessHoursTitleLabel.isHidden = place.openingHours?.isEmpty != false
+    self.showOpeningHours(place.openingHours)
+  }
+
+  func showOpeningHours(_ hours: String?) {
+    self.businessHoursLabel.text = hours
+    self.businessHoursLabel.isHidden = hours?.isEmpty != false
+    self.businessHoursTitleLabel.isHidden = self.businessHoursLabel.isHidden
+  }
+
+  private func loadImage(_ url: URL?) {
+    if let url, self.imageURL == url { return }
+    self.imageRequest?.cancel()
+    self.imageURL = url
+    self.placeImageView.contentMode = .center
+    self.placeImageView.image = UIImage(systemName: "photo")
+    guard let url, var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+    else {
+      return
+    }
+    components.scheme = "https"
+    guard let secureURL = components.url else { return }
+    self.imageRequest = Task { [weak self] in
+      do {
+        let data = try await HTTPClient().data(for: URLRequest(url: secureURL))
+        guard !Task.isCancelled, let self, self.imageURL == url,
+              let image = UIImage(data: data)
+        else {
+          return
+        }
+        self.placeImageView.contentMode = .scaleAspectFill
+        self.placeImageView.image = image
+      } catch {
+        if !Task.isCancelled { self?.imageURL = nil }
+      }
+    }
+  }
+
+  override func didMoveToSuperview() {
+    super.didMoveToSuperview()
+    if self.superview == nil {
+      self.imageRequest?.cancel()
+      self.imageURL = nil
+    }
   }
 
   func setLikeEnabled(_ isEnabled: Bool) {

@@ -2,7 +2,7 @@
 nonisolated struct PlanningDraft: Sendable {
   static let availableRadiiMeters = [1_000, 5_000, 10_000, 15_000, 20_000]
 
-  private static let maximumLikesPerCategory = 3
+  static let maximumLikesPerCategory = 3
 
   var origin: Coordinate?
   private(set) var radiusMeters: Int?
