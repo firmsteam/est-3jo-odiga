@@ -52,8 +52,10 @@ final class RecommendationsViewController: UIViewController {
   private lazy var deck = RecommendationDeck(draft: self.draft)
   private let details = RecommendationDetails()
   private var hoursRequest: Task<Void, Never>?
+  private var likedHoursRequests: [String: Task<Void, Never>] = [:]
   private let service = TourismPlaceService()
   private var request: Task<Void, Never>?
+  private var selectionRequest: Task<Void, Never>?
   private var didFail = false
   private var categoryButtons: [PlaceCategory: UIButton] = [:]
   private var cards: [PlaceCardView] = []
@@ -72,16 +74,27 @@ final class RecommendationsViewController: UIViewController {
       action: #selector(self.retryButtonDidTap),
       for: .touchUpInside
     )
+    self.nextButton.addTarget(
+      self,
+      action: #selector(self.nextButtonDidTap),
+      for: .touchUpInside
+    )
     self.configureCategories()
   }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
+    self.navigationController?.setNavigationBarHidden(false, animated: animated)
     self.showCurrentCategory()
   }
 
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
+    self.selectionRequest?.cancel()
+    self.selectionRequest = nil
+    self.nextButton.configuration?.showsActivityIndicator = false
+    self.cardContentView.isUserInteractionEnabled = true
+    self.categoryScrollView.isUserInteractionEnabled = true
     self.hoursRequest?.cancel()
     self.request?.cancel()
     self.request = nil
@@ -239,7 +252,7 @@ final class RecommendationsViewController: UIViewController {
   }
 
   private func updateLikeCount() {
-    self.nextButton.isEnabled = self.draft.likedPlacesByCategory.values.contains { !$0.isEmpty }
+    self.nextButton.isEnabled = self.draft.hasLikedPlaces && self.selectionRequest == nil
     guard let category = self.deck.category else { return }
     let count = self.draft.likedPlacesByCategory[category]?.count ?? 0
     let limit = PlanningDraft.maximumLikesPerCategory
@@ -298,6 +311,67 @@ final class RecommendationsViewController: UIViewController {
     }
   }
 
+  // MARK: - Place Selection
+
+  @objc private func nextButtonDidTap() {
+    guard self.draft.hasLikedPlaces,
+          self.interaction == .idle,
+          self.selectionRequest == nil,
+          self.navigationController?.topViewController === self,
+          self.navigationController?.transitionCoordinator == nil
+    else {
+      return
+    }
+
+    self.nextButton.isEnabled = false
+    self.nextButton.configuration?.showsActivityIndicator = true
+    self.cardContentView.isUserInteractionEnabled = false
+    self.categoryScrollView.isUserInteractionEnabled = false
+    let pending = Array(self.likedHoursRequests.values)
+    self.selectionRequest = Task { [weak self] in
+      for request in pending {
+        await request.value
+        guard !Task.isCancelled else { return }
+      }
+      guard !Task.isCancelled, let self else { return }
+      self.likedHoursRequests.removeAll()
+      self.showPlaceSelection()
+    }
+  }
+
+  private func showPlaceSelection() {
+    guard let navigation = self.navigationController,
+          navigation.topViewController === self,
+          !self.isMovingFromParent
+    else {
+      return
+    }
+
+    let storyboard = UIStoryboard(name: "PlaceSelection", bundle: nil)
+    guard let selection = storyboard.instantiateInitialViewController()
+      as? PlaceSelectionViewController
+    else {
+      assertionFailure("장소 확정 화면의 초기 컨트롤러를 확인해주세요.")
+      return
+    }
+
+    selection.configure(with: self.draft.selectionDraft(hoursByID: self.details.hoursByID))
+    selection.onBack = { [weak self, weak selection] draft in
+      guard let self, let selection,
+            let navigation = self.navigationController,
+            navigation.topViewController === selection,
+            navigation.transitionCoordinator == nil
+      else {
+        return
+      }
+      self.draft = draft
+      navigation.popViewController(animated: true)
+    }
+    selection.hidesBottomBarWhenPushed = true
+    navigation.setNavigationBarHidden(true, animated: true)
+    navigation.pushViewController(selection, animated: true)
+  }
+
   // MARK: - Card Drag
 
   @objc private func cardDidPan(_ pan: UIPanGestureRecognizer) {
@@ -339,6 +413,11 @@ final class RecommendationsViewController: UIViewController {
 
     self.interaction = .animating
     let accepted = choice == .pass || (choice == .like && self.draft.like(place))
+    if accepted, choice == .like {
+      // 다음 카드가 표시되더라도 Like한 장소의 영업시간 조회는 마무리한다.
+      self.likedHoursRequests[place.id] = self.hoursRequest
+      self.hoursRequest = nil
+    }
     let direction: CGFloat = choice == .like ? 1 : -1
     let distance = self.view.bounds.width + card.bounds.height * 0.1
     let target = accepted ? direction * distance : 0

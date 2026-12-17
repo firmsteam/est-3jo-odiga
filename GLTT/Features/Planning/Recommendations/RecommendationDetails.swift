@@ -7,7 +7,7 @@ final class RecommendationDetails {
   private let baseURL: String
   private let serviceKey: String
   private var classifications: [String: String]?
-  private var hoursByID: [String: String] = [:]
+  private(set) var hoursByID: [String: String] = [:]
 
   convenience init() {
     self.init(client: HTTPClient(), baseURL: BASE_URL_TOURISM, serviceKey: API_KEY_TOURISM)
