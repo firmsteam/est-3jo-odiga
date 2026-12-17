@@ -19,6 +19,7 @@ final class RecentRoutesViewController: UIViewController {
   @IBOutlet private weak var emptyButton: UIButton!
   @IBOutlet private weak var footerStack: UIStackView!
   @IBOutlet private weak var tableBottom: NSLayoutConstraint!
+  @IBOutlet private weak var editingTableBottom: NSLayoutConstraint!
   @IBOutlet private weak var deleteButton: UIButton!
   private var routes: [SavedRoute] = []
   private var selectedIDs: Set<UUID> = []
@@ -135,8 +136,11 @@ final class RecentRoutesViewController: UIViewController {
   }
 
   private func updateState() {
-    self.emptyStack.isHidden = self.isLoading || !self.routes.isEmpty
-      || (!self.hasLoadedRoutes && !self.hasLoadError)
+    let hasRoutes = !self.routes.isEmpty
+    let showsEmptyState = !self.isLoading && !hasRoutes
+      && (self.hasLoadedRoutes || self.hasLoadError)
+    let showsEditing = self.isEditingRoutes && hasRoutes
+    self.emptyStack.isHidden = !showsEmptyState
     self.emptyLabel.text = self.hasLoadError && self.routes.isEmpty
       ? String(localized: "최근 경로를 불러오지 못했습니다. 다시 시도해주세요.")
       : String(localized: "새로운 일정을 생성해보세요.")
@@ -145,11 +149,17 @@ final class RecentRoutesViewController: UIViewController {
       for: .normal
     )
     self.emptyTitle.isHidden = self.hasLoadError
-    self.tableView.isHidden = self.routes.isEmpty
+    self.tableView.isHidden = !hasRoutes
     self.tableView.isUserInteractionEnabled = !self.isLoading
-    self.footerStack.isHidden = !self.isEditingRoutes
-    self.tableBottom.constant = self.isEditingRoutes ? -70 : 0
-    self.tabBarController?.tabBar.isHidden = self.isEditingRoutes
+    self.footerStack.isHidden = !showsEditing
+    if showsEditing {
+      self.tableBottom.priority = .defaultLow
+      self.editingTableBottom.priority = UILayoutPriority(999)
+    } else {
+      self.editingTableBottom.priority = .defaultLow
+      self.tableBottom.priority = UILayoutPriority(999)
+    }
+    self.tabBarController?.tabBar.isHidden = showsEditing
     self.editButton.isHidden = self.routes.isEmpty
     self.editButton.setTitle(self.isEditingRoutes ? "완료" : "편집", for: .normal)
     self.editButton.isEnabled = !self.isLoading
