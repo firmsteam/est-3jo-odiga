@@ -7,7 +7,8 @@ struct RecommendationDeck {
   }
 
   private let isMaximumRadius: Bool
-  private let availableCategories: Set<PlaceCategory>
+  private var seenIDs: [PlaceCategory: Set<String>] = [:]
+  private var pages: [PlaceCategory: Int] = [:]
   private var queues: [PlaceCategory: ArraySlice<Place>] = [:]
   private(set) var category: PlaceCategory?
 
@@ -16,24 +17,48 @@ struct RecommendationDeck {
     return self.queues[category] ?? []
   }
 
-  var emptyState: EmptyState? {
-    guard self.remainingPlaces.isEmpty, let category = self.category else { return nil }
-    if self.isMaximumRadius { return .maximumRadius }
-    return self.availableCategories.contains(category) ? .exhausted : .noPlaces
+  var nextPage: Int? {
+    guard let category = self.category, self.remainingPlaces.isEmpty else { return nil }
+    return self.pages[category]
   }
 
-  init(places: [Place], draft: PlanningDraft) {
+  var emptyState: EmptyState? {
+    guard self.nextPage == nil, self.remainingPlaces.isEmpty, let category = self.category else {
+      return nil
+    }
+    if self.isMaximumRadius { return .maximumRadius }
+    return self.seenIDs[category]?.isEmpty == false ? .exhausted : .noPlaces
+  }
+
+  init(draft: PlanningDraft) {
     self.isMaximumRadius = draft.radiusMeters == PlanningDraft.availableRadiiMeters.max()
-    self.availableCategories = Set(places.map(\.category))
     for category in draft.selectedCategories {
-      let liked = Set(draft.likedPlacesByCategory[category, default: []].map(\.id))
-      self.queues[category] = places.filter {
-        $0.category == category && !liked.contains($0.id)
-      }[...]
+      self.pages[category] = 1
+      self.queues[category] = []
     }
     self.category = draft.selectedCategories.first {
       self.canRecommend($0, draft: draft)
     } ?? draft.selectedCategories.first
+  }
+
+  /// 한 페이지를 모두 소비한 뒤에만 다음 페이지를 조회한다.
+  mutating func receive(
+    _ places: [Place],
+    for category: PlaceCategory,
+    nextPage: Int?,
+    draft: PlanningDraft
+  ) {
+    guard category == self.category else { return }
+    self.pages[category] = nextPage
+    let liked = Set(draft.likedPlacesByCategory[category, default: []].map(\.id))
+    var candidates: [Place] = []
+    for place in places where place.category == category {
+      if self.seenIDs[category, default: []].insert(place.id).inserted,
+         !liked.contains(place.id) {
+        candidates.append(place)
+      }
+    }
+    self.queues[category] = candidates.shuffled()[...]
   }
 
   mutating func select(_ category: PlaceCategory) {
@@ -62,6 +87,7 @@ struct RecommendationDeck {
 
   private func canRecommend(_ category: PlaceCategory, draft: PlanningDraft) -> Bool {
     let count = draft.likedPlacesByCategory[category]?.count ?? 0
-    return count < PlanningDraft.maximumLikesPerCategory && self.queues[category]?.isEmpty == false
+    let hasMore = self.pages[category] != nil || self.queues[category]?.isEmpty == false
+    return count < PlanningDraft.maximumLikesPerCategory && hasMore
   }
 }

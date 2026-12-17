@@ -49,7 +49,10 @@ final class RecommendationsViewController: UIViewController {
   }
 
   private var interaction = Interaction.idle
-  private lazy var deck = RecommendationDeck(places: Self.samplePlaces, draft: self.draft)
+  private lazy var deck = RecommendationDeck(draft: self.draft)
+  private let service = TourismPlaceService()
+  private var request: Task<Void, Never>?
+  private var didFail = false
   private var categoryButtons: [PlaceCategory: UIButton] = [:]
   private var cards: [PlaceCardView] = []
 
@@ -67,11 +70,18 @@ final class RecommendationsViewController: UIViewController {
       action: #selector(self.retryButtonDidTap),
       for: .touchUpInside
     )
-    if self.draft.selectedCategories.isEmpty {
-      self.draft.setCategories([.restaurant])
-    }
     self.configureCategories()
-    self.displayCards()
+  }
+
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    self.showCurrentCategory()
+  }
+
+  override func viewDidDisappear(_ animated: Bool) {
+    super.viewDidDisappear(animated)
+    self.request?.cancel()
+    self.request = nil
   }
 
   // MARK: - Categories
@@ -95,7 +105,7 @@ final class RecommendationsViewController: UIViewController {
     guard self.interaction == .idle, category != self.deck.category else { return }
     self.deck.select(category)
     self.updateCategories()
-    self.displayCards()
+    self.showCurrentCategory()
   }
 
   private func updateCategories() {
@@ -128,6 +138,54 @@ final class RecommendationsViewController: UIViewController {
     )
   }
 
+  // MARK: - Nearby Places
+
+  private func showCurrentCategory() {
+    self.request?.cancel()
+    self.request = nil
+    self.didFail = false
+    self.displayCards()
+    guard let category = self.deck.category,
+          let origin = self.draft.origin,
+          let radius = self.draft.radiusMeters
+    else {
+      self.configureEmptyState(.noPlaces)
+      self.emptyTitleLabel.text = "탐색 조건을 확인해주세요."
+      return
+    }
+
+    guard let page = self.deck.nextPage else { return }
+    self.emptyTitleLabel.text = "주변 장소를 찾고 있어요."
+    self.emptyDescriptionLabel.isHidden = true
+    self.retryButton.isHidden = true
+    let query = RecommendationQuery(category: category, origin: origin, radiusMeters: radius)
+    self.request = Task { [weak self, service] in
+      do {
+        let result = try await query.fetch(using: service, page: page)
+        try Task.checkCancellation()
+        guard let self, self.deck.category == category else { return }
+        let hasMore = result.page == page && !result.places.isEmpty && result.pageSize > 0
+          && result.page * result.pageSize < result.totalCount
+        self.deck.receive(
+          result.places.compactMap { query.place(from: $0) },
+          for: category,
+          nextPage: hasMore ? page + 1 : nil,
+          draft: self.draft
+        )
+        self.request = nil
+        self.showCurrentCategory()
+      } catch {
+        guard !Task.isCancelled, let self, self.deck.category == category else { return }
+        self.request = nil
+        self.didFail = true
+        self.emptyTitleLabel.text = "장소를 불러오지 못했어요."
+        self.emptyDescriptionLabel.isHidden = true
+        self.retryButton.configuration?.title = "다시 시도"
+        self.retryButton.isHidden = false
+      }
+    }
+  }
+
   // MARK: - Cards
 
   private func displayCards() {
@@ -149,7 +207,7 @@ final class RecommendationsViewController: UIViewController {
       }
 
       let card = self.cards[index]
-      card.configure(place: place, image: Self.sampleImage(for: place))
+      card.configure(place: place)
       card.isUserInteractionEnabled = index == 0
       card.accessibilityElementsHidden = index != 0
     }
@@ -193,6 +251,7 @@ final class RecommendationsViewController: UIViewController {
   // MARK: - Empty State
 
   private func configureEmptyState(_ state: RecommendationDeck.EmptyState) {
+    self.retryButton.configuration?.title = "탐색 범위 다시 설정"
     self.retryButton.isHidden = state == .maximumRadius
     self.emptyDescriptionLabel.isHidden = state == .exhausted
     switch state {
@@ -209,7 +268,11 @@ final class RecommendationsViewController: UIViewController {
 
   @objc private func retryButtonDidTap() {
     guard self.navigationController?.topViewController === self else { return }
-    self.navigationController?.popViewController(animated: true)
+    if self.didFail {
+      self.showCurrentCategory()
+    } else {
+      self.navigationController?.popViewController(animated: true)
+    }
   }
 
   // MARK: - Card Drag
@@ -289,7 +352,7 @@ final class RecommendationsViewController: UIViewController {
       usedCard.removeFromSuperview()
     }
 
-    self.displayCards()
+    self.showCurrentCategory()
   }
 
   private func updateCardPositions(horizontalOffset: CGFloat) {
@@ -309,68 +372,6 @@ final class RecommendationsViewController: UIViewController {
     }
   }
 
-  // MARK: - Sample Data
-
-  private static let samples: [(id: String, name: String, hours: String, symbol: String)] = [
-    (
-      "sample-1",
-      "본연 흑돼지 본점",
-      "11:00~21:00 (라스트오더 20:30) / 매주 화요일 휴무",
-      "fork.knife"
-    ),
-    ("sample-2", "제주 고기국수", "09:00~20:00", "takeoutbag.and.cup.and.straw.fill"),
-    ("sample-3", "제주 갈치조림", "10:00~21:00", "fish.fill"),
-    ("sample-4", "제주 해물라면", "10:00~19:00", "flame.fill"),
-    ("sample-5", "제주 전복뚝배기", "08:00~20:00", "frying.pan.fill")
-  ]
-
-  private static let categorySamples: [PlaceCategory: (symbol: String, names: [String])] = [
-    .cafe: (
-      "cup.and.saucer.fill",
-      ["귤밭 카페", "바다 커피", "오름 찻집", "돌담 디저트"]
-    ),
-    .nature: (
-      "leaf.fill",
-      ["비자림", "용눈이오름", "협재해변", "사려니숲길"]
-    ),
-    .activity: (
-      "figure.surfing",
-      ["중문 서핑", "월정리 카약", "해안 자전거", "제주 승마"]
-    ),
-    .culture: (
-      "building.columns.fill",
-      ["제주목 관아", "제주민속촌", "해녀박물관", "제주돌문화공원"]
-    )
-  ]
-
-  private static let samplePlaces = samples.map { id, name, hours, _ in
-    Place(
-      id: id,
-      name: name,
-      category: .restaurant,
-      coordinate: Coordinate(latitude: 33.5, longitude: 126.5),
-      openingHours: hours
-    )
-  } + categorySamples.flatMap { category, sample in
-    sample.names.enumerated().map { index, name in
-      Place(
-        id: "sample-\(category.rawValue)-\(index)",
-        name: name,
-        category: category,
-        coordinate: Coordinate(latitude: 33.5, longitude: 126.5)
-      )
-    }
-  }
-
-  private static func sampleImage(for place: Place) -> UIImage? {
-    let symbol = Self.categorySamples[place.category]?.symbol
-      ?? Self.samples.first(where: { $0.id == place.id })?.symbol
-    guard let symbol else { return nil }
-    return UIImage(
-      systemName: symbol,
-      withConfiguration: UIImage.SymbolConfiguration(pointSize: 48)
-    )
-  }
 }
 
 extension RecommendationsViewController: UIGestureRecognizerDelegate {
