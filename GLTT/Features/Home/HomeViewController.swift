@@ -213,19 +213,28 @@ final class HomeViewController: UIViewController {
     self.openSearchFilters(draft: PlanningDraft())
   }
 
+  private let searchFiltersTransition = HorizontalModalTransition()
+
   private func openSearchFilters(draft: PlanningDraft) {
     let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
-    guard let filters = storyboard.instantiateInitialViewController()
-      as? SearchFiltersViewController
-    else { return }
-
-    filters.draft = draft
-    filters.hidesBottomBarWhenPushed = true
     if let navigationController = self.navigationController {
+      guard let filters = storyboard.instantiateViewController(
+        withIdentifier: "SearchFiltersViewController"
+      ) as? SearchFiltersViewController
+      else { return }
+
+      filters.draft = draft
+      filters.hidesBottomBarWhenPushed = true
       navigationController.pushViewController(filters, animated: true)
     } else {
-      let navigationController = UINavigationController(rootViewController: filters)
-      navigationController.modalPresentationStyle = .fullScreen
+      guard let navigationController = storyboard.instantiateInitialViewController()
+        as? UINavigationController,
+        let filters = navigationController.viewControllers.first as? SearchFiltersViewController
+      else { return }
+
+      filters.draft = draft
+      navigationController.modalPresentationStyle = .custom
+      navigationController.transitioningDelegate = self.searchFiltersTransition
       self.present(navigationController, animated: true)
     }
   }
