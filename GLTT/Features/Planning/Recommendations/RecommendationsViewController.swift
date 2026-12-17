@@ -55,7 +55,8 @@ final class RecommendationsViewController: UIViewController {
   }
 
   private var interaction = Interaction.idle
-  private var remainingPlaces: ArraySlice<Place> = []
+  private lazy var deck = RecommendationDeck(places: Self.samplePlaces, draft: self.draft)
+  private var categoryButtons: [PlaceCategory: UIButton] = [:]
   private var cards: [PlaceCardView] = []
 
   // MARK: - View Lifecycle
@@ -70,14 +71,68 @@ final class RecommendationsViewController: UIViewController {
     if self.draft.selectedCategories.isEmpty {
       self.draft.setCategories([.restaurant])
     }
-    self.remainingPlaces = Self.samplePlaces.filter {
-      self.draft.selectedCategories.contains($0.category)
-    }[...]
-    self.displayCards(emptyState: self.remainingPlaces.isEmpty ? .noPlaces : .exhausted)
+    self.configureCategories()
+    self.displayCards(emptyState: .exhausted)
   }
 
+  // MARK: - Categories
+
+  private func configureCategories() {
+    for category in self.draft.selectedCategories {
+      let button = UIButton(type: .system)
+      button.addAction(
+        UIAction { [weak self] _ in
+          self?.categoryButtonDidTap(category)
+        },
+        for: .touchUpInside
+      )
+      self.categoryStackView.addArrangedSubview(button)
+      self.categoryButtons[category] = button
+    }
+    self.updateCategories()
+  }
+
+  private func categoryButtonDidTap(_ category: PlaceCategory) {
+    guard self.interaction == .idle, category != self.deck.category else { return }
+    self.deck.select(category)
+    self.updateCategories()
+    self.displayCards(emptyState: .exhausted)
+  }
+
+  private func updateCategories() {
+    for (category, button) in self.categoryButtons {
+      let active = category == self.deck.category
+      var configuration = UIButton.Configuration.tinted()
+      configuration.title = category.displayName
+      configuration.cornerStyle = .capsule
+      configuration.baseForegroundColor = active ? .black : .label
+      configuration.background.backgroundColor =
+        active ? .systemOrange : .secondarySystemBackground
+      configuration.image = active ? UIImage(systemName: "checkmark") : nil
+      configuration.imagePadding = 4
+      button.configuration = configuration
+      if active {
+        button.accessibilityTraits.insert(.selected)
+      } else {
+        button.accessibilityTraits.remove(.selected)
+      }
+    }
+
+    guard let category = self.deck.category, let button = self.categoryButtons[category] else {
+      return
+    }
+    self.view.layoutIfNeeded()
+    let rect = button.convert(button.bounds, to: self.categoryScrollView)
+    self.categoryScrollView.scrollRectToVisible(
+      rect,
+      animated: !UIAccessibility.isReduceMotionEnabled
+    )
+  }
+
+  // MARK: - Cards
+
   private func displayCards(emptyState: EmptyState) {
-    let places = self.remainingPlaces
+    let places = self.deck.remainingPlaces
     self.configureEmptyState(emptyState)
     self.emptyStateView.isUserInteractionEnabled = places.isEmpty
     self.emptyStateView.accessibilityElementsHidden = !places.isEmpty
@@ -102,13 +157,12 @@ final class RecommendationsViewController: UIViewController {
   }
 
   private func updateLikeCount() {
-    guard let category = self.remainingPlaces.first?.category ?? self.draft.selectedCategories.first
-    else {
-      return
-    }
+    self.nextButton.isEnabled = self.draft.likedPlacesByCategory.values.contains { !$0.isEmpty }
+    guard let category = self.deck.category else { return }
     let count = self.draft.likedPlacesByCategory[category]?.count ?? 0
-    self.likeCountLabel.text = "\(count) / 3"
-    self.cards.first?.setLikeEnabled(count < 3)
+    let limit = PlanningDraft.maximumLikesPerCategory
+    self.likeCountLabel.text = "\(count) / \(limit)"
+    self.cards.first?.setLikeEnabled(count < limit)
   }
 
   private func addCard() {
@@ -147,7 +201,8 @@ final class RecommendationsViewController: UIViewController {
       self.emptyTitleLabel.text = "이 근처에는 표시할 수 있는 장소가 없어요"
       self.emptyDescriptionLabel.text = "위치를 옮겨서 다시 시도해주세요."
     }
-    self.retryButton.configuration?.title = state == .maximumRadius ? "새로 고침" : "거리 다시 선택"
+    self.retryButton.configuration?.title =
+      state == .maximumRadius ? "새로 고침" : "거리 다시 선택"
   }
 
   // MARK: - Card Drag
@@ -183,7 +238,7 @@ final class RecommendationsViewController: UIViewController {
   /// 선택이 취소되거나 좋아요 한도에 도달하면 현재 카드를 복귀시킨다.
   private func finishInteraction(_ choice: Choice?) {
     guard self.interaction != .animating,
-          let place = self.remainingPlaces.first,
+          let place = self.deck.remainingPlaces.first,
           let card = self.cards.first
     else {
       return
@@ -204,19 +259,23 @@ final class RecommendationsViewController: UIViewController {
       },
       completion: { _ in
         if accepted {
-          self.advanceCard()
+          self.advanceCard(afterLike: choice == .like)
         }
         self.interaction = .idle
       }
     )
   }
 
-  private func advanceCard() {
-    self.remainingPlaces.removeFirst()
+  private func advanceCard(afterLike: Bool) {
+    let previous = self.deck.category
+    self.deck.advance(afterLike: afterLike, draft: self.draft)
+    if previous != self.deck.category {
+      self.updateCategories()
+    }
     let usedCard = self.cards.removeFirst()
 
     // 맨 뒤에 표시할 장소가 있을 때만 넘긴 뷰를 다시 사용한다.
-    if self.remainingPlaces.count > self.cards.count {
+    if self.deck.remainingPlaces.count > self.cards.count {
       self.cardContentView.insertSubview(usedCard, aboveSubview: self.emptyStateView)
       self.cards.append(usedCard)
     } else {
@@ -246,11 +305,35 @@ final class RecommendationsViewController: UIViewController {
   // MARK: - Sample Data
 
   private static let samples: [(id: String, name: String, hours: String, symbol: String)] = [
-    ("sample-1", "본연 흑돼지 본점", "11:00~21:00 (라스트오더 20:30) / 매주 화요일 휴무", "fork.knife"),
+    (
+      "sample-1",
+      "본연 흑돼지 본점",
+      "11:00~21:00 (라스트오더 20:30) / 매주 화요일 휴무",
+      "fork.knife"
+    ),
     ("sample-2", "제주 고기국수", "09:00~20:00", "takeoutbag.and.cup.and.straw.fill"),
     ("sample-3", "제주 갈치조림", "10:00~21:00", "fish.fill"),
     ("sample-4", "제주 해물라면", "10:00~19:00", "flame.fill"),
     ("sample-5", "제주 전복뚝배기", "08:00~20:00", "frying.pan.fill")
+  ]
+
+  private static let categorySamples: [PlaceCategory: (symbol: String, names: [String])] = [
+    .cafe: (
+      "cup.and.saucer.fill",
+      ["귤밭 카페", "바다 커피", "오름 찻집", "돌담 디저트"]
+    ),
+    .nature: (
+      "leaf.fill",
+      ["비자림", "용눈이오름", "협재해변", "사려니숲길"]
+    ),
+    .activity: (
+      "figure.surfing",
+      ["중문 서핑", "월정리 카약", "해안 자전거", "제주 승마"]
+    ),
+    .culture: (
+      "building.columns.fill",
+      ["제주목 관아", "제주민속촌", "해녀박물관", "제주돌문화공원"]
+    )
   ]
 
   private static let samplePlaces = samples.map { id, name, hours, _ in
@@ -261,12 +344,23 @@ final class RecommendationsViewController: UIViewController {
       coordinate: Coordinate(latitude: 33.5, longitude: 126.5),
       openingHours: hours
     )
+  } + categorySamples.flatMap { category, sample in
+    sample.names.enumerated().map { index, name in
+      Place(
+        id: "sample-\(category.rawValue)-\(index)",
+        name: name,
+        category: category,
+        coordinate: Coordinate(latitude: 33.5, longitude: 126.5)
+      )
+    }
   }
 
   private static func sampleImage(for place: Place) -> UIImage? {
-    guard let sample = Self.samples.first(where: { $0.id == place.id }) else { return nil }
+    let symbol = Self.categorySamples[place.category]?.symbol
+      ?? Self.samples.first(where: { $0.id == place.id })?.symbol
+    guard let symbol else { return nil }
     return UIImage(
-      systemName: sample.symbol,
+      systemName: symbol,
       withConfiguration: UIImage.SymbolConfiguration(pointSize: 48)
     )
   }

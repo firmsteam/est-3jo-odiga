@@ -48,7 +48,7 @@
                             </label>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="rnR-z4-W4i" userLabel="Title Label">
                                 <rect key="frame" x="20" y="110.33333333333331" width="362" height="43"/>
-                                <string key="text">카데고리별로 마음에 드는 장소를
+                                <string key="text">카테고리별로 마음에 드는 장소를
 최대 3곳까지 골라주세요</string>
                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="18"/>
                                 <nil key="highlightedColor"/>
