@@ -50,6 +50,8 @@ final class RecommendationsViewController: UIViewController {
 
   private var interaction = Interaction.idle
   private lazy var deck = RecommendationDeck(draft: self.draft)
+  private let details = RecommendationDetails()
+  private var hoursRequest: Task<Void, Never>?
   private let service = TourismPlaceService()
   private var request: Task<Void, Never>?
   private var didFail = false
@@ -80,6 +82,7 @@ final class RecommendationsViewController: UIViewController {
 
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
+    self.hoursRequest?.cancel()
     self.request?.cancel()
     self.request = nil
   }
@@ -159,15 +162,20 @@ final class RecommendationsViewController: UIViewController {
     self.emptyDescriptionLabel.isHidden = true
     self.retryButton.isHidden = true
     let query = RecommendationQuery(category: category, origin: origin, radiusMeters: radius)
-    self.request = Task { [weak self, service] in
+    self.request = Task { [weak self, service, details] in
       do {
-        let result = try await query.fetch(using: service, page: page)
+        async let nearby = query.fetch(using: service, page: page)
+        var classifications: [String: String] = [:]
+        if category == .restaurant || category == .cafe {
+          classifications = (try? await details.foodClassifications()) ?? [:]
+        }
+        let result = try await nearby
         try Task.checkCancellation()
         guard let self, self.deck.category == category else { return }
         let hasMore = result.page == page && !result.places.isEmpty && result.pageSize > 0
           && result.page * result.pageSize < result.totalCount
         self.deck.receive(
-          result.places.compactMap { query.place(from: $0) },
+          result.places.compactMap { query.place(from: $0, classifications: classifications) },
           for: category,
           nextPage: hasMore ? page + 1 : nil,
           draft: self.draft
@@ -213,6 +221,21 @@ final class RecommendationsViewController: UIViewController {
     }
     self.updateCardPositions(horizontalOffset: 0)
     self.updateLikeCount()
+    self.loadOpeningHours()
+  }
+
+  private func loadOpeningHours() {
+    self.hoursRequest?.cancel()
+    guard let place = self.deck.remainingPlaces.first, place.openingHours == nil else { return }
+    self.hoursRequest = Task { [weak self, details] in
+      guard let hours = try? await details.openingHours(for: place),
+            !Task.isCancelled, let self,
+            self.deck.remainingPlaces.first?.id == place.id
+      else {
+        return
+      }
+      self.cards.first?.showOpeningHours(hours)
+    }
   }
 
   private func updateLikeCount() {

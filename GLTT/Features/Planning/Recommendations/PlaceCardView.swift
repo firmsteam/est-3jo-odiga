@@ -52,8 +52,13 @@ final class PlaceCardView: UIView {
   func configure(place: Place) {
     self.loadImage(place.thumbnailURL)
     self.placeNameLabel.text = place.name
-    self.businessHoursLabel.text = place.openingHours
-    self.businessHoursTitleLabel.isHidden = place.openingHours?.isEmpty != false
+    self.showOpeningHours(place.openingHours)
+  }
+
+  func showOpeningHours(_ hours: String?) {
+    self.businessHoursLabel.text = hours
+    self.businessHoursLabel.isHidden = hours?.isEmpty != false
+    self.businessHoursTitleLabel.isHidden = self.businessHoursLabel.isHidden
   }
 
   private func loadImage(_ url: URL?) {
