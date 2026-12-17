@@ -87,6 +87,37 @@
                                     <outletCollection property="gestureRecognizers" destination="lUA-N1-Rth" appends="YES" id="p5P-Bq-BoW"/>
                                 </connections>
                             </button>
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="3" translatesAutoresizingMaskIntoConstraints="NO" id="AdK-1L-wfS" userLabel="Arrival Information">
+                                <rect key="frame" x="20" y="24" width="353" height="60"/>
+                                <subviews>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="다음 장소" translatesAutoresizingMaskIntoConstraints="NO" id="cAA-2Z-pXY">
+                                        <rect key="frame" x="0.0" y="0.0" width="353" height="16"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
+                                    </label>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" numberOfLines="0" text="경로 정보 없음" translatesAutoresizingMaskIntoConstraints="NO" id="wQi-M9-1nt">
+                                        <rect key="frame" x="0.0" y="19" width="353" height="22"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
+                                    </label>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="Wio-J8-jXx">
+                                        <rect key="frame" x="0.0" y="44" width="353" height="16"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                    </label>
+                                </subviews>
+                            </stackView>
+                            <tableView clipsSubviews="YES" contentMode="scaleToFill" dataMode="prototypes" style="plain" separatorStyle="none" allowsSelection="NO" rowHeight="-1" estimatedRowHeight="64" translatesAutoresizingMaskIntoConstraints="NO" id="TYQ-tb-B1K" userLabel="Route Timeline">
+                                <rect key="frame" x="20" y="92" width="353" height="556"/>
+                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                            </tableView>
+                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="ZA1-Sk-JcL">
+                                <rect key="frame" x="20" y="656" width="353" height="44"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="Mj6-CD-rTG"/>
+                                </constraints>
+                                <buttonConfiguration key="configuration" style="tinted" title="안내 종료"/>
+                                <connections>
+                                    <action selector="endGuidanceButtonDidTap:" destination="Rbs-XE-0dm" eventType="touchUpInside" id="Le6-EK-sxK"/>
+                                </connections>
+                            </button>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="Mvf-28-FHr"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
@@ -97,10 +128,28 @@
                             <constraint firstItem="Kx8-Hz-0Uk" firstAttribute="centerX" secondItem="Zsk-v7-S7c" secondAttribute="centerX" id="Z9r-jL-UhM"/>
                             <constraint firstItem="Kx8-Hz-0Uk" firstAttribute="top" secondItem="Zsk-v7-S7c" secondAttribute="top" constant="6" id="bMt-9d-MJ5"/>
                             <constraint firstItem="hqn-lQ-5x1" firstAttribute="top" secondItem="Zsk-v7-S7c" secondAttribute="top" id="wBd-06-PFc"/>
+                            <constraint firstItem="AdK-1L-wfS" firstAttribute="top" secondItem="hqn-lQ-5x1" secondAttribute="bottom" constant="8" id="c3Y-lN-j2b"/>
+                            <constraint firstItem="AdK-1L-wfS" firstAttribute="leading" secondItem="Mvf-28-FHr" secondAttribute="leading" constant="20" id="X1b-dn-DVU"/>
+                            <constraint firstItem="Mvf-28-FHr" firstAttribute="trailing" secondItem="AdK-1L-wfS" secondAttribute="trailing" constant="20" id="cy0-ei-GQo"/>
+                            <constraint firstItem="TYQ-tb-B1K" firstAttribute="top" secondItem="AdK-1L-wfS" secondAttribute="bottom" constant="8" id="SWV-N6-w5E"/>
+                            <constraint firstItem="TYQ-tb-B1K" firstAttribute="leading" secondItem="AdK-1L-wfS" secondAttribute="leading" id="faI-Nn-vS4"/>
+                            <constraint firstItem="TYQ-tb-B1K" firstAttribute="trailing" secondItem="AdK-1L-wfS" secondAttribute="trailing" id="ZIA-bQ-PaI"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="top" secondItem="TYQ-tb-B1K" secondAttribute="bottom" constant="8" id="cX2-Vg-tm5"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="leading" secondItem="AdK-1L-wfS" secondAttribute="leading" id="qzc-QV-fSo"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="trailing" secondItem="AdK-1L-wfS" secondAttribute="trailing" id="1O6-gZ-FSB"/>
+                            <constraint firstItem="Mvf-28-FHr" firstAttribute="bottom" secondItem="ZA1-Sk-JcL" secondAttribute="bottom" constant="8" id="a4j-w5-xwh"/>
                         </constraints>
                     </view>
                     <freeformSimulatedSizeMetrics key="simulatedDestinationMetrics"/>
                     <size key="freeformSize" width="393" height="742"/>
+                    <connections>
+                        <outlet property="arrivalInfoView" destination="AdK-1L-wfS" id="baV-Lv-7jo"/>
+                        <outlet property="arrivalTitleLabel" destination="cAA-2Z-pXY" id="b5I-Gj-51b"/>
+                        <outlet property="arrivalValueLabel" destination="wQi-M9-1nt" id="2Yx-Tq-33j"/>
+                        <outlet property="arrivalDetailLabel" destination="Wio-J8-jXx" id="V5Z-N7-tyw"/>
+                        <outlet property="timelineTableView" destination="TYQ-tb-B1K" id="pru-eQ-EIT"/>
+                        <outlet property="endGuidanceButton" destination="ZA1-Sk-JcL" id="rKo-8Y-jKK"/>
+                    </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="RAy-oP-Rqj" userLabel="First Responder" sceneMemberID="firstResponder"/>
                 <panGestureRecognizer minimumNumberOfTouches="1" id="lUA-N1-Rth">
