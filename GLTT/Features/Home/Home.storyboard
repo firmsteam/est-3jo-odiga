@@ -3,101 +3,138 @@
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
-        <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
+        <!--일정 생성-->
         <scene sceneID="scene">
             <objects>
                 <viewController id="screen" customClass="HomeViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="root">
-                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <rect key="frame" x="0.0" y="0.0" width="402" height="874"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <button opaque="NO" contentMode="scaleToFill" tag="0" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="theme">
+                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="theme">
                                 <constraints>
-                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="theme-min-height"/>
+                                    <constraint id="theme-height" firstAttribute="height" constant="44"/>
+                                    <constraint id="theme-width" firstAttribute="width" constant="44"/>
                                 </constraints>
-                                <state key="normal" title="테마"/>
+                                <state key="normal" image="HomeTheme"/>
                             </button>
-                            <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="scroll">
+                            <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="scroll">
                                 <subviews>
-                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="18" translatesAutoresizingMaskIntoConstraints="NO" id="body">
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="copy">
                                         <subviews>
-                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" translatesAutoresizingMaskIntoConstraints="NO" id="illustration">
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="귤렁뚱땅" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="title">
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="144" id="illustration-height"/>
+                                                    <constraint id="title-min-height" firstAttribute="height" constant="48" relation="greaterThanOrEqual"/>
                                                 </constraints>
-                                            </imageView>
-                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="귤렁뚱땅" textAlignment="center" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="title">
-                                                <fontDescription key="fontDescription" style="UICTFontTextStyleLargeTitle"/>
-                                                <color key="textColor" systemColor="labelColor"/>
+                                            <fontDescription key="fontDescription" style="UICTFontTextStyleLargeTitle"/>
+                                                <color key="textColor" name="brandPrimary"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
-                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="어디 갈지 고민될 땐, 일단 굴려보세요" textAlignment="center" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="subtitle">
-                                                <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
-                                                <color key="textColor" systemColor="secondaryLabelColor"/>
-                                                <nil key="highlightedColor"/>
-                                            </label>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="tagline">
+                                                <subviews>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="제주도에서 어디 갈지 고민될 때는" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="subtitle">
+                                                        <constraints>
+                                                            <constraint id="subtitle-min-height" firstAttribute="height" constant="22" relation="greaterThanOrEqual"/>
+                                                        </constraints>
+                                                    <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                                        <color key="textColor" name="textSecondary"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="귤려보세요!" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="accent">
+                                                        <constraints>
+                                                            <constraint id="accent-min-height" firstAttribute="height" constant="26" relation="greaterThanOrEqual"/>
+                                                        </constraints>
+                                                    <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                                        <color key="textColor" name="brandPrimary"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                </subviews>
+                                            </stackView>
                                         </subviews>
+                                        <constraints>
+                                            <constraint id="title-width-fit" firstItem="title" firstAttribute="width" secondItem="copy" secondAttribute="width" relation="lessThanOrEqual"/>
+                                            <constraint id="tagline-width-fit" firstItem="tagline" firstAttribute="width" secondItem="copy" secondAttribute="width" relation="lessThanOrEqual"/>
+                                        </constraints>
                                     </stackView>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="art">
+                                        <subviews>
+                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="HomeEllipse" translatesAutoresizingMaskIntoConstraints="NO" id="ellipse"/>
+                                        </subviews>
+                                        <constraints>
+                                            <constraint id="ellipse-leading" firstItem="ellipse" firstAttribute="leading" secondItem="art" secondAttribute="leading"/>
+                                            <constraint id="ellipse-trailing" firstItem="ellipse" firstAttribute="trailing" secondItem="art" secondAttribute="trailing"/>
+                                            <constraint id="ellipse-top" firstItem="ellipse" firstAttribute="top" secondItem="art" secondAttribute="top"/>
+                                            <constraint id="ellipse-bottom" firstItem="ellipse" firstAttribute="bottom" secondItem="art" secondAttribute="bottom"/>
+                                            <constraint id="art-aspect" firstItem="art" firstAttribute="height" secondItem="art" secondAttribute="width"/>
+                                        </constraints>
+                                    </view>
                                 </subviews>
                                 <constraints>
-                                    <constraint firstItem="scroll-content" firstAttribute="width" relation="equal" secondItem="scroll-frame" secondAttribute="width" constant="0" priority="1000" id="content-width"/>
-                                    <constraint firstItem="body" firstAttribute="leading" relation="equal" secondItem="scroll-content" secondAttribute="leading" constant="24" priority="1000" id="content-leading"/>
-                                    <constraint firstItem="body" firstAttribute="trailing" relation="equal" secondItem="scroll-content" secondAttribute="trailing" constant="-24" priority="1000" id="content-trailing"/>
-                                    <constraint firstItem="body" firstAttribute="top" relation="greaterThanOrEqual" secondItem="scroll-content" secondAttribute="top" constant="24" priority="1000" id="content-top"/>
-                                    <constraint firstItem="body" firstAttribute="bottom" relation="lessThanOrEqual" secondItem="scroll-content" secondAttribute="bottom" constant="-24" priority="1000" id="content-bottom"/>
-                                    <constraint firstItem="body" firstAttribute="centerY" relation="equal" secondItem="scroll-content" secondAttribute="centerY" constant="0" priority="1000" id="content-center"/>
-                                    <constraint firstItem="scroll-content" firstAttribute="height" relation="greaterThanOrEqual" secondItem="scroll-frame" secondAttribute="height" constant="0" priority="1000" id="content-height-min"/>
-                                    <constraint firstItem="scroll-content" firstAttribute="height" relation="equal" secondItem="scroll-frame" secondAttribute="height" constant="0" priority="750" id="content-height"/>
+                                    <constraint id="content-width" firstItem="scroll-content" firstAttribute="width" secondItem="scroll-frame" secondAttribute="width"/>
+                                    <constraint id="copy-leading" firstItem="copy" firstAttribute="leading" secondItem="scroll-content" secondAttribute="leading" constant="24"/>
+                                    <constraint id="copy-trailing" firstItem="copy" firstAttribute="trailing" secondItem="scroll-content" secondAttribute="trailing" constant="-24"/>
+                                    <constraint id="copy-top" firstItem="copy" firstAttribute="top" secondItem="scroll-content" secondAttribute="top" constant="20"/>
+                                    <constraint id="art-top" firstItem="art" firstAttribute="top" secondItem="copy" secondAttribute="bottom" constant="52"/>
+                                    <constraint id="art-center" firstItem="art" firstAttribute="centerX" secondItem="scroll-content" secondAttribute="centerX"/>
+                                    <constraint id="art-width-fit" firstItem="art" firstAttribute="width" secondItem="scroll-content" secondAttribute="width" constant="-48" relation="lessThanOrEqual"/>
+                                    <constraint id="art-width-target" firstItem="art" firstAttribute="width" constant="300" priority="999"/>
+                                    <constraint id="art-bottom" firstItem="art" firstAttribute="bottom" secondItem="scroll-content" secondAttribute="bottom"/>
                                 </constraints>
                                 <viewLayoutGuide key="contentLayoutGuide" id="scroll-content"/>
                                 <viewLayoutGuide key="frameLayoutGuide" id="scroll-frame"/>
                             </scrollView>
-                            <button opaque="NO" contentMode="scaleToFill" tag="0" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="start">
-                                <constraints>
-                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="54" id="start-min-height"/>
-                                </constraints>
-                                <state key="normal" title="시작하기"/>
-                                <connections>
-                                    <action selector="startButtonDidTap:" destination="screen" eventType="touchUpInside" id="start-action"/>
-                                </connections>
-                            </button>
-                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="random">
-                                <constraints>
-                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="random-min-height"/>
-                                </constraints>
-                                <state key="normal" title="랜덤으로 시작하기"/>
-                                <connections>
-                                    <action selector="randomButtonDidTap:" destination="screen" eventType="touchUpInside" id="random-action"/>
-                                </connections>
-                            </button>
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="buttons">
+                                <subviews>
+                                    <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="random">
+                                        <constraints>
+                                            <constraint id="random-min-height" firstAttribute="height" constant="54" relation="greaterThanOrEqual"/>
+                                        </constraints>
+                                        <state key="normal" title="다 랜덤으로 할래요!"/>
+                                        <connections>
+                                            <action selector="randomButtonDidTap:" destination="screen" eventType="touchUpInside" id="random-action"/>
+                                        </connections>
+                                    </button>
+                                    <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="manual">
+                                        <constraints>
+                                            <constraint id="manual-min-height" firstAttribute="height" constant="54" relation="greaterThanOrEqual"/>
+                                        </constraints>
+                                        <state key="normal" title="직접 거리/카테고리 선택 할게요"/>
+                                        <connections>
+                                            <action selector="startButtonDidTap:" destination="screen" eventType="touchUpInside" id="manual-action"/>
+                                        </connections>
+                                    </button>
+                                </subviews>
+                            </stackView>
                         </subviews>
-                        <constraints>
-                            <constraint firstItem="theme" firstAttribute="leading" relation="equal" secondItem="safe" secondAttribute="leading" constant="24" priority="1000" id="top-leading"/>
-                            <constraint firstItem="theme" firstAttribute="top" relation="equal" secondItem="safe" secondAttribute="top" constant="8" priority="1000" id="top-top"/>
-                            <constraint firstItem="scroll" firstAttribute="top" relation="equal" secondItem="theme" secondAttribute="bottom" constant="0" priority="1000" id="scroll-top"/>
-                            <constraint firstItem="scroll" firstAttribute="leading" relation="equal" secondItem="safe" secondAttribute="leading" constant="0" priority="1000" id="scroll-leading"/>
-                            <constraint firstItem="scroll" firstAttribute="trailing" relation="equal" secondItem="safe" secondAttribute="trailing" constant="0" priority="1000" id="scroll-trailing"/>
-                            <constraint firstItem="scroll" firstAttribute="bottom" relation="equal" secondItem="start" secondAttribute="top" constant="-4" priority="1000" id="scroll-bottom"/>
-                            <constraint firstItem="start" firstAttribute="leading" relation="equal" secondItem="safe" secondAttribute="leading" constant="24" priority="1000" id="footer-leading"/>
-                            <constraint firstItem="start" firstAttribute="trailing" relation="equal" secondItem="safe" secondAttribute="trailing" constant="-24" priority="1000" id="footer-trailing"/>
-                            <constraint firstItem="start" firstAttribute="bottom" secondItem="random" secondAttribute="top" constant="-4" id="footer-buttons-spacing"/>
-                            <constraint firstItem="random" firstAttribute="leading" secondItem="start" secondAttribute="leading" id="random-leading"/>
-                            <constraint firstItem="random" firstAttribute="trailing" secondItem="start" secondAttribute="trailing" id="random-trailing"/>
-                            <constraint firstItem="random" firstAttribute="bottom" secondItem="safe" secondAttribute="bottom" constant="-16" id="footer-bottom"/>
-                        </constraints>
                         <viewLayoutGuide key="safeArea" id="safe"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" name="backgroundCanvas"/>
+                        <constraints>
+                            <constraint id="theme-leading" firstItem="theme" firstAttribute="leading" secondItem="safe" secondAttribute="leading" constant="16"/>
+                            <constraint id="theme-top" firstItem="theme" firstAttribute="top" secondItem="safe" secondAttribute="top"/>
+                            <constraint id="scroll-top" firstItem="scroll" firstAttribute="top" secondItem="theme" secondAttribute="bottom"/>
+                            <constraint id="scroll-leading" firstItem="scroll" firstAttribute="leading" secondItem="safe" secondAttribute="leading"/>
+                            <constraint id="scroll-trailing" firstItem="scroll" firstAttribute="trailing" secondItem="safe" secondAttribute="trailing"/>
+                            <constraint id="scroll-bottom" firstItem="scroll" firstAttribute="bottom" secondItem="buttons" secondAttribute="top" constant="-12"/>
+                            <constraint id="buttons-leading" firstItem="buttons" firstAttribute="leading" secondItem="safe" secondAttribute="leading" constant="20"/>
+                            <constraint id="buttons-trailing" firstItem="buttons" firstAttribute="trailing" secondItem="safe" secondAttribute="trailing" constant="-20"/>
+                            <constraint id="buttons-bottom" firstItem="buttons" firstAttribute="bottom" secondItem="safe" secondAttribute="bottom" constant="-20"/>
+                        </constraints>
                     </view>
-                    <tabBarItem key="tabBarItem" title="일정 만들기" image="point.bottomleft.filled.forward.to.point.topright.scurvepath" catalog="system" id="if3-01-jzc"/>
+                    <tabBarItem key="tabBarItem" title="일정 생성" image="HomeRouteTab" id="if3-01-jzc"/>
                     <simulatedTabBarMetrics key="simulatedBottomBarMetrics"/>
                     <connections>
                         <outlet property="themeButton" destination="theme" id="out-theme"/>
-                        <outlet property="illustrationView" destination="illustration" id="out-illustration"/>
-                        <outlet property="startButton" destination="start" id="out-start"/>
+                        <outlet property="titleLabel" destination="title" id="out-title"/>
+                        <outlet property="subtitleLabel" destination="subtitle" id="out-subtitle"/>
+                        <outlet property="tagline" destination="tagline" id="out-tagline"/>
+                        <outlet property="accentLabel" destination="accent" id="out-accent"/>
+                        <outlet property="startButton" destination="manual" id="out-start"/>
+                        <outlet property="randomButton" destination="random" id="out-random"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="first-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
@@ -106,15 +143,17 @@
         </scene>
     </scenes>
     <resources>
-        <image name="point.bottomleft.filled.forward.to.point.topright.scurvepath" catalog="system" width="114" height="128"/>
-        <systemColor name="labelColor">
-            <color white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
-        <systemColor name="secondaryLabelColor">
-            <color red="0.235" green="0.235" blue="0.263" alpha="0.6" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
+        <image name="HomeEllipse" width="300" height="300"/>
+        <image name="HomeTheme" width="24" height="24"/>
+        <image name="HomeRouteTab" width="24" height="24"/>
+        <namedColor name="backgroundCanvas">
+            <color red="1.000000" green="0.980392" blue="0.952941" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textSecondary">
+            <color red="0.270588" green="0.262745" blue="0.290196" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="brandPrimary">
+            <color red="1.000000" green="0.541176" blue="0.121569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
     </resources>
 </document>

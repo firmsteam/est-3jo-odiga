@@ -3,8 +3,8 @@
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
-        <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
@@ -18,6 +18,8 @@
                         <subviews>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="back">
                                 <rect key="frame" x="16" y="59" width="44" height="44"/>
+                                <color key="backgroundColor" name="Color.backgroundSurface"/>
+                                <color key="tintColor" name="Color.iconPrimary"/>
                                 <inset key="contentEdgeInsets" minX="12" minY="0.0" maxX="12" maxY="0.0"/>
                                 <state key="normal" title="‹"/>
                                 <connections>
@@ -27,25 +29,26 @@
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="장소 확정" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="title">
                                 <rect key="frame" x="67" y="71" width="259" height="20.333333333333329"/>
                                 <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="17"/>
+                                <color key="textColor" name="Color.textPrimary"/>
                             </label>
                             <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="progress">
                                 <rect key="frame" x="20" y="111" width="353" height="4"/>
                                 <subviews>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-1">
                                         <rect key="frame" x="0.0" y="0.0" width="83.666666666666671" height="4"/>
-                                        <color key="backgroundColor" systemColor="systemBlueColor"/>
+                                        <color key="backgroundColor" name="Color.brandPrimary"/>
                                     </view>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-2">
                                         <rect key="frame" x="89.666666666666686" y="0.0" width="84" height="4"/>
-                                        <color key="backgroundColor" systemColor="systemBlueColor"/>
+                                        <color key="backgroundColor" name="Color.brandPrimary"/>
                                     </view>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-3">
                                         <rect key="frame" x="179.66666666666666" y="0.0" width="83.666666666666657" height="4"/>
-                                        <color key="backgroundColor" systemColor="systemBlueColor"/>
+                                        <color key="backgroundColor" name="Color.brandPrimary"/>
                                     </view>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-4">
                                         <rect key="frame" x="269.33333333333331" y="0.0" width="83.666666666666686" height="4"/>
-                                        <color key="backgroundColor" systemColor="systemGray4Color"/>
+                                        <color key="backgroundColor" name="Color.backgroundDisabled"/>
                                     </view>
                                 </subviews>
                             </stackView>
@@ -55,16 +58,19 @@
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="STEP 3 / 4" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="step">
                                         <rect key="frame" x="0.0" y="0.0" width="353" height="15.666666666666666"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="13"/>
-                                        <color key="textColor" systemColor="secondaryLabelColor"/>
+                                        <color key="textColor" name="Color.textTertiary"/>
                                     </label>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="카테고리별로 방문할 장소를&#10;1곳씩 골라주세요" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="prompt">
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="prompt">
                                         <rect key="frame" x="0.0" y="21.666666666666661" width="353" height="50.333333333333343"/>
+                                        <string key="text">카테고리별로 방문할 장소를
+1곳씩 골라주세요</string>
                                         <fontDescription key="fontDescription" type="boldSystem" pointSize="21"/>
+                                        <color key="textColor" name="Color.textPrimary"/>
                                     </label>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="처음에는 랜덤으로 1곳이 선택되어 있어요." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="hint">
                                         <rect key="frame" x="0.0" y="78" width="353" height="18"/>
                                         <fontDescription key="fontDescription" type="system" pointSize="15"/>
-                                        <color key="textColor" systemColor="secondaryLabelColor"/>
+                                        <color key="textColor" name="Color.textSecondary"/>
                                     </label>
                                 </subviews>
                             </stackView>
@@ -129,7 +135,8 @@
                             </scrollView>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" rowHeight="-1" estimatedRowHeight="76" sectionHeaderHeight="22" sectionFooterHeight="22" translatesAutoresizingMaskIntoConstraints="NO" id="places">
                                 <rect key="frame" x="20" y="295" width="353" height="451"/>
-                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                <color key="backgroundColor" name="Color.backgroundCanvas"/>
+                                <color key="separatorColor" name="Color.borderSubtle"/>
                                 <prototypes>
                                     <tableViewCell contentMode="scaleToFill" selectionStyle="none" indentationWidth="10" reuseIdentifier="PlaceSelectionCell" rowHeight="76" id="place-cell" customClass="PlaceSelectionCell" customModule="GLTT" customModuleProvider="target">
                                         <rect key="frame" x="0.0" y="50.333333969116211" width="353" height="76"/>
@@ -139,28 +146,30 @@
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                             <subviews>
                                                 <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="cell-row">
-                                                    <rect key="frame" x="12" y="12" width="329" height="52"/>
+                                                    <rect key="frame" x="12" y="17" width="329" height="42"/>
                                                     <subviews>
                                                         <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="○" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="selection-label">
-                                                            <rect key="frame" x="0.0" y="11.666666666666666" width="28" height="28.666666666666671"/>
+                                                            <rect key="frame" x="0.0" y="6.6666666666666661" width="28" height="28.666666666666671"/>
                                                             <fontDescription key="fontDescription" type="system" pointSize="24"/>
+                                                            <color key="textColor" name="Color.iconPrimary"/>
                                                         </label>
                                                         <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="cell-text">
-                                                            <rect key="frame" x="40" y="5.3333333333333321" width="289" height="41.333333333333343"/>
+                                                            <rect key="frame" x="40" y="0.33333333333333215" width="289" height="41.333333333333343"/>
                                                             <subviews>
                                                                 <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="장소 이름" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="place-name">
                                                                     <rect key="frame" x="0.0" y="0.0" width="289" height="20.333333333333332"/>
                                                                     <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="17"/>
+                                                                    <color key="textColor" name="Color.textPrimary"/>
                                                                 </label>
                                                                 <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="영업시간" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="place-hours">
                                                                     <rect key="frame" x="0.0" y="24.333333333333329" width="289" height="17"/>
                                                                     <fontDescription key="fontDescription" type="system" pointSize="14"/>
-                                                                    <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                                    <color key="textColor" name="Color.textTertiary"/>
                                                                 </label>
                                                                 <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="랜덤 선택" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="random-label">
                                                                     <rect key="frame" x="0.0" y="41.333333333333329" width="289" height="0.0"/>
                                                                     <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="13"/>
-                                                                    <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                                    <color key="textColor" name="Color.brandPrimary"/>
                                                                 </label>
                                                             </subviews>
                                                         </stackView>
@@ -187,19 +196,19 @@
                                 </prototypes>
                             </tableView>
                             <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="선택할 장소가 없어요." textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="empty">
-                                <rect key="frame" x="20" y="510.83333333333331" width="353" height="19.333333333333314"/>
+                                <rect key="frame" x="20" y="510.99999999999994" width="353" height="19.333333333333314"/>
                                 <fontDescription key="fontDescription" type="system" pointSize="16"/>
-                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                                <color key="textColor" name="Color.textSecondary"/>
                             </label>
                             <button opaque="NO" contentMode="scaleToFill" enabled="NO" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="next" colorLabel="IBBuiltInLabel-Red">
                                 <rect key="frame" x="20" y="758" width="353" height="52"/>
-                                <color key="backgroundColor" systemColor="systemOrangeColor"/>
+                                <color key="backgroundColor" name="Color.brandPrimary"/>
                                 <inset key="contentEdgeInsets" minX="12" minY="0.0" maxX="12" maxY="0.0"/>
                                 <state key="normal" title="다음">
-                                    <color key="titleColor" systemColor="systemBackgroundColor"/>
+                                    <color key="titleColor" name="Color.textOnBrand"/>
                                 </state>
                                 <state key="disabled">
-                                    <color key="titleColor" systemColor="secondaryLabelColor"/>
+                                    <color key="titleColor" name="Color.textTertiary"/>
                                 </state>
                                 <connections>
                                     <action selector="nextButtonDidTap:" destination="9Nb-L6-8zE" eventType="touchUpInside" id="action-next"/>
@@ -207,14 +216,14 @@
                             </button>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="qi3-Q4-bOB"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" name="Color.backgroundCanvas"/>
                         <constraints>
                             <constraint firstItem="back" firstAttribute="height" constant="44" id="c-back-height-size"/>
                             <constraint firstItem="back" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="16" id="c-back-leading-qi3-Q4-bOB"/>
                             <constraint firstItem="back" firstAttribute="top" secondItem="qi3-Q4-bOB" secondAttribute="top" id="c-back-top-qi3-Q4-bOB"/>
                             <constraint firstItem="back" firstAttribute="width" constant="44" id="c-back-width-size"/>
-                            <constraint firstItem="empty" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-empty-leading-qi3-Q4-bOB"/>
                             <constraint firstItem="empty" firstAttribute="centerY" secondItem="places" secondAttribute="centerY" id="c-empty-centerY-places"/>
+                            <constraint firstItem="empty" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-empty-leading-qi3-Q4-bOB"/>
                             <constraint firstItem="empty" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-20" id="c-empty-trailing-qi3-Q4-bOB"/>
                             <constraint firstItem="intro" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-intro-leading-qi3-Q4-bOB"/>
                             <constraint firstItem="intro" firstAttribute="top" secondItem="progress" secondAttribute="bottom" constant="16" id="c-intro-top-progress"/>
@@ -242,11 +251,11 @@
                     </view>
                     <connections>
                         <outlet property="backButton" destination="back" id="outlet-back-button"/>
-                        <outlet property="progressStack" destination="progress" id="outlet-progress-stack"/>
                         <outlet property="categoryScrollView" destination="tabs" id="outlet-tabs"/>
                         <outlet property="categoryStack" destination="tab-stack" id="outlet-tab-stack"/>
                         <outlet property="emptyLabel" destination="empty" id="outlet-empty"/>
                         <outlet property="nextButton" destination="next" id="outlet-next"/>
+                        <outlet property="progressStack" destination="progress" id="outlet-progress-stack"/>
                         <outlet property="tableView" destination="places" id="outlet-places"/>
                     </connections>
                 </viewController>
@@ -256,20 +265,35 @@
         </scene>
     </scenes>
     <resources>
-        <systemColor name="secondaryLabelColor">
-            <color red="0.23529411764705882" green="0.23529411764705882" blue="0.2627450980392157" alpha="0.59999999999999998" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
-        <systemColor name="systemBlueColor">
-            <color red="0.0" green="0.53333333333333333" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
-        <systemColor name="systemGray4Color">
-            <color red="0.81960784313725488" green="0.81960784313725488" blue="0.83921568627450982" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
-        <systemColor name="systemOrangeColor">
-            <color red="1" green="0.55294117647058827" blue="0.15686274509803921" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
+        <namedColor name="Color.backgroundCanvas">
+            <color red="0.9960780143737793" green="0.9803919792175293" blue="0.95686298608779907" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.backgroundDisabled">
+            <color red="0.94902002811431885" green="0.94117599725723267" blue="0.93333297967910767" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.backgroundSurface">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.borderSubtle">
+            <color red="0.94902002811431885" green="0.94117599725723267" blue="0.93333297967910767" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.brandPrimary">
+            <color red="0.94117599725723267" green="0.56470602750778198" blue="0.24313700199127197" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.iconPrimary">
+            <color red="0.12156900018453598" green="0.11764699965715408" blue="0.1333329975605011" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.textOnBrand">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.textPrimary">
+            <color red="0.12156900018453598" green="0.11764699965715408" blue="0.1333329975605011" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.textSecondary">
+            <color red="0.27058801054954529" green="0.26274499297142029" blue="0.28627499938011169" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
+        <namedColor name="Color.textTertiary">
+            <color red="0.47843098640441895" green="0.47058799862861633" blue="0.49803900718688965" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+        </namedColor>
     </resources>
 </document>

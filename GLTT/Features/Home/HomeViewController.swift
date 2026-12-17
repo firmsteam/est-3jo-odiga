@@ -2,37 +2,177 @@ import UIKit
 
 final class HomeViewController: UIViewController {
   @IBOutlet private weak var themeButton: UIButton!
-  @IBOutlet private weak var illustrationView: UIImageView!
+  @IBOutlet private weak var titleLabel: UILabel!
+  @IBOutlet private weak var subtitleLabel: UILabel!
+  @IBOutlet private weak var tagline: UIStackView!
+  @IBOutlet private weak var accentLabel: UILabel!
   @IBOutlet private weak var startButton: UIButton!
+  @IBOutlet private weak var randomButton: UIButton!
 
   private let themeStore = ThemeStore()
+  private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
+  private lazy var darkTaglineWidth: NSLayoutConstraint = {
+    let constraint = self.tagline.widthAnchor.constraint(equalToConstant: 251)
+    constraint.priority = UILayoutPriority(999)
+    return constraint
+  }()
 
   override func viewDidLoad() {
     super.viewDidLoad()
 
     self.navigationItem.backButtonDisplayMode = .minimal
 
+    self.titleLabel.font = self.displayFont(size: 40, textStyle: .largeTitle)
+    self.applyTaglineAppearance()
+    self.registerForTraitChanges([
+      UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self,
+    ]) {
+      (home: HomeViewController, _: UITraitCollection) in
+      home.applyTaglineAppearance()
+    }
+
+    var themeConfiguration = UIButton.Configuration.glass()
+    themeConfiguration.image = UIImage(named: "HomeTheme")?.withRenderingMode(.alwaysTemplate)
+    themeConfiguration.baseForegroundColor = UIColor(named: "iconPrimary")
+    themeConfiguration.cornerStyle = .capsule
+    themeConfiguration.contentInsets = .zero
+    self.themeButton.configuration = themeConfiguration
     self.themeButton.accessibilityLabel = "테마 선택"
     self.themeButton.showsMenuAsPrimaryAction = true
     self.updateThemeMenu()
 
-    self.illustrationView.image = UIImage(systemName: "dice.fill")
-    self.illustrationView.tintColor = .systemOrange
-    self.illustrationView.isAccessibilityElement = false
+    var randomConfiguration = UIButton.Configuration.prominentGlass()
+    randomConfiguration.baseBackgroundColor = self.brandColor
+    self.randomButton.configuration = self.planningButtonConfiguration(
+      randomConfiguration,
+      title: nil
+    )
+    self.configureRandomButtonTitle()
 
-    var configuration = UIButton.Configuration.filled()
-    configuration.title = "시작하기"
-    configuration.cornerStyle = .large
-    configuration.contentInsets = .init(top: 14, leading: 16, bottom: 14, trailing: 16)
-    configuration.baseBackgroundColor = .systemOrange
-    configuration.baseForegroundColor = .black
-    self.startButton.configuration = configuration
+    var startConfiguration = UIButton.Configuration.glass()
+    startConfiguration.baseForegroundColor = UIColor(named: "textPrimary")
+    self.startButton.configuration = self.planningButtonConfiguration(
+      startConfiguration,
+      title: "직접 거리/카테고리 선택 할게요"
+    )
   }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     self.navigationController?.setNavigationBarHidden(true, animated: animated)
+    self.applyTaglineAppearance()
+    self.applyTabBarStyle()
     self.updateThemeMenu()
+  }
+
+  private func displayFont(size: CGFloat, textStyle: UIFont.TextStyle) -> UIFont {
+    let font = UIFont(name: "Jua-Regular", size: size) ?? .systemFont(ofSize: size, weight: .bold)
+    return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: font)
+  }
+
+  private func applyTaglineAppearance() {
+    let isDark = self.traitCollection.userInterfaceStyle == .dark
+    self.darkTaglineWidth.isActive = isDark
+    self.subtitleLabel.preferredMaxLayoutWidth = isDark ? 251 : 0
+    self.accentLabel.preferredMaxLayoutWidth = isDark ? 251 : 0
+
+    let metrics = UIFontMetrics(forTextStyle: .body)
+    let noto = UIFont(name: "NotoSansKR-Medium", size: 20)
+      ?? .systemFont(ofSize: 20, weight: .medium)
+    let font = isDark ? metrics.scaledFont(for: noto) : self.displayFont(size: 20, textStyle: .body)
+    let labels: [(UILabel, CGFloat)] = [(self.subtitleLabel, 22), (self.accentLabel, 26)]
+    for (label, lineHeight) in labels {
+      label.font = font
+      guard let text = label.text else { continue }
+      if isDark {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineBreakMode = .byCharWrapping
+        paragraph.minimumLineHeight = metrics.scaledValue(for: lineHeight)
+        paragraph.maximumLineHeight = paragraph.minimumLineHeight
+        label.attributedText = NSAttributedString(
+          string: text,
+          attributes: [.paragraphStyle: paragraph]
+        )
+      } else {
+        label.attributedText = nil
+        label.text = text
+      }
+    }
+  }
+
+  private static func buttonFont() -> UIFont {
+    let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 16)
+      ?? .systemFont(ofSize: 16, weight: .bold)
+    return UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+  }
+
+  private func configureRandomButtonTitle() {
+    let label = UILabel()
+    label.text = "다 랜덤으로 할래요!"
+    label.font = Self.buttonFont()
+    label.adjustsFontForContentSizeCategory = true
+    label.textColor = UIColor(named: "textOnBrand")
+    label.numberOfLines = 0
+    label.textAlignment = .center
+    label.isAccessibilityElement = false
+    label.translatesAutoresizingMaskIntoConstraints = false
+    self.randomButton.accessibilityLabel = label.text
+    self.randomButton.addSubview(label)
+    NSLayoutConstraint.activate([
+      label.leadingAnchor.constraint(equalTo: self.randomButton.leadingAnchor, constant: 16),
+      label.trailingAnchor.constraint(equalTo: self.randomButton.trailingAnchor, constant: -16),
+      label.centerYAnchor.constraint(equalTo: self.randomButton.centerYAnchor),
+      label.topAnchor.constraint(greaterThanOrEqualTo: self.randomButton.topAnchor, constant: 12),
+    ])
+  }
+
+  private func planningButtonConfiguration(
+    _ base: UIButton.Configuration,
+    title: String?
+  ) -> UIButton.Configuration {
+    var configuration = base
+    configuration.title = title
+    configuration.buttonSize = .large
+    configuration.cornerStyle = .capsule
+    configuration.contentInsets = .init(top: 12, leading: 16, bottom: 12, trailing: 16)
+    configuration.titleLineBreakMode = .byWordWrapping
+    configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+      attributes in
+      var attributes = attributes
+      attributes.font = Self.buttonFont()
+      return attributes
+    }
+    return configuration
+  }
+
+  private func applyTabBarStyle() {
+    guard let controller = self.tabBarController else { return }
+
+    controller.tabBar.tintColor = self.brandColor
+    controller.tabBar.unselectedItemTintColor = UIColor(named: "textPrimary")
+    if let recentRoutes = controller.viewControllers?.first(where: { child in
+      let root = (child as? UINavigationController)?.viewControllers.first ?? child
+      return root is RecentRoutesViewController
+    }) {
+      recentRoutes.tabBarItem.title = "최근 경로"
+      recentRoutes.tabBarItem.image = UIImage(named: "HomeRecentTab")
+    }
+
+    let appearance = controller.tabBar.standardAppearance
+    appearance.selectionIndicatorTintColor = UIColor(named: "backgroundSubtle")
+    let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 12)
+      ?? .systemFont(ofSize: 12, weight: .bold)
+    for item in [
+      appearance.stackedLayoutAppearance,
+      appearance.inlineLayoutAppearance,
+      appearance.compactInlineLayoutAppearance,
+    ] {
+      item.normal.titleTextAttributes[.font] = font
+      item.selected.titleTextAttributes[.font] = font
+    }
+    controller.tabBar.standardAppearance = appearance
+    controller.tabBar.scrollEdgeAppearance = appearance
   }
 
   private func updateThemeMenu() {
@@ -47,7 +187,7 @@ final class HomeViewController: UIViewController {
       }
     }
     self.themeButton.accessibilityValue = self.title(for: currentTheme)
-    self.themeButton.menu = UIMenu(title: "테마 선택", children: actions)
+    self.themeButton.menu = UIMenu(options: .singleSelection, children: actions)
   }
 
   private func title(for theme: AppTheme) -> String {
@@ -66,21 +206,20 @@ final class HomeViewController: UIViewController {
     let count = Int.random(in: 1...categories.count)
     draft.setRadius(radius)
     draft.setCategories(Array(categories.prefix(count)))
-    self.openSearchFilters(draft: draft, automaticallyContinues: true)
+    self.openSearchFilters(draft: draft)
   }
 
   @IBAction private func startButtonDidTap(_ sender: UIButton) {
-    self.openSearchFilters(draft: PlanningDraft(), automaticallyContinues: false)
+    self.openSearchFilters(draft: PlanningDraft())
   }
 
-  private func openSearchFilters(draft: PlanningDraft, automaticallyContinues: Bool) {
+  private func openSearchFilters(draft: PlanningDraft) {
     let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
     guard let filters = storyboard.instantiateInitialViewController()
       as? SearchFiltersViewController
     else { return }
 
     filters.draft = draft
-    filters.automaticallyContinuesWhenLocated = automaticallyContinues
     filters.hidesBottomBarWhenPushed = true
     if let navigationController = self.navigationController {
       navigationController.pushViewController(filters, animated: true)

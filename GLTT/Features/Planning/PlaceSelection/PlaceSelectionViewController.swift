@@ -7,6 +7,32 @@
 
 import UIKit
 
+private enum PlaceSelectionColors {
+  static let background = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(red: 0.071, green: 0.071, blue: 0.078, alpha: 1)
+      : UIColor(red: 1, green: 0.976, blue: 0.949, alpha: 1)
+  }
+  static let surface = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(red: 0.145, green: 0.145, blue: 0.161, alpha: 1)
+      : .secondarySystemBackground
+  }
+  static let accent = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(red: 1, green: 0.596, blue: 0.220, alpha: 1)
+      : UIColor(red: 1, green: 0.51, blue: 0.10, alpha: 1)
+  }
+  static let accentText = UIColor { traits in
+    traits.userInterfaceStyle == .dark ? .black : .white
+  }
+  static let border = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(red: 0.32, green: 0.32, blue: 0.35, alpha: 1)
+      : .systemGray3
+  }
+}
+
 final class PlaceSelectionViewController: UIViewController {
   @IBOutlet private weak var backButton: UIButton!
   @IBOutlet private weak var progressStack: UIStackView!
@@ -59,17 +85,23 @@ final class PlaceSelectionViewController: UIViewController {
     self.overrideUserInterfaceStyle = ThemeStore().theme.interfaceStyle
   }
 
-  private func configureAppearance() {
-    self.view.backgroundColor = UIColor { traits in
-      traits.userInterfaceStyle == .dark
-        ? UIColor(red: 0.11, green: 0.10, blue: 0.09, alpha: 1)
-        : UIColor(red: 1, green: 0.976, blue: 0.949, alpha: 1)
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    self.backButton.layer.borderColor = UIColor.systemGray4
+      .resolvedColor(with: self.traitCollection).cgColor
+    for case let button as UIButton in self.categoryStack.arrangedSubviews {
+      button.layer.borderColor = PlaceSelectionColors.border
+        .resolvedColor(with: self.traitCollection).cgColor
     }
-    let orange = UIColor(red: 1, green: 0.51, blue: 0.10, alpha: 1)
+  }
+
+  private func configureAppearance() {
+    self.view.backgroundColor = PlaceSelectionColors.background
+    let orange = PlaceSelectionColors.accent
     self.backButton.setTitle(nil, for: .normal)
     self.backButton.setImage(UIImage(systemName: "chevron.left"), for: .normal)
     self.backButton.tintColor = .label
-    self.backButton.backgroundColor = .secondarySystemBackground
+    self.backButton.backgroundColor = PlaceSelectionColors.surface
     self.backButton.layer.cornerRadius = 22
     self.backButton.layer.borderWidth = 0.5
     self.backButton.layer.borderColor = UIColor.systemGray4.cgColor
@@ -81,7 +113,7 @@ final class PlaceSelectionViewController: UIViewController {
     self.tableView.separatorStyle = .none
     self.nextButton.backgroundColor = orange
     self.nextButton.layer.cornerRadius = 26
-    self.nextButton.setTitleColor(.white, for: .normal)
+    self.nextButton.setTitleColor(PlaceSelectionColors.accentText, for: .normal)
     self.nextButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
   }
 
@@ -104,13 +136,13 @@ final class PlaceSelectionViewController: UIViewController {
       let category = categories[index]
       button.isSelected = category == self.activeCategory
       button.setTitle(category.displayName, for: .normal)
-      button.setTitleColor(button.isSelected ? .white : .label, for: .normal)
+      button.setTitleColor(button.isSelected ? PlaceSelectionColors.accentText : .label, for: .normal)
       button.backgroundColor = button.isSelected
-        ? UIColor(red: 1, green: 0.51, blue: 0.10, alpha: 1)
-        : .secondarySystemBackground
+        ? PlaceSelectionColors.accent
+        : PlaceSelectionColors.surface
       button.layer.cornerRadius = 22
       button.layer.borderWidth = button.isSelected ? 0 : 1
-      button.layer.borderColor = UIColor.systemGray3.cgColor
+      button.layer.borderColor = PlaceSelectionColors.border.resolvedColor(with: self.traitCollection).cgColor
       button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
       button.accessibilityTraits = button.isSelected ? [.button, .selected] : [.button]
     }
@@ -194,6 +226,7 @@ final class PlaceSelectionCell: UITableViewCell {
   @IBOutlet private weak var randomLabel: UILabel!
 
   private let cardView = UIView()
+  private var isPlaceSelected = false
 
   override func awakeFromNib() {
     super.awakeFromNib()
@@ -208,12 +241,16 @@ final class PlaceSelectionCell: UITableViewCell {
   override func layoutSubviews() {
     super.layoutSubviews()
     self.backgroundView?.frame = self.bounds.insetBy(dx: 0, dy: 5)
+    let borderColor: UIColor = self.isPlaceSelected ? .label : .systemGray4
+    self.cardView.layer.borderColor = borderColor.resolvedColor(with: self.traitCollection).cgColor
   }
 
   func configure(with place: Place, isSelected: Bool, isRandom: Bool) {
-    self.cardView.backgroundColor = .secondarySystemBackground
+    self.isPlaceSelected = isSelected
+    self.cardView.backgroundColor = PlaceSelectionColors.surface
     self.cardView.layer.borderWidth = isSelected ? 2 : 0.5
-    self.cardView.layer.borderColor = (isSelected ? UIColor.label : UIColor.systemGray4).cgColor
+    let borderColor: UIColor = isSelected ? .label : .systemGray4
+    self.cardView.layer.borderColor = borderColor.resolvedColor(with: self.traitCollection).cgColor
     let hours = place.openingHours
     let hasHours = hours?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     self.selectionLabel.text = isSelected ? "◉" : "○"
