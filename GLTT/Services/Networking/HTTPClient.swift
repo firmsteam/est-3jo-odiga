@@ -14,12 +14,16 @@ nonisolated struct HTTPClient: Sendable {
     self.session = session
   }
 
-  /// 성공한 HTTP 응답의 본문을 그대로 반환한다. 본문이 없는 응답도 처리할 수 있다.
-  func data(for request: URLRequest) async throws -> Data {
+  /// 성공한 HTTP 응답의 본문을 반환한다. 콜백은 상태 코드 검사 전에 실행한다.
+  func data(
+    for request: URLRequest,
+    onResponse: (@Sendable (Data) -> Void)? = nil
+  ) async throws -> Data {
     let (data, response) = try await self.session.data(for: request)
     guard let response = response as? HTTPURLResponse else {
       throw HTTPClientError.invalidResponse
     }
+    onResponse?(data)
     guard (200..<300).contains(response.statusCode) else {
       throw HTTPClientError.unexpectedStatusCode(response.statusCode)
     }
