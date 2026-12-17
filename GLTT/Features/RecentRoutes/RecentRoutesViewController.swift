@@ -56,7 +56,7 @@ final class RecentRoutesViewController: UIViewController {
     self.countBadge.clipsToBounds = true
 
     var editStyle = UIButton.Configuration.tinted()
-    editStyle.baseBackgroundColor = .systemGray5
+    editStyle.baseBackgroundColor = RecentRouteStyle.controlBackground
     editStyle.baseForegroundColor = RecentRouteStyle.ink
     editStyle.cornerStyle = .capsule
     editStyle.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14)
@@ -85,7 +85,7 @@ final class RecentRoutesViewController: UIViewController {
     emptyStyle.baseForegroundColor = .white
     emptyStyle.cornerStyle = .capsule
     self.emptyButton.configuration = emptyStyle
-    self.emptyButton.setTitle(String(localized: "일정 만들기"), for: .normal)
+    self.emptyButton.setTitle(String(localized: "일정 생성"), for: .normal)
     self.emptyButton.addTarget(self, action: #selector(self.createScheduleDidTap), for: .touchUpInside)
     self.emptyStack.axis = .vertical
     self.emptyStack.alignment = .center
@@ -141,7 +141,7 @@ final class RecentRoutesViewController: UIViewController {
       ? String(localized: "최근 경로를 불러오지 못했습니다. 다시 시도해주세요.")
       : String(localized: "새로운 일정을 생성해보세요.")
     self.emptyButton.setTitle(
-      self.hasLoadError ? String(localized: "다시 시도") : String(localized: "일정 만들기"),
+      self.hasLoadError ? String(localized: "다시 시도") : String(localized: "일정 생성"),
       for: .normal
     )
     self.emptyTitle.isHidden = self.hasLoadError
@@ -153,7 +153,8 @@ final class RecentRoutesViewController: UIViewController {
     self.editButton.isHidden = self.routes.isEmpty
     self.editButton.setTitle(self.isEditingRoutes ? "완료" : "편집", for: .normal)
     self.editButton.isEnabled = !self.isLoading
-    self.countBadge.text = "  저장된 경로 \(self.routes.count)개  "
+    self.countBadge.isHidden = self.routes.isEmpty
+    self.countBadge.text = String(localized: "  저장된 경로 \(self.routes.count)개  ")
     self.headingLabel.text = self.isEditingRoutes ? "최근 경로 편집" : "최근 경로"
     self.subtitleRow.isHidden = self.isEditingRoutes
     let count = self.selectedIDs.count
@@ -290,6 +291,21 @@ private enum RecentRouteStyle {
       ? UIColor(red: 0.15, green: 0.15, blue: 0.17, alpha: 1)
       : .systemBackground
   }
+  static let controlBackground = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? .systemGray5
+      : UIColor(red: 0.95, green: 0.94, blue: 0.93, alpha: 1)
+  }
+  static let cardBorder = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor.white.withAlphaComponent(0.08)
+      : UIColor(red: 0.92, green: 0.91, blue: 0.90, alpha: 1)
+  }
+  static let metaBackground = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? .tertiarySystemFill
+      : UIColor(red: 0.95, green: 0.95, blue: 0.95, alpha: 1)
+  }
   static let orange = UIColor(red: 1, green: 0.541, blue: 0.122, alpha: 1)
   static let tint = UIColor { traits in
     traits.userInterfaceStyle == .dark
@@ -311,6 +327,7 @@ final class RecentRouteCardCell: UITableViewCell {
   @IBOutlet private weak var indicator: UIImageView!
   @IBOutlet private weak var checkbox: UIImageView!
   @IBOutlet private weak var cardLeading: NSLayoutConstraint!
+  private var isRouteSelected = false
 
   override func awakeFromNib() {
     super.awakeFromNib()
@@ -329,10 +346,19 @@ final class RecentRouteCardCell: UITableViewCell {
     self.routeLabel.numberOfLines = 0
     self.metaLabel.font = .preferredFont(forTextStyle: .caption2)
     self.metaLabel.textColor = .secondaryLabel
-    self.metaLabel.backgroundColor = .tertiarySystemFill
+    self.metaLabel.backgroundColor = RecentRouteStyle.metaBackground
+    self.metaLabel.setContentHuggingPriority(.required, for: .horizontal)
     self.metaLabel.layer.cornerRadius = 10
     self.metaLabel.clipsToBounds = true
     self.indicator.tintColor = .secondaryLabel
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    self.card.layer.borderColor = (self.isRouteSelected
+      ? RecentRouteStyle.orange : RecentRouteStyle.cardBorder)
+      .resolvedColor(with: self.traitCollection).cgColor
+    self.checkbox.layer.borderColor = UIColor.systemGray3.resolvedColor(with: self.traitCollection).cgColor
   }
 
   func configure(route: SavedRoute, editing: Bool, selected: Bool) {
@@ -352,10 +378,9 @@ final class RecentRouteCardCell: UITableViewCell {
     self.checkbox.layer.borderWidth = editing && !selected ? 1.5 : 0
     self.checkbox.layer.borderColor = UIColor.systemGray3.resolvedColor(with: self.traitCollection).cgColor
     self.indicator.isHidden = editing
-    self.card.layer.borderWidth = editing && selected ? 2 : 1
-    self.card.layer.borderColor = editing && selected
-      ? RecentRouteStyle.orange.cgColor
-      : UIColor.separator.withAlphaComponent(0.2).resolvedColor(with: self.traitCollection).cgColor
+    self.isRouteSelected = editing && selected
+    self.card.layer.borderWidth = self.isRouteSelected ? 2 : 1
+    self.setNeedsLayout()
     self.accessibilityTraits = selected && editing ? [.button, .selected] : [.button]
   }
 }

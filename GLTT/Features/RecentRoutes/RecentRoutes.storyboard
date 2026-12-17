@@ -118,7 +118,7 @@
                                     </label>
                                     <button opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rh-create">
                                         <rect key="frame" x="130" y="58" width="93" height="32"/>
-                                        <state key="normal" title="일정 만들기"/>
+                                        <state key="normal" title="일정 생성"/>
                                     </button>
                                 </subviews>
                             </stackView>
