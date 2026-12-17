@@ -174,7 +174,9 @@ final class RecommendationsViewController: UIViewController {
     self.request?.cancel()
     self.request = nil
     self.shouldResumeSearch = false
-    self.deck.removeClosedPlaces(hoursByID: self.details.hoursByID)
+    let now = Date()
+    self.deck.prioritizeRemaining(hoursByID: self.details.hoursByID, at: now)
+    self.deck.removeClosedPlaces(hoursByID: self.details.hoursByID, at: now)
     self.displayCards()
     guard let category = self.deck.category,
           let origin = self.draft.origin,
@@ -255,7 +257,7 @@ final class RecommendationsViewController: UIViewController {
       }
       guard !Task.isCancelled, let self, self.deck.category == category else { return }
       self.request = nil
-      self.deck.markChecked(places)
+      self.deck.markChecked(places, hoursByID: details.hoursByID)
       if self.interaction == .idle {
         self.showCurrentCategory(checksLeft: checksLeft - places.count)
       }

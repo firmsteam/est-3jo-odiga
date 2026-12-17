@@ -14,6 +14,7 @@ struct RecommendationDeck {
   private var swipedCategories: Set<PlaceCategory> = []
   private let isMaximumRadius: Bool
   private var seenIDs: [PlaceCategory: Set<String>] = [:]
+  private var timeSlots: [PlaceCategory: RecommendationTimeSlot] = [:]
   private var pages: [PlaceCategory: Int] = [:]
   private var queues: [PlaceCategory: ArraySlice<Place>] = [:]
   private(set) var category: PlaceCategory?
@@ -31,8 +32,33 @@ struct RecommendationDeck {
     self.remainingPlaces.prefix(limit).filter { !self.checkedIDs.contains($0.id) }
   }
 
-  mutating func markChecked(_ places: [Place]) {
+  /// 새 페이지를 받거나 시간대가 바뀔 때만 남은 카드의 순서를 갱신한다.
+  mutating func prioritizeRemaining(hoursByID: [String: String], at date: Date) {
+    guard let category = self.category, !self.remainingPlaces.isEmpty else { return }
+    let slot = RecommendationTimeSlot(at: date)
+    guard self.timeSlots[category] != slot else { return }
+    self.timeSlots[category] = slot
+    let shuffled = self.remainingPlaces.shuffled()
+    self.queues[category] = slot.prioritized(shuffled[...], hoursByID: hoursByID, at: date)[...]
+  }
+
+  mutating func markChecked(
+    _ places: [Place],
+    hoursByID: [String: String] = [:],
+    at date: Date = Date()
+  ) {
+    let hadVisibleCard = !self.readyPlaces.isEmpty
     self.checkedIDs.formUnion(places.map(\.id))
+
+    // 심야에는 첫 묶음의 상세 조회 결과를 반영하되 이미 보고 있는 카드는 바꾸지 않는다.
+    guard !hadVisibleCard, let category = self.category,
+          RecommendationTimeSlot(at: date) == .night
+    else {
+      return
+    }
+    let ready = self.readyPlaces
+    let ordered = RecommendationTimeSlot.night.prioritized(ready, hoursByID: hoursByID, at: date)
+    self.queues[category]?.replaceSubrange(ready.indices, with: ordered)
   }
 
   mutating func removeClosedPlaces(hoursByID: [String: String], at date: Date = Date()) {
@@ -90,7 +116,8 @@ struct RecommendationDeck {
         candidates.append(place)
       }
     }
-    self.queues[category] = candidates.shuffled()[...]
+    self.timeSlots[category] = nil
+    self.queues[category] = candidates[...]
   }
 
   mutating func select(_ category: PlaceCategory) {

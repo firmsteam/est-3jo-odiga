@@ -2,7 +2,7 @@ import Foundation
 
 /// 제주 현지의 영업 시작일을 기준으로 자정을 넘긴 영업도 판별한다.
 nonisolated enum RecommendationHours {
-  private static let calendar: Calendar = {
+  static let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
     if let seoul = TimeZone(identifier: "Asia/Seoul") {
       calendar.timeZone = seoul
@@ -55,13 +55,18 @@ nonisolated enum RecommendationHours {
 
   /// 조건을 끝까지 해석할 수 없거나 해당 날짜의 시간표가 없으면 추천을 유지한다.
   static func isClosed(_ hours: String?, at date: Date = Date()) -> Bool {
+    Self.isOpen(hours, at: date) == false
+  }
+
+  /// 영업 여부가 불확실한 경우에는 nil을 반환한다.
+  static func isOpen(_ hours: String?, at date: Date) -> Bool? {
     guard let hours, !hours.isEmpty,
           let previous = Self.calendar.date(byAdding: .day, value: -1, to: date)
     else {
-      return false
+      return nil
     }
     var parser = Parser(hours)
-    guard parser.parse() else { return false }
+    guard parser.parse() else { return nil }
 
     let today = Day(date)
     let yesterday = Day(previous)
@@ -75,9 +80,10 @@ nonisolated enum RecommendationHours {
         || (!closedYesterday && period.scope.includes(yesterday) && period.contains(minute + 1440))
     }
 
-    if parser.breaks.contains(where: active) { return true }
-    if parser.periods.contains(where: active) { return false }
-    return closedToday || parser.periods.contains { $0.scope.includes(today) }
+    if parser.breaks.contains(where: active) { return false }
+    if parser.periods.contains(where: active) { return true }
+    let known = closedToday || parser.periods.contains { $0.scope.includes(today) }
+    return known ? false : nil
   }
 
   // MARK: - Schedule
@@ -98,6 +104,13 @@ nonisolated enum RecommendationHours {
     init(_ hours: String) {
       self.text = hours.lowercased()
         .replacingOccurrences(of: #"[ \t\u00a0]+"#, with: "", options: .regularExpression)
+        // 목록 기호와 "09:00-18:00"의 시간 구분자를 구별한다.
+        .replacingOccurrences(
+          of: #"(?m)(?:^|(?<=\]))[-–—]"#
+            + #"|(?<=[0-9분시)])[-–—](?=마지막주문|라스트오더|주문마감|브레이크타임|평일|주말|[월화수목금토일]요일)"#,
+          with: "",
+          options: .regularExpression
+        )
         .replacingOccurrences(of: #"[～〜–—-]"#, with: "~", options: .regularExpression)
         .replacingOccurrences(of: "요일", with: "")
         .replacingOccurrences(of: "평일", with: "월~금")
