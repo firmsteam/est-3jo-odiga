@@ -1,31 +1,48 @@
-//
-//  RouteGuidanceViewController.swift
-//  GLTT
-//
-//  Created by JiSop on 12/15/26.
-//
-
+import MapKit
 import UIKit
 
-class RouteGuidanceViewController: UIViewController {
+final class RouteGuidanceViewController: UIViewController {
+
+  @IBOutlet weak var mapView: MKMapView!
+  @IBOutlet private weak var panelHeightConstraint: NSLayoutConstraint!
+
+  private var collapsedPanelHeight: CGFloat = 0
+
+  private var panelHeightRange: ClosedRange<CGFloat> {
+    let safeAreaHeight = self.view.safeAreaLayoutGuide.layoutFrame.height
+    return self.collapsedPanelHeight...max(self.collapsedPanelHeight, safeAreaHeight)
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
-
-    // Do any additional setup after loading the view.
+    self.collapsedPanelHeight = self.panelHeightConstraint.constant
   }
 
-
-  /*
-  // MARK: - Navigation
-
-  // In a storyboard-based application, you will often want to do
-  // a little preparation before navigation
   override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
-    // Get the new view controller using segue.destination.
-    // Pass the selected object to the new view controller.
-  }
-  */
+    super.prepare(for: segue, sender: sender)
 
+    guard let bottomSheet = segue.destination as? RouteBottomSheetViewController
+    else {
+      return
+    }
+
+    bottomSheet.heightRange = { [weak self] in self?.panelHeightRange }
+    bottomSheet.onHeightChange = { [weak self] height, animated in
+      self?.setPanelHeight(height, animated: animated)
+    }
+  }
+
+  private func setPanelHeight(_ height: CGFloat, animated: Bool) {
+    self.view.layoutIfNeeded()
+    self.panelHeightConstraint.constant = height
+
+    if animated {
+      UIView.animate(withDuration: 0.25) {
+        self.view.layoutIfNeeded()
+      }
+    } else {
+      self.view.layoutIfNeeded()
+    }
+  }
 }
 
