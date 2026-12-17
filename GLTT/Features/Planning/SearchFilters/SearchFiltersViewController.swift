@@ -60,19 +60,13 @@ final class SearchFiltersViewController: UIViewController {
   // MARK: - Layout
 
   private func configureNavigation() {
-    self.navigationItem.title = "거리 및 카테고리 선택"
     self.navigationItem.backButtonDisplayMode = .minimal
 
-    let backImage = UIImage(named: "SearchFiltersBack") ?? UIImage(systemName: "chevron.backward")
-    let backButton = UIBarButtonItem(
-      image: backImage?.withRenderingMode(.alwaysTemplate),
-      style: .plain,
-      target: self,
-      action: #selector(self.backButtonDidTap)
-    )
-    backButton.tintColor = UIColor(named: "iconPrimary") ?? .label
-    backButton.accessibilityLabel = "뒤로"
-    self.navigationItem.leftBarButtonItem = backButton
+    if let backButton = self.navigationItem.leftBarButtonItem {
+      let image = backButton.image ?? UIImage(systemName: "chevron.backward")
+      backButton.image = image?.withRenderingMode(.alwaysTemplate)
+      backButton.tintColor = UIColor(named: "iconPrimary") ?? .label
+    }
 
     let appearance = UINavigationBarAppearance()
     appearance.configureWithTransparentBackground()
@@ -456,16 +450,30 @@ final class SearchFiltersViewController: UIViewController {
     self.locationService.refresh()
   }
 
-  @objc private func backButtonDidTap() {
+  @IBAction private func backButtonDidTap() {
     self.isReturningHome = true
-    if let navigationController = self.navigationController,
-       navigationController.viewControllers.first !== self {
-      navigationController.popViewController(animated: true)
-    } else if self.navigationController?.presentingViewController != nil {
-      self.navigationController?.dismiss(animated: true)
-    } else {
+    guard let navigationController = self.navigationController else {
       self.dismiss(animated: true)
+      return
     }
+    if navigationController.viewControllers.first !== self {
+      navigationController.popViewController(animated: true)
+    } else if navigationController.presentingViewController != nil {
+      navigationController.dismiss(animated: true)
+    } else if let window = navigationController.view.window,
+              window.rootViewController === navigationController {
+      self.restoreHomeTab(in: window)
+    }
+  }
+
+  private func restoreHomeTab(in window: UIWindow) {
+    let storyboard = UIStoryboard(name: "Main", bundle: nil)
+    guard let tabs = storyboard.instantiateInitialViewController() as? UITabBarController,
+          let home = tabs.viewControllers?.first(where: { $0 is HomeViewController })
+    else { return }
+
+    tabs.selectedViewController = home
+    window.rootViewController = tabs
   }
 
   @objc private func retryLocationButtonDidTap() {

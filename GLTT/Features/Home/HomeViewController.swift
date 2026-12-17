@@ -12,6 +12,7 @@ final class HomeViewController: UIViewController {
 
   private let themeStore = ThemeStore()
   private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
+  private let searchFiltersTransition = HorizontalModalTransition()
   private lazy var taglineWidth: NSLayoutConstraint = {
     let constraint = self.tagline.widthAnchor.constraint(equalToConstant: 300)
     constraint.priority = UILayoutPriority(999)
@@ -223,17 +224,24 @@ final class HomeViewController: UIViewController {
 
   private func openSearchFilters(draft: PlanningDraft) {
     let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
-    guard let filters = storyboard.instantiateInitialViewController()
-      as? SearchFiltersViewController
-    else { return }
-
-    filters.draft = draft
-    filters.hidesBottomBarWhenPushed = true
     if let navigationController = self.navigationController {
+      guard let filters = storyboard.instantiateViewController(
+        withIdentifier: "SearchFiltersViewController"
+      ) as? SearchFiltersViewController
+      else { return }
+
+      filters.draft = draft
+      filters.hidesBottomBarWhenPushed = true
       navigationController.pushViewController(filters, animated: true)
     } else {
-      let navigationController = UINavigationController(rootViewController: filters)
-      navigationController.modalPresentationStyle = .fullScreen
+      guard let navigationController = storyboard.instantiateInitialViewController()
+        as? UINavigationController,
+        let filters = navigationController.viewControllers.first as? SearchFiltersViewController
+      else { return }
+
+      filters.draft = draft
+      navigationController.modalPresentationStyle = .custom
+      navigationController.transitioningDelegate = self.searchFiltersTransition
       self.present(navigationController, animated: true)
     }
   }
