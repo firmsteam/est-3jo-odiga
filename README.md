@@ -42,3 +42,5 @@ est-3jo-odiga/
 ```
 
 화면별 스토리보드와 서비스의 목표 배치는 [개발 가이드](./docs/agents/DevelopmentGuide.md#목표-디렉토리-구조), 구현 순서와 화면별 문서는 [구현 계획](./docs/agents/ImplementationPlan.md#화면별-가이드)에서 확인할 수 있습니다.
+
+현재 구현 상태와 다음 통합 목표는 [프로젝트 구현 로드맵](./docs/agents/ImplementationPlan.md)에서 확인할 수 있습니다.
