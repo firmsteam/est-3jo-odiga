@@ -45,6 +45,7 @@
                         </constraints>
                     </view>
                     <connections>
+                        <outlet property="bottomSheetContainer" destination="JdN-zS-d1P" id="G6z-G4-Xm2"/>
                         <outlet property="mapView" destination="F6l-7W-c2B" id="EvH-ko-1cT"/>
                         <outlet property="panelHeightConstraint" destination="ieP-2e-gp4" id="iHN-Eh-X7U"/>
                     </connections>

@@ -4,6 +4,7 @@ import UIKit
 final class RouteGuidanceViewController: UIViewController {
 
   @IBOutlet weak var mapView: MKMapView!
+  @IBOutlet private weak var bottomSheetContainer: UIView!
   @IBOutlet private weak var panelHeightConstraint: NSLayoutConstraint!
 
   var guidanceContent: RouteGuidanceContent? {
@@ -25,8 +26,16 @@ final class RouteGuidanceViewController: UIViewController {
     )
   }
 
+  private enum MapControlLayout {
+    static let size: CGFloat = 44
+    static let horizontalInset: CGFloat = 16
+    static let verticalSpacing: CGFloat = 12
+  }
+
   private let locationService = PlanningLocationService()
   private let drivingRouteService = MapKitDrivingRouteService()
+  private lazy var userTrackingButton = MKUserTrackingButton(mapView: self.mapView)
+  private let routeOverviewButton = UIButton(type: .system)
   private weak var bottomSheet: RouteBottomSheetViewController?
   private var collapsedPanelHeight: CGFloat = 0
   private var routeTask: Task<Void, Never>?
@@ -57,6 +66,9 @@ final class RouteGuidanceViewController: UIViewController {
     super.viewDidLoad()
     self.collapsedPanelHeight = self.panelHeightConstraint.constant
     self.mapView.delegate = self
+    self.mapView.showsCompass = false
+    self.configureUserTrackingButton()
+    self.configureRouteOverviewButton()
     self.locationService.onStateChange = { [weak self] state in
       self?.updateLocationVisibility(for: state)
     }
@@ -72,6 +84,7 @@ final class RouteGuidanceViewController: UIViewController {
     super.viewWillDisappear(animated)
     self.locationService.deactivate()
     self.mapView.showsUserLocation = false
+    self.updateMapControlsVisibility()
     self.cancelDrivingRouteRequest()
   }
 
@@ -82,6 +95,7 @@ final class RouteGuidanceViewController: UIViewController {
     if self.panelHeightConstraint.constant < minimumHeight {
       self.panelHeightConstraint.constant = minimumHeight
     }
+    self.updateMapControlsVisibility()
   }
 
   override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
@@ -102,20 +116,87 @@ final class RouteGuidanceViewController: UIViewController {
     self.renderBottomSheet()
   }
 
-  // MARK: - Driving Route
+  // MARK: - Map Controls
+
+  private func configureUserTrackingButton() {
+    self.mapView.showsUserTrackingButton = false
+
+    let button = self.userTrackingButton
+    button.translatesAutoresizingMaskIntoConstraints = false
+    button.isHidden = true
+    self.view.insertSubview(button, belowSubview: self.bottomSheetContainer)
+
+    NSLayoutConstraint.activate([
+      button.leadingAnchor.constraint(
+        equalTo: self.view.safeAreaLayoutGuide.leadingAnchor,
+        constant: MapControlLayout.horizontalInset
+      ),
+      button.bottomAnchor.constraint(
+        equalTo: self.bottomSheetContainer.topAnchor,
+        constant: -MapControlLayout.verticalSpacing
+      ),
+      button.widthAnchor.constraint(equalToConstant: MapControlLayout.size),
+      button.heightAnchor.constraint(equalToConstant: MapControlLayout.size)
+    ])
+  }
+
+  private func configureRouteOverviewButton() {
+    let button = self.routeOverviewButton
+    var configuration = UIButton.Configuration.filled()
+    configuration.image = UIImage(systemName: "point.bottomleft.filled.forward.to.point.topright.scurvepath")
+    configuration.baseBackgroundColor = UIColor(named: "backgroundSurface") ?? .systemBackground
+    configuration.baseForegroundColor = UIColor(named: "iconPrimary") ?? .label
+    configuration.cornerStyle = .capsule
+    configuration.contentInsets = .zero
+    button.configuration = configuration
+    button.accessibilityLabel = "전체 경로 보기"
+    button.translatesAutoresizingMaskIntoConstraints = false
+    button.isHidden = true
+    button.addTarget(self, action: #selector(self.routeOverviewButtonDidTap), for: .touchUpInside)
+    self.view.insertSubview(button, belowSubview: self.bottomSheetContainer)
+
+    NSLayoutConstraint.activate([
+      button.topAnchor.constraint(
+        equalTo: self.view.safeAreaLayoutGuide.topAnchor,
+        constant: MapControlLayout.verticalSpacing
+      ),
+      button.trailingAnchor.constraint(
+        equalTo: self.view.safeAreaLayoutGuide.trailingAnchor,
+        constant: -MapControlLayout.horizontalInset
+      ),
+      button.widthAnchor.constraint(equalToConstant: MapControlLayout.size),
+      button.heightAnchor.constraint(equalToConstant: MapControlLayout.size)
+    ])
+  }
+
+  private func updateMapControlsVisibility() {
+    let mapHeight = self.bottomSheetContainer.frame.minY
+      - self.view.safeAreaLayoutGuide.layoutFrame.minY
+    let hasRoomForButton = mapHeight >= MapControlLayout.size + MapControlLayout.verticalSpacing
+    self.userTrackingButton.isHidden = !self.mapView.showsUserLocation || !hasRoomForButton
+    self.routeOverviewButton.isHidden = self.drivingOverlay == nil || !hasRoomForButton
+  }
+
+  @objc private func routeOverviewButtonDidTap() {
+    guard let overlay = self.drivingOverlay else { return }
+
+    self.mapView.setUserTrackingMode(.none, animated: false)
+    self.fitMap(to: overlay.boundingMapRect, animated: true)
+  }
 
   private func updateLocationVisibility(for state: PlanningLocationService.State) {
     switch state {
     case .locating, .available:
       self.mapView.showsUserLocation = true
-      self.mapView.showsUserTrackingButton = true
     case .awaitingAuthorization, .denied:
       self.mapView.showsUserLocation = false
-      self.mapView.showsUserTrackingButton = false
     case .failed:
       break
     }
+    self.updateMapControlsVisibility()
   }
+
+  // MARK: - Driving Route
 
   private func loadTestDrivingRouteIfNeeded() {
     guard self.guidanceContent == nil,
@@ -211,17 +292,20 @@ final class RouteGuidanceViewController: UIViewController {
     let overlay = MKPolyline(coordinates: coordinates, count: coordinates.count)
     self.drivingOverlay = overlay
     self.mapView.addOverlay(overlay, level: .aboveRoads)
+    self.updateMapControlsVisibility()
     self.fitMap(to: overlay.boundingMapRect, animated: true)
   }
 
   private func fitMap(to rect: MKMapRect, animated: Bool) {
-    let height = self.bottomSheet?.view.bounds.height ?? self.panelHeightConstraint.constant
-    let bottom = min(height, self.mapView.bounds.height / 2) + 24
+    let mapBounds = self.mapView.bounds
+    let sheetTop = self.bottomSheetContainer.convert(CGPoint.zero, to: self.mapView).y
+    let top = self.view.safeAreaInsets.top + 24
+    let bottom = min(mapBounds.maxY - sheetTop + 24, max(0, mapBounds.height - top - 24))
     let padding = UIEdgeInsets(
-      top: self.view.safeAreaInsets.top + 24,
+      top: top,
       left: 32,
       bottom: bottom,
-      right: 32
+      right: MapControlLayout.horizontalInset + MapControlLayout.size + 8
     )
     self.mapView.setVisibleMapRect(rect, edgePadding: padding, animated: animated)
   }
@@ -242,6 +326,7 @@ final class RouteGuidanceViewController: UIViewController {
     }
     self.drivingContent = nil
     self.drivingStatus = nil
+    self.updateMapControlsVisibility()
   }
 
   private func mapCoordinate(for coordinate: Coordinate) -> CLLocationCoordinate2D {
