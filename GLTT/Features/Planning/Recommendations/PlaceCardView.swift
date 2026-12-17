@@ -35,7 +35,9 @@ final class PlaceCardView: UIView {
   override func awakeFromNib() {
     super.awakeFromNib()
 
-    self.backgroundColor = .systemBackground
+    self.placeImageView.tintColor = .iconSecondary
+    self.passButton.configuration?.baseBackgroundColor = .backgroundSubtle
+    self.likeButton.applyRecommendationStyle()
     self.layer.cornerRadius = Self.cornerRadius
     self.layer.shadowColor = UIColor.black.cgColor
     self.layer.shadowOpacity = 0.14

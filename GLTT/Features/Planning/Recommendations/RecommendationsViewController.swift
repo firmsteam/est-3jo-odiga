@@ -65,6 +65,9 @@ final class RecommendationsViewController: UIViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
 
+    self.view.tintColor = .textBrand
+    self.nextButton.applyRecommendationStyle()
+    self.retryButton.applyRecommendationStyle()
     self.cardContainerView.layer.cornerRadius = 24
     self.likeCountLabel.layer.cornerRadius = 14
     self.likeCountLabel.clipsToBounds = true
@@ -127,12 +130,11 @@ final class RecommendationsViewController: UIViewController {
   private func updateCategories() {
     for (category, button) in self.categoryButtons {
       let active = category == self.deck.category
-      var configuration = UIButton.Configuration.tinted()
+      var configuration = UIButton.Configuration.filled()
       configuration.title = category.displayName
       configuration.cornerStyle = .capsule
-      configuration.baseForegroundColor = active ? .black : .label
-      configuration.background.backgroundColor =
-        active ? .systemOrange : .secondarySystemBackground
+      configuration.baseForegroundColor = active ? .textOnBrandMuted : .textPrimary
+      configuration.baseBackgroundColor = active ? .brandPrimary : .backgroundSubtle
       configuration.image = active ? UIImage(systemName: "checkmark") : nil
       configuration.imagePadding = 4
       button.configuration = configuration

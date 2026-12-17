@@ -4,7 +4,7 @@
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25506"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
-        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
@@ -21,19 +21,19 @@
                                 <subviews>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="t9y-to-Lo5">
                                         <rect key="frame" x="0.0" y="0.0" width="86" height="4"/>
-                                        <color key="backgroundColor" systemColor="systemOrangeColor"/>
+                                        <color key="backgroundColor" name="brandPrimary"/>
                                     </view>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="mrV-JS-Vy1">
                                         <rect key="frame" x="92" y="0.0" width="86" height="4"/>
-                                        <color key="backgroundColor" systemColor="systemOrangeColor"/>
+                                        <color key="backgroundColor" name="brandPrimary"/>
                                     </view>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DQV-Ax-zl6">
                                         <rect key="frame" x="184" y="0.0" width="86" height="4"/>
-                                        <color key="backgroundColor" systemColor="systemGray5Color"/>
+                                        <color key="backgroundColor" name="borderDefault"/>
                                     </view>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="lqS-SD-h4N">
                                         <rect key="frame" x="276" y="0.0" width="86" height="4"/>
-                                        <color key="backgroundColor" systemColor="systemGray5Color"/>
+                                        <color key="backgroundColor" name="borderDefault"/>
                                     </view>
                                 </subviews>
                                 <constraints>
@@ -43,7 +43,7 @@
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="STEP 2 / 4" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="U2n-7d-BB4" userLabel="Step Label">
                                 <rect key="frame" x="20.000000000000004" y="90" width="60.333333333333343" height="14.333333333333329"/>
                                 <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
-                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                                <color key="textColor" name="textSecondary"/>
                                 <nil key="highlightedColor"/>
                             </label>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="rnR-z4-W4i" userLabel="Title Label">
@@ -52,6 +52,7 @@
 최대 3곳까지 골라주세요</string>
                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="18"/>
                                 <nil key="highlightedColor"/>
+                                <color key="textColor" name="textPrimary"/>
                             </label>
                             <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="m3w-Eq-rag" userLabel="Category Scroll View">
                                 <rect key="frame" x="16" y="173.33333333333334" width="370" height="38"/>
@@ -78,19 +79,19 @@
                                 <subviews>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="0 / 3" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Xx4-Bl-kLk" userLabel="Like Count Label">
                                         <rect key="frame" x="16" y="16" width="48" height="28"/>
-                                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="backgroundColor" name="backgroundSurface"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="28" id="osZ-HS-nhP"/>
                                             <constraint firstAttribute="width" constant="48" id="r2a-B2-0xd"/>
                                         </constraints>
                                         <fontDescription key="fontDescription" type="boldSystem" pointSize="12"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" name="textPrimary"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="← 패스 · 좋아요 →" textAlignment="right" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="PwJ-JC-tpr" userLabel="Swipe Guide Label">
                                         <rect key="frame" x="263" y="23" width="91" height="14.333333333333336"/>
                                         <fontDescription key="fontDescription" type="system" weight="medium" pointSize="12"/>
-                                        <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" name="textOnBrandMuted"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Nb0-DI-Ftj" userLabel="Card Content View">
@@ -104,7 +105,7 @@
                                                         <subviews>
                                                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="photo" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Im-001" userLabel="Character Image View">
                                                                 <rect key="frame" x="65" y="0" width="96" height="96"/>
-                                                                <color key="tintColor" systemColor="systemOrangeColor"/>
+                                                                <color key="tintColor" name="brandPrimary"/>
                                                                 <constraints>
                                                                     <constraint firstAttribute="width" constant="96" id="emp-Cn-001"/>
                                                                     <constraint firstAttribute="height" constant="96" id="emp-Cn-002"/>
@@ -113,21 +114,22 @@
                                                             <label opaque="NO" userInteractionEnabled="NO" text="선택한 범위 내에 추천 장소가 없어요." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Tt-001" userLabel="Message Label">
                                                                 <rect key="frame" x="37" y="106" width="152" height="20.33333333333333"/>
                                                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="17"/>
+                                                                <color key="textColor" name="textPrimary"/>
                                                             </label>
                                                             <label opaque="NO" userInteractionEnabled="NO" text="탐색 범위를 다시 설정해주세요." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Ds-001" userLabel="Description Label">
                                                                 <rect key="frame" x="0" y="136.33333333333334" width="226" height="16.33333333333333"/>
                                                                 <fontDescription key="fontDescription" type="system" pointSize="13"/>
-                                                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                                <color key="textColor" name="textSecondary"/>
                                                             </label>
                                                             <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Bt-001" userLabel="Retry Button">
                                                                 <rect key="frame" x="51" y="162.66666666666666" width="124" height="40"/>
-                                                                <color key="tintColor" systemColor="systemOrangeColor"/>
+                                                                <color key="tintColor" name="brandPrimary"/>
                                                                 <buttonConfiguration key="configuration" style="filled" title="탐색 범위 다시 설정" cornerStyle="capsule"/>
                                                             </button>
                                                         </subviews>
                                                     </stackView>
                                                 </subviews>
-                                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                                <color key="backgroundColor" name="backgroundSurface"/>
                                                 <constraints>
                                                     <constraint firstItem="emp-St-001" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="emp-Vw-001" secondAttribute="leading" constant="12" id="emp-Cn-003"/>
                                                     <constraint firstAttribute="trailing" relation="greaterThanOrEqual" secondItem="emp-St-001" secondAttribute="trailing" constant="12" id="emp-Cn-004"/>
@@ -145,7 +147,7 @@
                                         </constraints>
                                     </view>
                                 </subviews>
-                                <color key="backgroundColor" systemColor="systemOrangeColor"/>
+                                <color key="backgroundColor" name="backgroundBrandMuted"/>
                                 <constraints>
                                     <constraint firstItem="Nb0-DI-Ftj" firstAttribute="leading" secondItem="XIV-h0-Q8f" secondAttribute="leading" constant="16" id="5CY-Hi-QUU"/>
                                     <constraint firstItem="PwJ-JC-tpr" firstAttribute="centerY" secondItem="Xx4-Bl-kLk" secondAttribute="centerY" id="620-sR-jVy"/>
@@ -162,13 +164,13 @@
                                 <constraints>
                                     <constraint firstAttribute="height" constant="52" id="KAm-sd-2yZ"/>
                                 </constraints>
-                                <color key="tintColor" systemColor="systemOrangeColor"/>
+                                <color key="tintColor" name="brandPrimary"/>
                                 <state key="normal" title="Button"/>
                                 <buttonConfiguration key="configuration" style="filled" title="다음" cornerStyle="capsule"/>
                             </button>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="Rec-SA-001"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" name="backgroundCanvas"/>
                         <constraints>
                             <constraint firstItem="U2n-7d-BB4" firstAttribute="top" secondItem="Ihf-qD-jea" secondAttribute="bottom" constant="12" id="0Pp-xD-V08"/>
                             <constraint firstItem="Ihf-qD-jea" firstAttribute="leading" secondItem="Rec-SA-001" secondAttribute="leading" constant="20" id="5Po-dD-D5h"/>
@@ -215,17 +217,29 @@
     </scenes>
     <resources>
         <image name="photo" catalog="system" width="128" height="96"/>
-        <systemColor name="secondaryLabelColor">
-            <color red="0.23529411759999999" green="0.23529411759999999" blue="0.26274509800000001" alpha="0.59999999999999998" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
-        <systemColor name="systemGray5Color">
-            <color red="0.8980392157" green="0.8980392157" blue="0.91764705879999997" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
-        <systemColor name="systemOrangeColor">
-            <color red="1" green="0.55294117649999996" blue="0.15686274510000001" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
+        <namedColor name="backgroundBrandMuted">
+            <color red="1.00000000" green="0.76078431" blue="0.53725490" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="backgroundCanvas">
+            <color red="1.00000000" green="0.98039216" blue="0.95294118" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="backgroundSurface">
+            <color red="1.00000000" green="1.00000000" blue="1.00000000" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="borderDefault">
+            <color red="0.78823529" green="0.77647059" blue="0.80000000" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="brandPrimary">
+            <color red="1.00000000" green="0.54117647" blue="0.12156863" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textOnBrandMuted">
+            <color red="0.12156863" green="0.11764706" blue="0.13333333" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textPrimary">
+            <color red="0.12156863" green="0.11764706" blue="0.13333333" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textSecondary">
+            <color red="0.27058824" green="0.26274510" blue="0.29019608" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
     </resources>
 </document>
