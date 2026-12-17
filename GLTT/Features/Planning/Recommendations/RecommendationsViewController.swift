@@ -29,12 +29,6 @@ final class RecommendationsViewController: UIViewController {
 
   // MARK: - Card Deck
 
-  private enum EmptyState {
-    case noPlaces
-    case exhausted
-    case maximumRadius
-  }
-
   private enum Layout {
     static let visibleCardCount = 3
     static let cardOffset: CGFloat = 12
@@ -68,11 +62,16 @@ final class RecommendationsViewController: UIViewController {
     self.likeCountLabel.layer.cornerRadius = 14
     self.likeCountLabel.clipsToBounds = true
     self.emptyStateView.layer.cornerRadius = PlaceCardView.cornerRadius
+    self.retryButton.addTarget(
+      self,
+      action: #selector(self.retryButtonDidTap),
+      for: .touchUpInside
+    )
     if self.draft.selectedCategories.isEmpty {
       self.draft.setCategories([.restaurant])
     }
     self.configureCategories()
-    self.displayCards(emptyState: .exhausted)
+    self.displayCards()
   }
 
   // MARK: - Categories
@@ -96,7 +95,7 @@ final class RecommendationsViewController: UIViewController {
     guard self.interaction == .idle, category != self.deck.category else { return }
     self.deck.select(category)
     self.updateCategories()
-    self.displayCards(emptyState: .exhausted)
+    self.displayCards()
   }
 
   private func updateCategories() {
@@ -131,11 +130,13 @@ final class RecommendationsViewController: UIViewController {
 
   // MARK: - Cards
 
-  private func displayCards(emptyState: EmptyState) {
+  private func displayCards() {
     let places = self.deck.remainingPlaces
-    self.configureEmptyState(emptyState)
-    self.emptyStateView.isUserInteractionEnabled = places.isEmpty
-    self.emptyStateView.accessibilityElementsHidden = !places.isEmpty
+    self.emptyStateView.isHidden = !places.isEmpty
+    self.swipeGuideLabel.isHidden = places.isEmpty
+    if let state = self.deck.emptyState {
+      self.configureEmptyState(state)
+    }
 
     let visiblePlaces = places.prefix(Layout.visibleCardCount)
     while self.cards.count > visiblePlaces.count {
@@ -189,20 +190,26 @@ final class RecommendationsViewController: UIViewController {
     self.cards.append(card)
   }
 
-  private func configureEmptyState(_ state: EmptyState) {
+  // MARK: - Empty State
+
+  private func configureEmptyState(_ state: RecommendationDeck.EmptyState) {
+    self.retryButton.isHidden = state == .maximumRadius
+    self.emptyDescriptionLabel.isHidden = state == .exhausted
     switch state {
     case .noPlaces:
-      self.emptyTitleLabel.text = "선택한 거리 내에 추천 장소가 없어요"
-      self.emptyDescriptionLabel.text = "거리를 다시 선택해 주세요."
+      self.emptyTitleLabel.text = "선택한 범위 내에 추천 장소가 없어요."
+      self.emptyDescriptionLabel.text = "탐색 범위를 다시 설정해주세요."
     case .exhausted:
-      self.emptyTitleLabel.text = "카드를 모두 넘겼어요"
-      self.emptyDescriptionLabel.text = "거리를 넓혀서 새로운 장소를 만나보세요."
+      self.emptyTitleLabel.text = "탐색 범위를 다시 설정해주세요."
     case .maximumRadius:
-      self.emptyTitleLabel.text = "이 근처에는 표시할 수 있는 장소가 없어요"
+      self.emptyTitleLabel.text = "이 근처에는 표시할 수 있는 장소가 없어요."
       self.emptyDescriptionLabel.text = "위치를 옮겨서 다시 시도해주세요."
     }
-    self.retryButton.configuration?.title =
-      state == .maximumRadius ? "새로 고침" : "거리 다시 선택"
+  }
+
+  @objc private func retryButtonDidTap() {
+    guard self.navigationController?.topViewController === self else { return }
+    self.navigationController?.popViewController(animated: true)
   }
 
   // MARK: - Card Drag
@@ -282,7 +289,7 @@ final class RecommendationsViewController: UIViewController {
       usedCard.removeFromSuperview()
     }
 
-    self.displayCards(emptyState: .exhausted)
+    self.displayCards()
   }
 
   private func updateCardPositions(horizontalOffset: CGFloat) {

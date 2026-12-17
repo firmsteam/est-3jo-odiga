@@ -1,5 +1,13 @@
 /// 카테고리별로 아직 넘기지 않은 카드만 보관한다. Like 목록은 PlanningDraft에서 관리한다.
 struct RecommendationDeck {
+  enum EmptyState {
+    case noPlaces
+    case exhausted
+    case maximumRadius
+  }
+
+  private let isMaximumRadius: Bool
+  private let availableCategories: Set<PlaceCategory>
   private var queues: [PlaceCategory: ArraySlice<Place>] = [:]
   private(set) var category: PlaceCategory?
 
@@ -8,7 +16,15 @@ struct RecommendationDeck {
     return self.queues[category] ?? []
   }
 
+  var emptyState: EmptyState? {
+    guard self.remainingPlaces.isEmpty, let category = self.category else { return nil }
+    if self.isMaximumRadius { return .maximumRadius }
+    return self.availableCategories.contains(category) ? .exhausted : .noPlaces
+  }
+
   init(places: [Place], draft: PlanningDraft) {
+    self.isMaximumRadius = draft.radiusMeters == PlanningDraft.availableRadiiMeters.max()
+    self.availableCategories = Set(places.map(\.category))
     for category in draft.selectedCategories {
       let liked = Set(draft.likedPlacesByCategory[category, default: []].map(\.id))
       self.queues[category] = places.filter {
