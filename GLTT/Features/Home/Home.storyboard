@@ -25,7 +25,7 @@
                             </button>
                             <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="scroll">
                                 <subviews>
-                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="copy">
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="copy">
                                         <subviews>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="귤렁뚱땅" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="title">
                                                 <constraints>
@@ -61,29 +61,13 @@
                                             <constraint id="tagline-width-fit" firstItem="tagline" firstAttribute="width" secondItem="copy" secondAttribute="width" relation="lessThanOrEqual"/>
                                         </constraints>
                                     </stackView>
-                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="art">
-                                        <subviews>
-                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="HomeEllipse" translatesAutoresizingMaskIntoConstraints="NO" id="ellipse"/>
-                                        </subviews>
-                                        <constraints>
-                                            <constraint id="ellipse-leading" firstItem="ellipse" firstAttribute="leading" secondItem="art" secondAttribute="leading"/>
-                                            <constraint id="ellipse-trailing" firstItem="ellipse" firstAttribute="trailing" secondItem="art" secondAttribute="trailing"/>
-                                            <constraint id="ellipse-top" firstItem="ellipse" firstAttribute="top" secondItem="art" secondAttribute="top"/>
-                                            <constraint id="ellipse-bottom" firstItem="ellipse" firstAttribute="bottom" secondItem="art" secondAttribute="bottom"/>
-                                            <constraint id="art-aspect" firstItem="art" firstAttribute="height" secondItem="art" secondAttribute="width"/>
-                                        </constraints>
-                                    </view>
                                 </subviews>
                                 <constraints>
                                     <constraint id="content-width" firstItem="scroll-content" firstAttribute="width" secondItem="scroll-frame" secondAttribute="width"/>
                                     <constraint id="copy-leading" firstItem="copy" firstAttribute="leading" secondItem="scroll-content" secondAttribute="leading" constant="24"/>
                                     <constraint id="copy-trailing" firstItem="copy" firstAttribute="trailing" secondItem="scroll-content" secondAttribute="trailing" constant="-24"/>
                                     <constraint id="copy-top" firstItem="copy" firstAttribute="top" secondItem="scroll-content" secondAttribute="top" constant="20"/>
-                                    <constraint id="art-top" firstItem="art" firstAttribute="top" secondItem="copy" secondAttribute="bottom" constant="52"/>
-                                    <constraint id="art-center" firstItem="art" firstAttribute="centerX" secondItem="scroll-content" secondAttribute="centerX"/>
-                                    <constraint id="art-width-fit" firstItem="art" firstAttribute="width" secondItem="scroll-content" secondAttribute="width" constant="-48" relation="lessThanOrEqual"/>
-                                    <constraint id="art-width-target" firstItem="art" firstAttribute="width" constant="300" priority="999"/>
-                                    <constraint id="art-bottom" firstItem="art" firstAttribute="bottom" secondItem="scroll-content" secondAttribute="bottom"/>
+                                    <constraint id="copy-bottom" firstItem="copy" firstAttribute="bottom" secondItem="scroll-content" secondAttribute="bottom"/>
                                 </constraints>
                                 <viewLayoutGuide key="contentLayoutGuide" id="scroll-content"/>
                                 <viewLayoutGuide key="frameLayoutGuide" id="scroll-frame"/>
@@ -129,6 +113,7 @@
                     <simulatedTabBarMetrics key="simulatedBottomBarMetrics"/>
                     <connections>
                         <outlet property="themeButton" destination="theme" id="out-theme"/>
+                        <outlet property="introStack" destination="copy" id="out-intro-stack"/>
                         <outlet property="titleLabel" destination="title" id="out-title"/>
                         <outlet property="subtitleLabel" destination="subtitle" id="out-subtitle"/>
                         <outlet property="tagline" destination="tagline" id="out-tagline"/>
@@ -143,7 +128,6 @@
         </scene>
     </scenes>
     <resources>
-        <image name="HomeEllipse" width="300" height="300"/>
         <image name="HomeTheme" width="24" height="24"/>
         <image name="HomeRouteTab" width="24" height="24"/>
         <namedColor name="backgroundCanvas">
