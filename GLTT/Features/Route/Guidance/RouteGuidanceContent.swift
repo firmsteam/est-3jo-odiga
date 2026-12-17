@@ -4,18 +4,20 @@ struct RouteGuidanceContent {
   struct Leg {
     let destination: Place
     let segment: RouteSegment?
+    var showsPlaceDetails = true
   }
 
   enum Row {
-    case origin
+    case origin(String)
     case step(RouteStep)
     case transfer(String?)
-    case destination(Place, index: Int)
+    case destination(Leg, index: Int)
   }
 
   let transportMode: TransportMode
   let arrivalDate: Date?
   let legs: [Leg]
+  var originName = "현재 위치"
 
   var totalTravelTime: TimeInterval? {
     let times = self.legs.compactMap { $0.segment?.expectedTravelTime }
@@ -26,7 +28,7 @@ struct RouteGuidanceContent {
   var rows: [Row] {
     guard !self.legs.isEmpty else { return [] }
 
-    var rows: [Row] = [.origin]
+    var rows: [Row] = [.origin(self.originName)]
     for (index, leg) in self.legs.enumerated() {
       var hasTakenBus = false
       for step in leg.segment?.steps ?? [] {
@@ -38,7 +40,7 @@ struct RouteGuidanceContent {
         }
         rows.append(.step(step))
       }
-      rows.append(.destination(leg.destination, index: index))
+      rows.append(.destination(leg, index: index))
     }
     return rows
   }
@@ -72,7 +74,7 @@ extension RouteGuidanceContent {
       let steps = Self.previewSteps(for: mode, index: index)
       let segment = RouteSegment(
         distanceMeters: steps.reduce(0) { $0 + $1.distanceMeters },
-        expectedTravelTime: steps.reduce(0) { $0 + $1.expectedTravelTime },
+        expectedTravelTime: steps.compactMap(\.expectedTravelTime).reduce(0, +),
         polyline: [],
         steps: steps
       )

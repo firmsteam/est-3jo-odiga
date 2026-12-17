@@ -14,6 +14,7 @@ final class RouteBottomSheetViewController: UIViewController {
   var onEndGuidance: (() -> Void)?
 
   private var content: RouteGuidanceContent?
+  private var routeStatusMessage: String?
   private var rows: [RouteGuidanceContent.Row] = []
   private var isExpanded = false
   private var dragStartHeight: CGFloat = 0
@@ -83,8 +84,9 @@ final class RouteBottomSheetViewController: UIViewController {
 
   // MARK: - Rendering
 
-  func render(_ content: RouteGuidanceContent?) {
+  func render(_ content: RouteGuidanceContent?, statusMessage: String? = nil) {
     self.content = content
+    self.routeStatusMessage = statusMessage
     self.rows = content?.rows ?? []
     guard self.isViewLoaded else { return }
 
@@ -93,9 +95,14 @@ final class RouteBottomSheetViewController: UIViewController {
 
   private func updateContent() {
     self.updateArrivalInfo()
-    self.timelineTableView.isHidden = !self.isExpanded
+    self.updateExpandedContentVisibility()
     self.timelineTableView.backgroundView?.isHidden = !self.rows.isEmpty
     self.timelineTableView.reloadData()
+  }
+
+  private func updateExpandedContentVisibility() {
+    self.timelineTableView.isHidden = !self.isExpanded
+    self.endGuidanceButton.isHidden = !self.isExpanded
   }
 
   private func updateArrivalInfo() {
@@ -119,9 +126,9 @@ final class RouteBottomSheetViewController: UIViewController {
     var details = [content.transportMode.displayName, "\(content.legs.count)곳"]
     if let segment = nextLeg.segment {
       details.append("\(Self.durationText(segment.expectedTravelTime)) 후")
-      if !self.isExpanded {
-        details.append(Self.distanceText(segment.distanceMeters))
-      }
+      details.append(Self.distanceText(segment.distanceMeters))
+    } else if let statusMessage = self.routeStatusMessage {
+      details.append(statusMessage)
     }
     if self.isExpanded, let totalTravelTime = content.totalTravelTime {
       details.append("전체 이동 \(Self.durationText(totalTravelTime))")
@@ -135,7 +142,7 @@ final class RouteBottomSheetViewController: UIViewController {
     button.accessibilityLabel = label
   }
 
-  private static func durationText(_ seconds: TimeInterval) -> String {
+  private nonisolated static func durationText(_ seconds: TimeInterval) -> String {
     let minutes = Int((seconds / 60).rounded(.up))
     if minutes >= 60 {
       return "\(minutes / 60)시간 \(minutes % 60)분"
@@ -202,7 +209,7 @@ final class RouteBottomSheetViewController: UIViewController {
     self.isExpanded = isExpanded
     self.updateHandleAccessibility(button)
     self.updateArrivalInfo()
-    self.timelineTableView.isHidden = !isExpanded
+    self.updateExpandedContentVisibility()
 
     let height = isExpanded ? heightRange.upperBound : heightRange.lowerBound
     self.onHeightChange?(height, true)
@@ -227,14 +234,17 @@ extension RouteBottomSheetViewController: UITableViewDataSource {
     configuration.imageProperties.tintColor = .secondaryLabel
 
     switch self.rows[indexPath.row] {
-    case .origin:
-      configuration.text = "현재 위치"
+    case .origin(let name):
+      configuration.text = name
       configuration.image = UIImage(systemName: "location.circle.fill")
       configuration.imageProperties.tintColor = UIColor(named: "locationCurrent") ?? .systemTeal
 
-    case .destination(let place, let index):
+    case .destination(let leg, let index):
+      let place = leg.destination
       let nextStopLabel = index == 0 ? "다음 목적지" : nil
-      let details = [place.category.displayName, place.openingHours, nextStopLabel]
+      let category = leg.showsPlaceDetails ? place.category.displayName : nil
+      let openingHours = leg.showsPlaceDetails ? place.openingHours : nil
+      let details = [category, openingHours, nextStopLabel]
       configuration.text = "\(index + 1). \(place.name)"
       configuration.secondaryText = details.compactMap { $0 }.joined(separator: " · ")
       configuration.image = UIImage(systemName: "mappin.circle.fill")
@@ -257,9 +267,11 @@ extension RouteBottomSheetViewController: UITableViewDataSource {
     _ configuration: inout UIListContentConfiguration,
     with step: RouteStep
   ) {
-    let duration = Self.durationText(step.expectedTravelTime)
+    let duration = step.expectedTravelTime.map(Self.durationText)
     let distance = Self.distanceText(step.distanceMeters)
-    configuration.text = "\(step.transportMode.displayName) · \(duration) · \(distance)"
+    configuration.text = [step.transportMode.displayName, duration, distance]
+      .compactMap { $0 }
+      .joined(separator: " · ")
     configuration.secondaryText = step.instruction
 
     switch step.transportMode {
