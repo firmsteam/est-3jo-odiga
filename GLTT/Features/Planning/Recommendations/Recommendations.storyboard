@@ -103,12 +103,12 @@
                                                     <stackView contentMode="scaleToFill" axis="vertical" alignment="center" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="emp-St-001">
                                                         <rect key="frame" x="56" y="121" width="226" height="202.66666666666666"/>
                                                         <subviews>
-                                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="photo" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Im-001" userLabel="Character Image View">
+                                                            <imageView hidden="YES" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="photo" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Im-001" userLabel="Character Image View">
                                                                 <rect key="frame" x="65" y="0" width="96" height="96"/>
                                                                 <color key="tintColor" name="brandPrimary"/>
                                                                 <constraints>
                                                                     <constraint firstAttribute="width" constant="96" id="emp-Cn-001"/>
-                                                                    <constraint firstAttribute="height" constant="96" id="emp-Cn-002"/>
+                                                                    <constraint firstAttribute="height" constant="96" priority="999" id="emp-Cn-002"/>
                                                                 </constraints>
                                                             </imageView>
                                                             <label opaque="NO" userInteractionEnabled="NO" text="선택한 범위 내에 추천 장소가 없어요." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Tt-001" userLabel="Message Label">
