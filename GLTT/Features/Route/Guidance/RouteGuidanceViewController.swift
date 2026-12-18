@@ -7,23 +7,43 @@ final class RouteGuidanceViewController: UIViewController {
   @IBOutlet private weak var bottomSheetContainer: UIView!
   @IBOutlet private weak var panelHeightConstraint: NSLayoutConstraint!
 
-  var guidanceContent: RouteGuidanceContent? {
-    didSet {
-      if self.guidanceContent != nil, self.isViewLoaded {
-        self.clearTestDrivingRoute()
-      }
-      self.renderBottomSheet()
+  private enum TestDrive {
+    static let request = RouteGuidanceRequest(
+      transportMode: .automobile,
+      stops: [
+        Place(
+          id: "driving-test-destination",
+          name: "도착",
+          category: .culture,
+          coordinate: Coordinate(latitude: 33.4996, longitude: 126.5312)
+        ),
+      ],
+      origin: Coordinate(latitude: 33.5113, longitude: 126.4932)
+    )
+  }
+
+  private final class RoutePoint: MKPointAnnotation {
+    let stopNumber: Int?
+
+    init(_ coordinate: Coordinate, title: String, stopNumber: Int? = nil) {
+      self.stopNumber = stopNumber
+      super.init()
+      self.coordinate = CLLocationCoordinate2D(
+        latitude: coordinate.latitude,
+        longitude: coordinate.longitude
+      )
+      self.title = title
     }
   }
 
-  private enum TestDrive {
-    static let origin = Coordinate(latitude: 33.5113, longitude: 126.4932)
-    static let destination = Place(
-      id: "driving-test-destination",
-      name: "도착",
-      category: .culture,
-      coordinate: Coordinate(latitude: 33.4996, longitude: 126.5312)
-    )
+  private struct LegLookup {
+    let segment: RouteSegment?
+    var message: String? = nil
+  }
+
+  private struct RouteLine {
+    let stopNumber: Int
+    let isDashed: Bool
   }
 
   private enum MapControlLayout {
@@ -33,16 +53,29 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private let locationService = PlanningLocationService()
-  private let drivingRouteService = MapKitDrivingRouteService()
+  private let mapKitRouteService = MapKitRouteService()
+  private lazy var kakaoTransitService = KakaoTransitService()
   private lazy var userTrackingButton = MKUserTrackingButton(mapView: self.mapView)
   private let routeOverviewButton = UIButton(type: .system)
   private weak var bottomSheet: RouteBottomSheetViewController?
   private var collapsedPanelHeight: CGFloat = 0
+
+  private var request: RouteGuidanceRequest?
+  private var routeContent: RouteGuidanceContent?
+  private var routeStatus: String?
   private var routeTask: Task<Void, Never>?
-  private var drivingOverlay: MKPolyline?
-  private var testEndpoints: [MKPointAnnotation] = []
-  private var drivingContent: RouteGuidanceContent?
-  private var drivingStatus: String?
+  private var isGuidanceVisible = false
+  private var didFinishRouteLoad = false
+
+  private var routeOrigin: Coordinate?
+  private var routePoints: [RoutePoint] = []
+  private var routeOverlays: [MKPolyline: RouteLine] = [:]
+
+  private static let nextStopNumber = 1
+
+  private var activeRequest: RouteGuidanceRequest {
+    self.request ?? TestDrive.request
+  }
 
   private lazy var previewContent: RouteGuidanceContent? = {
     #if DEBUG
@@ -62,6 +95,18 @@ final class RouteGuidanceViewController: UIViewController {
     return collapsedHeight...expandedHeight
   }
 
+  /// 경로 설정에서 확정한 이동 수단과 방문 순서로 경로를 조회한다.
+  func configure(with request: RouteGuidanceRequest) {
+    self.request = request
+    guard self.isViewLoaded else { return }
+
+    self.resetRoute()
+    if self.isGuidanceVisible {
+      self.showRouteOverview(animated: false)
+      self.locationService.refresh()
+    }
+  }
+
   override func viewDidLoad() {
     super.viewDidLoad()
     self.collapsedPanelHeight = self.panelHeightConstraint.constant
@@ -70,22 +115,33 @@ final class RouteGuidanceViewController: UIViewController {
     self.configureUserTrackingButton()
     self.configureRouteOverviewButton()
     self.locationService.onStateChange = { [weak self] state in
-      self?.updateLocationVisibility(for: state)
+      self?.locationDidChange(state)
     }
+    self.resetRoute()
   }
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    self.isGuidanceVisible = true
+    if !self.didFinishRouteLoad {
+      self.showRouteOverview(animated: false)
+    }
     self.locationService.activate()
-    self.loadTestDrivingRouteIfNeeded()
+
+    if self.request == nil,
+       self.previewContent == nil,
+       let origin = self.activeRequest.origin {
+      self.loadRoute(from: origin, originName: "출발", showOriginPin: true)
+    }
   }
 
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
+    self.isGuidanceVisible = false
     self.locationService.deactivate()
     self.mapView.showsUserLocation = false
     self.updateMapControlsVisibility()
-    self.cancelDrivingRouteRequest()
+    self.cancelRouteRequest()
   }
 
   override func viewDidLayoutSubviews() {
@@ -174,17 +230,17 @@ final class RouteGuidanceViewController: UIViewController {
       - self.view.safeAreaLayoutGuide.layoutFrame.minY
     let hasRoomForButton = mapHeight >= MapControlLayout.size + MapControlLayout.verticalSpacing
     self.userTrackingButton.isHidden = !self.mapView.showsUserLocation || !hasRoomForButton
-    self.routeOverviewButton.isHidden = self.drivingOverlay == nil || !hasRoomForButton
+    self.routeOverviewButton.isHidden = self.routeOverlays.isEmpty || !hasRoomForButton
   }
 
   @objc private func routeOverviewButtonDidTap() {
-    guard let overlay = self.drivingOverlay else { return }
-
     self.mapView.setUserTrackingMode(.none, animated: false)
-    self.fitMap(to: overlay.boundingMapRect, animated: true)
+    self.showRouteOverview(animated: true)
   }
 
-  private func updateLocationVisibility(for state: PlanningLocationService.State) {
+  // MARK: - Route Loading
+
+  private func locationDidChange(_ state: PlanningLocationService.State) {
     switch state {
     case .locating, .available:
       self.mapView.showsUserLocation = true
@@ -194,106 +250,280 @@ final class RouteGuidanceViewController: UIViewController {
       break
     }
     self.updateMapControlsVisibility()
-  }
 
-  // MARK: - Driving Route
-
-  private func loadTestDrivingRouteIfNeeded() {
-    guard self.guidanceContent == nil,
-          self.previewContent == nil,
+    guard self.isGuidanceVisible,
+          let request = self.request,
           self.routeTask == nil,
-          self.drivingOverlay == nil
+          !self.didFinishRouteLoad
     else {
       return
     }
 
-    self.showTestEndpoints()
-    self.updateDrivingContent(segment: nil, statusMessage: "경로를 찾는 중입니다.")
+    switch state {
+    case .available(let coordinate):
+      self.loadRoute(from: coordinate, originName: "현재 위치", showOriginPin: false)
+    case .denied, .failed:
+      if let origin = request.origin {
+        self.loadRoute(from: origin, originName: "출발 위치", showOriginPin: true)
+      } else {
+        self.routeStatus = "출발 위치를 확인할 수 없습니다."
+        self.renderBottomSheet()
+      }
+    case .awaitingAuthorization, .locating:
+      self.routeStatus = "출발 위치를 확인하는 중입니다."
+      self.renderBottomSheet()
+    }
+  }
 
-    self.routeTask = Task { [weak self, service = self.drivingRouteService] in
-      do {
-        let segment = try await service.route(
-          from: TestDrive.origin,
-          to: TestDrive.destination.coordinate
-        )
-        guard !Task.isCancelled, let self else { return }
-        self.routeTask = nil
-        guard self.guidanceContent == nil else { return }
+  private func resetRoute() {
+    self.cancelRouteRequest()
+    self.clearRouteOverlays()
+    self.routeOrigin = nil
+    self.didFinishRouteLoad = false
+    self.routeStatus = nil
 
-        if let segment {
-          self.showDrivingRoute(segment)
-          self.updateDrivingContent(segment: segment, statusMessage: nil)
-        } else {
-          self.updateDrivingContent(
-            segment: nil,
-            statusMessage: "자동차 경로가 없습니다."
-          )
+    if self.request == nil, let preview = self.previewContent {
+      self.routeContent = preview
+      self.showRoutePoints(stops: preview.legs.map(\.destination))
+      for (index, leg) in preview.legs.enumerated() {
+        if let segment = leg.segment {
+          self.showSegment(segment, mode: preview.transportMode, stopNumber: index + 1)
         }
-      } catch {
-        guard !Task.isCancelled, let self else { return }
-        self.routeTask = nil
-        guard self.guidanceContent == nil else { return }
+      }
+      self.didFinishRouteLoad = true
+    } else {
+      self.routeContent = self.initialContent(originName: self.request == nil ? "출발" : "현재 위치")
+      self.showRoutePoints(stops: self.activeRequest.stops)
+    }
+    self.renderBottomSheet()
+  }
 
-        let message = (error as? MKError)?.code == .directionsNotFound
-          ? "자동차 경로가 없습니다."
-          : "경로를 불러오지 못했습니다."
-        self.updateDrivingContent(segment: nil, statusMessage: message)
+  private func initialContent(originName: String) -> RouteGuidanceContent {
+    let request = self.activeRequest
+    let legs = request.stops.map {
+      RouteGuidanceContent.Leg(
+        destination: $0,
+        segment: nil,
+        showsPlaceDetails: self.request != nil
+      )
+    }
+    return RouteGuidanceContent(
+      transportMode: request.transportMode,
+      arrivalDate: nil,
+      legs: legs,
+      originName: originName
+    )
+  }
+
+  private func loadRoute(from origin: Coordinate, originName: String, showOriginPin: Bool) {
+    let request = self.activeRequest
+    guard self.routeTask == nil, !self.didFinishRouteLoad, !request.stops.isEmpty else { return }
+
+    let content = self.initialContent(originName: originName)
+    self.routeContent = content
+    self.routeOrigin = origin
+    self.clearRouteOverlays()
+    self.showRoutePoints(stops: request.stops, origin: showOriginPin ? origin : nil)
+    self.routeStatus = "경로를 찾는 중입니다."
+    self.renderBottomSheet()
+
+    self.routeTask = Task { [weak self] in
+      var legs = content.legs
+      var departure = origin
+      var arrivalDate: Date?
+      var firstIssue: String?
+
+      for (index, stop) in request.stops.enumerated() {
+        guard !Task.isCancelled,
+              let lookup = await self?.lookupSegment(
+                from: departure,
+                to: stop,
+                mode: request.transportMode
+              ),
+              !Task.isCancelled,
+              let self
+        else {
+          return
+        }
+
+        if let segment = lookup.segment {
+          let stopNumber = index + 1
+          legs[index] = RouteGuidanceContent.Leg(
+            destination: stop,
+            segment: segment,
+            showsPlaceDetails: legs[index].showsPlaceDetails
+          )
+          if stopNumber == Self.nextStopNumber {
+            arrivalDate = Date().addingTimeInterval(segment.expectedTravelTime)
+          }
+          self.showSegment(segment, mode: request.transportMode, stopNumber: stopNumber)
+        }
+        departure = stop.coordinate
+        if firstIssue == nil {
+          firstIssue = lookup.message
+        }
+
+        self.routeContent = RouteGuidanceContent(
+          transportMode: request.transportMode,
+          arrivalDate: arrivalDate,
+          legs: legs,
+          originName: originName
+        )
+        self.renderBottomSheet()
+      }
+
+      guard !Task.isCancelled, let self else { return }
+      self.routeTask = nil
+      self.didFinishRouteLoad = true
+      self.routeStatus = firstIssue
+      self.renderBottomSheet()
+      if self.mapView.userTrackingMode == .none {
+        self.showRouteOverview(animated: true)
       }
     }
   }
 
-  private func updateDrivingContent(segment: RouteSegment?, statusMessage: String?) {
-    self.drivingStatus = statusMessage
-    let leg = RouteGuidanceContent.Leg(
-      destination: TestDrive.destination,
-      segment: segment,
-      showsPlaceDetails: false
-    )
-    self.drivingContent = RouteGuidanceContent(
-      transportMode: .automobile,
-      arrivalDate: segment.map { Date().addingTimeInterval($0.expectedTravelTime) },
-      legs: [leg],
-      originName: "출발"
-    )
-    self.renderBottomSheet()
-  }
+  private func lookupSegment(
+    from origin: Coordinate,
+    to stop: Place,
+    mode: TransportMode
+  ) async -> LegLookup {
+    if origin == stop.coordinate {
+      return LegLookup(segment: RouteSegment(
+        distanceMeters: 0,
+        expectedTravelTime: 0,
+        polyline: [],
+        steps: []
+      ))
+    }
 
-  private func renderBottomSheet() {
-    if let content = self.guidanceContent ?? self.previewContent {
-      self.bottomSheet?.render(content)
-    } else {
-      self.bottomSheet?.render(self.drivingContent, statusMessage: self.drivingStatus)
+    do {
+      let segment: RouteSegment?
+      switch mode {
+      case .walking, .automobile:
+        segment = try await self.mapKitRouteService.route(
+          from: origin,
+          to: stop.coordinate,
+          mode: mode
+        )
+      case .bus:
+        segment = try await self.kakaoTransitService.fetchBusRoutes(
+          from: origin,
+          to: stop.coordinate
+        ).first
+      }
+
+      guard let segment else {
+        return LegLookup(segment: nil, message: "\(stop.name)까지의 경로가 없습니다.")
+      }
+      let hasRouteLine = mode == .bus
+        ? segment.steps.contains { $0.polyline.count > 1 }
+        : segment.polyline.count > 1
+      let message = !hasRouteLine
+        ? "\(stop.name)까지의 경로선을 표시할 수 없습니다."
+        : nil
+      return LegLookup(segment: segment, message: message)
+    } catch KakaoTransitServiceError.missingRESTAPIKey,
+            HTTPClientError.unexpectedStatusCode(401),
+            HTTPClientError.unexpectedStatusCode(403) {
+      return LegLookup(segment: nil, message: "카카오맵 버스 경로 조회 설정을 확인해 주세요.")
+    } catch {
+      return LegLookup(segment: nil, message: "\(stop.name)까지의 경로를 불러오지 못했습니다.")
     }
   }
 
-  private func showTestEndpoints() {
-    guard self.testEndpoints.isEmpty else { return }
-
-    let departure = MKPointAnnotation()
-    departure.title = "출발"
-    departure.coordinate = self.mapCoordinate(for: TestDrive.origin)
-
-    let destination = MKPointAnnotation()
-    destination.title = TestDrive.destination.name
-    destination.coordinate = self.mapCoordinate(for: TestDrive.destination.coordinate)
-
-    self.testEndpoints = [departure, destination]
-    self.mapView.addAnnotations(self.testEndpoints)
-
-    let departurePoint = MKMapPoint(departure.coordinate)
-    let destinationPoint = MKMapPoint(destination.coordinate)
-    let departureRect = MKMapRect(origin: departurePoint, size: MKMapSize(width: 1, height: 1))
-    let destinationRect = MKMapRect(origin: destinationPoint, size: MKMapSize(width: 1, height: 1))
-    self.fitMap(to: departureRect.union(destinationRect), animated: false)
+  private func cancelRouteRequest() {
+    self.routeTask?.cancel()
+    self.routeTask = nil
+    self.mapKitRouteService.cancel()
   }
 
-  private func showDrivingRoute(_ segment: RouteSegment) {
-    let coordinates = segment.polyline.map(self.mapCoordinate(for:))
-    let overlay = MKPolyline(coordinates: coordinates, count: coordinates.count)
-    self.drivingOverlay = overlay
-    self.mapView.addOverlay(overlay, level: .aboveRoads)
+  private func renderBottomSheet() {
+    self.bottomSheet?.render(self.routeContent, statusMessage: self.routeStatus)
+  }
+
+  // MARK: - Route Map
+
+  private func showRoutePoints(stops: [Place], origin: Coordinate? = nil) {
+    self.mapView.removeAnnotations(self.routePoints)
+    self.routePoints = stops.enumerated().map { index, place in
+      RoutePoint(place.coordinate, title: place.name, stopNumber: index + 1)
+    }
+    if let origin {
+      self.routePoints.append(RoutePoint(origin, title: "출발"))
+    }
+    self.mapView.addAnnotations(self.routePoints)
+  }
+
+  private func showSegment(_ segment: RouteSegment, mode: TransportMode, stopNumber: Int) {
+    if mode == .bus {
+      for step in segment.steps {
+        self.showPolyline(
+          step.polyline,
+          stopNumber: stopNumber,
+          isDashed: step.transportMode == .walking
+        )
+      }
+    } else {
+      self.showPolyline(segment.polyline, stopNumber: stopNumber)
+    }
     self.updateMapControlsVisibility()
-    self.fitMap(to: overlay.boundingMapRect, animated: true)
+  }
+
+  private func showPolyline(
+    _ points: [Coordinate],
+    stopNumber: Int,
+    isDashed: Bool = false
+  ) {
+    guard points.count > 1 else { return }
+    let coordinates = points.map {
+      CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+    }
+    let overlay = MKPolyline(coordinates: coordinates, count: coordinates.count)
+    self.routeOverlays[overlay] = RouteLine(stopNumber: stopNumber, isDashed: isDashed)
+    if stopNumber == Self.nextStopNumber {
+      self.mapView.addOverlay(overlay, level: .aboveRoads)
+    } else {
+      self.mapView.insertOverlay(overlay, at: 0, level: .aboveRoads)
+    }
+  }
+
+  private func routeColor(for stopNumber: Int) -> UIColor {
+    if stopNumber == Self.nextStopNumber {
+      return UIColor(named: "brandPrimary") ?? .systemOrange
+    }
+    return UIColor(named: "transportWalk") ?? .systemGray
+  }
+
+  private func clearRouteOverlays() {
+    self.mapView.removeOverlays(Array(self.routeOverlays.keys))
+    self.routeOverlays.removeAll()
+    self.updateMapControlsVisibility()
+  }
+
+  private func showRouteOverview(animated: Bool) {
+    var bounds = self.routeOverlays.keys.reduce(MKMapRect.null) {
+      $0.union($1.boundingMapRect)
+    }
+    var coordinates = self.routePoints.map(\.coordinate)
+    if let origin = self.routeOrigin {
+      coordinates.append(
+        CLLocationCoordinate2D(latitude: origin.latitude, longitude: origin.longitude)
+      )
+    }
+    for coordinate in coordinates {
+      let point = MKMapPoint(coordinate)
+      bounds = bounds.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
+    }
+    guard !bounds.isNull else { return }
+
+    let center = MKMapPoint(x: bounds.midX, y: bounds.midY)
+    let minimumSpan = MKMapPointsPerMeterAtLatitude(center.coordinate.latitude) * 400
+    let overviewBounds = bounds.insetBy(
+      dx: -max(0, minimumSpan - bounds.width) / 2,
+      dy: -max(0, minimumSpan - bounds.height) / 2
+    )
+    self.fitMap(to: overviewBounds, animated: animated)
   }
 
   private func fitMap(to rect: MKMapRect, animated: Bool) {
@@ -308,29 +538,6 @@ final class RouteGuidanceViewController: UIViewController {
       right: MapControlLayout.horizontalInset + MapControlLayout.size + 8
     )
     self.mapView.setVisibleMapRect(rect, edgePadding: padding, animated: animated)
-  }
-
-  private func cancelDrivingRouteRequest() {
-    self.routeTask?.cancel()
-    self.routeTask = nil
-    self.drivingRouteService.cancel()
-  }
-
-  private func clearTestDrivingRoute() {
-    self.cancelDrivingRouteRequest()
-    self.mapView.removeAnnotations(self.testEndpoints)
-    self.testEndpoints = []
-    if let overlay = self.drivingOverlay {
-      self.mapView.removeOverlay(overlay)
-      self.drivingOverlay = nil
-    }
-    self.drivingContent = nil
-    self.drivingStatus = nil
-    self.updateMapControlsVisibility()
-  }
-
-  private func mapCoordinate(for coordinate: Coordinate) -> CLLocationCoordinate2D {
-    CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude)
   }
 
   // MARK: - Bottom Sheet
@@ -384,10 +591,13 @@ final class RouteGuidanceViewController: UIViewController {
 
 extension RouteGuidanceViewController: MKMapViewDelegate {
   func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
-    guard let route = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
+    guard let route = overlay as? MKPolyline, let line = self.routeOverlays[route] else {
+      return MKOverlayRenderer(overlay: overlay)
+    }
 
     let renderer = MKPolylineRenderer(polyline: route)
-    renderer.strokeColor = UIColor(named: "transportCar") ?? .systemBlue
+    renderer.strokeColor = self.routeColor(for: line.stopNumber)
+    renderer.lineDashPattern = line.isDashed ? [6, 9] : nil
     renderer.lineWidth = 7
     renderer.lineCap = .round
     renderer.lineJoin = .round
@@ -395,16 +605,27 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
   }
 
   func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
-    guard let point = annotation as? MKPointAnnotation else { return nil }
+    guard let point = annotation as? RoutePoint else { return nil }
 
-    let identifier = "RouteEndpoint"
+    let identifier = "RoutePoint"
     let marker = mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
       as? MKMarkerAnnotationView
       ?? MKMarkerAnnotationView(annotation: point, reuseIdentifier: identifier)
-    let isDeparture = point === self.testEndpoints.first
     marker.annotation = point
-    marker.markerTintColor = isDeparture ? .systemGreen : .systemRed
-    marker.glyphImage = UIImage(systemName: isDeparture ? "location.fill" : "flag.fill")
+    marker.glyphText = nil
+    marker.glyphImage = nil
+    if let number = point.stopNumber {
+      marker.markerTintColor = self.routeColor(for: number)
+      marker.glyphTintColor = UIColor(named: "textOnBrand") ?? .white
+      marker.glyphText = String(number)
+      marker.accessibilityLabel = "\(number)번째 방문지, \(point.title ?? "")"
+    } else {
+      marker.markerTintColor = UIColor(named: "locationCurrent") ?? .systemTeal
+      marker.glyphTintColor = .white
+      marker.glyphImage = UIImage(systemName: "location.fill")
+      marker.accessibilityLabel = point.title
+    }
+    marker.displayPriority = .required
     marker.titleVisibility = .visible
     return marker
   }

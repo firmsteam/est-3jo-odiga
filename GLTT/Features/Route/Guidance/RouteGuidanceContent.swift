@@ -1,5 +1,11 @@
 import Foundation
 
+nonisolated struct RouteGuidanceRequest: Sendable {
+  let transportMode: TransportMode
+  let stops: [Place]
+  let origin: Coordinate?
+}
+
 struct RouteGuidanceContent {
   struct Leg {
     let destination: Place

@@ -24,9 +24,16 @@ final class RouteSetupViewController: UIViewController {
 
   private var stops: [Stop] = []
   private var mode: TransportMode = .walking
+  private var origin: Coordinate?
   private var isConfigured = false
   private var isSortedByDistance = false
   private var draggedPlaceID: String?
+
+  private static let routeGuidanceSegue = "showRouteGuidance"
+
+  private var canStartGuidance: Bool {
+    !self.stops.isEmpty && self.stops.allSatisfy { $0.place.coordinate.isValid }
+  }
 
   // MARK: - Configuration
 
@@ -34,8 +41,9 @@ final class RouteSetupViewController: UIViewController {
   func configure(places: [Place], origin: Coordinate?) {
     self.isConfigured = true
     self.mode = .walking
+    self.origin = origin.flatMap { $0.isValid ? $0 : nil }
 
-    let start = origin.flatMap(Self.location(for:))
+    let start = self.origin.flatMap(Self.location(for:))
     let stops = places.map { place in
       let distance = Self.location(for: place.coordinate).flatMap { start?.distance(from: $0) }
       return Stop(place: place, distance: distance)
@@ -139,11 +147,37 @@ final class RouteSetupViewController: UIViewController {
       isSortedByDistance: self.isSortedByDistance
     )
     self.tableView.reloadData()
-    self.startButton.isEnabled = !self.stops.isEmpty
+    self.startButton.isEnabled = self.canStartGuidance
     self.view.setNeedsLayout()
   }
 
   // MARK: - Navigation
+
+  override func shouldPerformSegue(withIdentifier identifier: String, sender: Any?) -> Bool {
+    if identifier == Self.routeGuidanceSegue {
+      return self.canStartGuidance && !self.tableView.hasActiveDrag
+    }
+    return super.shouldPerformSegue(withIdentifier: identifier, sender: sender)
+  }
+
+  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+    super.prepare(for: segue, sender: sender)
+    guard segue.identifier == Self.routeGuidanceSegue,
+          let guidance = segue.destination as? RouteGuidanceViewController
+    else {
+      return
+    }
+
+    guidance.configure(
+      with: RouteGuidanceRequest(
+        transportMode: self.mode,
+        stops: self.stops.map(\.place),
+        origin: self.origin
+      )
+    )
+    guidance.hidesBottomBarWhenPushed = true
+    guidance.modalPresentationStyle = .fullScreen
+  }
 
   @IBAction private func backButtonDidTap() {
     if let navigation = self.navigationController,

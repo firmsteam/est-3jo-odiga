@@ -456,7 +456,7 @@
                                     <color key="baseBackgroundColor" name="brandPrimary"/>
                                 </buttonConfiguration>
                                 <connections>
-                                    <segue destination="yuo-Bi-sTB" kind="show" id="LLF-OV-sqU"/>
+                                    <segue destination="yuo-Bi-sTB" kind="show" identifier="showRouteGuidance" id="LLF-OV-sqU"/>
                                 </connections>
                             </button>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="setup-back" userLabel="뒤로 가기">
