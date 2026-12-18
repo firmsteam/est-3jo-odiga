@@ -18,12 +18,6 @@ struct RouteGuidanceContent {
   let legs: [Leg]
   var originName = "시작 위치"
 
-  var totalTravelTime: TimeInterval? {
-    let times = self.legs.compactMap { $0.segment?.expectedTravelTime }
-    guard !times.isEmpty, times.count == self.legs.count else { return nil }
-    return times.reduce(0, +)
-  }
-
   nonisolated static func durationText(_ seconds: TimeInterval) -> String {
     let minutes = Int((seconds / 60).rounded(.up))
     if minutes >= 60 {

@@ -254,13 +254,8 @@
                                             <outletCollection property="timeCaptions" destination="eta-duration-title" collectionClass="NSMutableArray" id="outlet-eta-duration-title"/>
                                         </connections>
                                     </view>
-                                    <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="route-summary" opaque="NO" userInteractionEnabled="NO" text="도보 · 3곳 · 550m · 전체 이동 38분" textAlignment="natural" numberOfLines="0" verticalCompressionResistancePriority="751">
-                                        <rect key="frame" x="0" y="192" width="353" height="16"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
-                                        <color key="textColor" name="textSecondary"/>
-                                    </label>
                                     <tableView clipsSubviews="YES" contentMode="scaleToFill" dataMode="prototypes" style="plain" separatorStyle="none" allowsSelection="NO" rowHeight="-1" estimatedRowHeight="64" translatesAutoresizingMaskIntoConstraints="NO" id="TYQ-tb-B1K" userLabel="Route Timeline">
-                                        <rect key="frame" x="0.0" y="216" width="353" height="396"/>
+                                        <rect key="frame" x="0.0" y="192" width="353" height="420"/>
                                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                     </tableView>
                                     <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="ZA1-Sk-JcL">
@@ -298,7 +293,6 @@
                         <outlet property="endGuidanceButton" destination="ZA1-Sk-JcL" id="rKo-8Y-jKK"/>
                         <outlet property="bodyStack" destination="guidance-body" id="outlet-guidance-body"/>
                         <outlet property="etaCard" destination="eta-card" id="outlet-eta-card"/>
-                        <outlet property="routeSummaryLabel" destination="route-summary" id="outlet-route-summary"/>
                         <outlet property="expandedBottomConstraint" destination="guidance-body-bottom" id="outlet-guidance-body-bottom"/>
                     </connections>
                 </viewController>
@@ -339,9 +333,6 @@
         </namedColor>
         <namedColor name="textPrimary">
             <color alpha="1.00000000" blue="0.13333333" green="0.11764706" red="0.12156863" colorSpace="custom" customColorSpace="sRGB"/>
-        </namedColor>
-        <namedColor name="textSecondary">
-            <color alpha="1.00000000" blue="0.29019608" green="0.26274510" red="0.27058824" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>
     </resources>
 </document>

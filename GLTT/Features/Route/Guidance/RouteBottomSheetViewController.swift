@@ -4,7 +4,6 @@ final class RouteBottomSheetViewController: UIViewController {
 
   @IBOutlet private weak var bodyStack: UIStackView!
   @IBOutlet private weak var etaCard: RouteETACardView!
-  @IBOutlet private weak var routeSummaryLabel: UILabel!
   @IBOutlet private weak var timelineTableView: UITableView!
   @IBOutlet private weak var endGuidanceButton: UIButton!
   @IBOutlet private var expandedBottomConstraint: NSLayoutConstraint!
@@ -21,6 +20,7 @@ final class RouteBottomSheetViewController: UIViewController {
   private enum Metric {
     static let cornerRadius: CGFloat = 38
     static let collapsedBottomSpacing: CGFloat = 4
+    static let timelineTopSpacing: CGFloat = 24
   }
 
   private var hasStops: Bool {
@@ -51,8 +51,8 @@ final class RouteBottomSheetViewController: UIViewController {
     sheetLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
     sheetLayer.masksToBounds = true
 
-    self.routeSummaryLabel.adjustsFontForContentSizeCategory = true
     self.view.backgroundColor = UIColor(named: "backgroundSurface") ?? .systemBackground
+    self.bodyStack.setCustomSpacing(Metric.timelineTopSpacing, after: self.etaCard)
 
     self.timelineTableView.dataSource = self
     self.timelineTableView.rowHeight = UITableView.automaticDimension
@@ -85,7 +85,6 @@ final class RouteBottomSheetViewController: UIViewController {
 
   private func updateContent() {
     self.updateETACard()
-    self.updateRouteSummary()
     self.updateExpandedContentVisibility()
     self.timelineTableView.backgroundView?.isHidden = self.hasStops
     self.timelineTableView.reloadData()
@@ -93,7 +92,6 @@ final class RouteBottomSheetViewController: UIViewController {
 
   private func updateExpandedContentVisibility() {
     self.expandedBottomConstraint.isActive = self.isExpanded
-    self.routeSummaryLabel.isHidden = !self.isExpanded || self.routeSummaryLabel.text == nil
     self.timelineTableView.isHidden = !self.isExpanded
     self.endGuidanceButton.isHidden = !self.isExpanded
   }
@@ -106,24 +104,6 @@ final class RouteBottomSheetViewController: UIViewController {
       duration: nextLeg?.segment.map { RouteGuidanceContent.durationText($0.expectedTravelTime) },
       statusMessage: self.routeStatusMessage
     )
-  }
-
-  private func updateRouteSummary() {
-    guard let content = self.content,
-          let nextLeg = content.legs.first
-    else {
-      self.routeSummaryLabel.text = nil
-      return
-    }
-
-    var details = [content.transportMode.displayName, "\(content.legs.count)곳"]
-    if let segment = nextLeg.segment {
-      details.append(RouteGuidanceContent.distanceText(segment.distanceMeters))
-    }
-    if let totalTravelTime = content.totalTravelTime {
-      details.append("전체 이동 \(RouteGuidanceContent.durationText(totalTravelTime))")
-    }
-    self.routeSummaryLabel.text = details.joined(separator: " · ")
   }
 
   private func updateHandleAccessibility(_ button: UIButton) {
