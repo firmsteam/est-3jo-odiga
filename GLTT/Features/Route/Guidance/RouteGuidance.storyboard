@@ -95,7 +95,7 @@
                                 </connections>
                             </button>
                             <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="guidance-body" userLabel="경로 안내 콘텐츠" axis="vertical" spacing="8">
-                                <rect key="frame" x="20" y="36" width="353" height="664"/>
+                                <rect key="frame" x="20" y="36" width="353" height="672"/>
                                 <subviews>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-card" userLabel="ETA 카드" customClass="RouteETACardView" customModule="GLTT" customModuleProvider="target" verticalHuggingPriority="251">
                                         <rect key="frame" x="0" y="0" width="353" height="184"/>
@@ -255,21 +255,32 @@
                                         </connections>
                                     </view>
                                     <tableView clipsSubviews="YES" contentMode="scaleToFill" dataMode="prototypes" style="plain" separatorStyle="none" allowsSelection="NO" rowHeight="-1" estimatedRowHeight="64" translatesAutoresizingMaskIntoConstraints="NO" id="TYQ-tb-B1K" userLabel="Route Timeline">
-                                        <rect key="frame" x="0.0" y="192" width="353" height="420"/>
+                                        <rect key="frame" x="0.0" y="208" width="353" height="464"/>
                                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                     </tableView>
-                                    <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="ZA1-Sk-JcL">
-                                        <rect key="frame" x="0.0" y="620" width="353" height="44"/>
-                                        <constraints>
-                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" priority="999" constant="44" id="Mj6-CD-rTG"/>
-                                        </constraints>
-                                        <buttonConfiguration key="configuration" style="tinted" title="안내 종료"/>
-                                        <connections>
-                                            <action selector="endGuidanceButtonDidTap:" destination="Rbs-XE-0dm" eventType="touchUpInside" id="Le6-EK-sxK"/>
-                                        </connections>
-                                    </button>
                                 </subviews>
                             </stackView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="RouteGuidanceScrollFade" translatesAutoresizingMaskIntoConstraints="NO" id="route-scroll-fade" userLabel="타임라인 하단 페이드">
+                                <rect key="frame" x="0.0" y="592" width="393" height="150"/>
+                                <color key="tintColor" name="backgroundSurface"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="150" id="route-scroll-fade-height"/>
+                                </constraints>
+                            </imageView>
+                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="ZA1-Sk-JcL">
+                                <rect key="frame" x="20" y="654" width="353" height="54"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="54" id="Mj6-CD-rTG"/>
+                                </constraints>
+                                <buttonConfiguration key="configuration" style="filled" title="안내 종료" cornerStyle="capsule">
+                                    <fontDescription key="titleFontDescription" type="boldSystem" pointSize="16"/>
+                                    <color key="baseForegroundColor" name="textOnBrand"/>
+                                    <color key="baseBackgroundColor" name="brandPrimary"/>
+                                </buttonConfiguration>
+                                <connections>
+                                    <action selector="endGuidanceButtonDidTap:" destination="Rbs-XE-0dm" eventType="touchUpInside" id="Le6-EK-sxK"/>
+                                </connections>
+                            </button>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="Mvf-28-FHr"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
@@ -283,13 +294,20 @@
                             <constraint firstItem="guidance-body" firstAttribute="top" secondItem="hqn-lQ-5x1" secondAttribute="bottom" id="guidance-body-top" constant="20"/>
                             <constraint firstItem="guidance-body" firstAttribute="leading" secondItem="Mvf-28-FHr" secondAttribute="leading" id="guidance-body-leading" constant="20"/>
                             <constraint firstItem="guidance-body" firstAttribute="trailing" secondItem="Mvf-28-FHr" secondAttribute="trailing" id="guidance-body-trailing" constant="-20"/>
-                            <constraint firstItem="guidance-body" firstAttribute="bottom" secondItem="Mvf-28-FHr" secondAttribute="bottom" priority="749" id="guidance-body-bottom" constant="-8"/>
+                            <constraint firstItem="guidance-body" firstAttribute="bottom" secondItem="ZA1-Sk-JcL" secondAttribute="bottom" priority="749" id="guidance-body-bottom"/>
+                            <constraint firstItem="route-scroll-fade" firstAttribute="leading" secondItem="Zsk-v7-S7c" secondAttribute="leading" id="route-scroll-fade-leading"/>
+                            <constraint firstItem="route-scroll-fade" firstAttribute="trailing" secondItem="Zsk-v7-S7c" secondAttribute="trailing" id="route-scroll-fade-trailing"/>
+                            <constraint firstItem="route-scroll-fade" firstAttribute="bottom" secondItem="Zsk-v7-S7c" secondAttribute="bottom" id="route-scroll-fade-bottom"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="leading" secondItem="guidance-body" secondAttribute="leading" id="route-end-leading"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="trailing" secondItem="guidance-body" secondAttribute="trailing" id="route-end-trailing"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="bottom" secondItem="Mvf-28-FHr" secondAttribute="bottom" id="route-end-bottom"/>
                         </constraints>
                     </view>
                     <freeformSimulatedSizeMetrics key="simulatedDestinationMetrics"/>
                     <size key="freeformSize" width="393" height="742"/>
                     <connections>
                         <outlet property="timelineTableView" destination="TYQ-tb-B1K" id="pru-eQ-EIT"/>
+                        <outlet property="scrollFadeView" destination="route-scroll-fade" id="outlet-route-scroll-fade"/>
                         <outlet property="endGuidanceButton" destination="ZA1-Sk-JcL" id="rKo-8Y-jKK"/>
                         <outlet property="bodyStack" destination="guidance-body" id="outlet-guidance-body"/>
                         <outlet property="etaCard" destination="eta-card" id="outlet-eta-card"/>
@@ -307,6 +325,7 @@
         </scene>
     </scenes>
     <resources>
+        <image name="RouteGuidanceScrollFade" width="402" height="150"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>

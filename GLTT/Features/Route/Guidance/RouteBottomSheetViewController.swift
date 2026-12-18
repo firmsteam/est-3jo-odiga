@@ -5,6 +5,7 @@ final class RouteBottomSheetViewController: UIViewController {
   @IBOutlet private weak var bodyStack: UIStackView!
   @IBOutlet private weak var etaCard: RouteETACardView!
   @IBOutlet private weak var timelineTableView: UITableView!
+  @IBOutlet private weak var scrollFadeView: UIImageView!
   @IBOutlet private weak var endGuidanceButton: UIButton!
   @IBOutlet private var expandedBottomConstraint: NSLayoutConstraint!
 
@@ -21,6 +22,8 @@ final class RouteBottomSheetViewController: UIViewController {
     static let cornerRadius: CGFloat = 38
     static let collapsedBottomSpacing: CGFloat = 4
     static let timelineTopSpacing: CGFloat = 24
+    static let timelineBottomPadding: CGFloat = 36
+    static let scrollFadeCornerInset: CGFloat = 55
   }
 
   private var hasStops: Bool {
@@ -53,6 +56,7 @@ final class RouteBottomSheetViewController: UIViewController {
 
     self.view.backgroundColor = UIColor(named: "backgroundSurface") ?? .systemBackground
     self.bodyStack.setCustomSpacing(Metric.timelineTopSpacing, after: self.etaCard)
+    self.configureFooter()
 
     self.timelineTableView.dataSource = self
     self.timelineTableView.rowHeight = UITableView.automaticDimension
@@ -71,6 +75,68 @@ final class RouteBottomSheetViewController: UIViewController {
     emptyLabel.textAlignment = .center
     self.timelineTableView.backgroundView = emptyLabel
     self.updateContent()
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+
+    guard self.isExpanded else { return }
+
+    let buttonHeight = self.endGuidanceButton.bounds.height
+    let bottomInset = buttonHeight + Metric.timelineBottomPadding
+    guard self.timelineTableView.contentInset.bottom != bottomInset else { return }
+
+    self.timelineTableView.contentInset.bottom = bottomInset
+    self.timelineTableView.verticalScrollIndicatorInsets.bottom = bottomInset
+  }
+
+  private func configureFooter() {
+    let capInsets = UIEdgeInsets(
+      top: 0,
+      left: Metric.scrollFadeCornerInset,
+      bottom: 0,
+      right: Metric.scrollFadeCornerInset
+    )
+    self.scrollFadeView.image = self.scrollFadeView.image?
+      .resizableImage(withCapInsets: capInsets, resizingMode: .stretch)
+      .withRenderingMode(.alwaysTemplate)
+    self.scrollFadeView.tintColor = self.view.backgroundColor
+    self.configureEndGuidanceButton()
+  }
+
+  private func configureEndGuidanceButton() {
+    guard let button = self.endGuidanceButton,
+          let storyboardConfiguration = button.configuration
+    else {
+      return
+    }
+
+    var configuration = UIButton.Configuration.prominentGlass()
+    configuration.buttonSize = .large
+    configuration.cornerStyle = storyboardConfiguration.cornerStyle
+    configuration.baseBackgroundColor = storyboardConfiguration.baseBackgroundColor
+    button.configuration = configuration
+    button.accessibilityLabel = storyboardConfiguration.title
+
+    let title = UILabel()
+    title.text = storyboardConfiguration.title
+    let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 16)
+      ?? .systemFont(ofSize: 16, weight: .bold)
+    title.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+    title.textColor = UIColor(named: "textOnBrand")
+    title.textAlignment = .center
+    title.numberOfLines = 0
+    title.adjustsFontForContentSizeCategory = true
+    title.isAccessibilityElement = false
+    title.isUserInteractionEnabled = false
+    title.translatesAutoresizingMaskIntoConstraints = false
+    button.addSubview(title)
+    NSLayoutConstraint.activate([
+      title.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 20),
+      title.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -20),
+      title.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+      title.topAnchor.constraint(greaterThanOrEqualTo: button.topAnchor, constant: 12),
+    ])
   }
 
   // MARK: - Rendering
@@ -93,6 +159,7 @@ final class RouteBottomSheetViewController: UIViewController {
   private func updateExpandedContentVisibility() {
     self.expandedBottomConstraint.isActive = self.isExpanded
     self.timelineTableView.isHidden = !self.isExpanded
+    self.scrollFadeView.isHidden = !self.isExpanded
     self.endGuidanceButton.isHidden = !self.isExpanded
   }
 
