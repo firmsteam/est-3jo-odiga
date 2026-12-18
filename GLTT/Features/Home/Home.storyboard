@@ -106,7 +106,7 @@
                                         </constraints>
                                         <state key="normal" title="다 랜덤으로 할래요!"/>
                                         <connections>
-                                            <segue destination="search-filters-reference" kind="show" identifier="showRandomSearchFilters" id="home-show-random-search-filters"/>
+                                            <action selector="randomButtonDidTap:" destination="screen" eventType="touchUpInside" id="home-random-location-action"/>
                                         </connections>
                                     </button>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="manual">
@@ -153,6 +153,7 @@
                         <outlet property="tagline" destination="tagline" id="out-tagline"/>
                         <outlet property="themeButton" destination="theme" id="out-theme"/>
                         <outlet property="titleLabel" destination="title" id="out-title"/>
+                        <segue destination="recommendations-reference" kind="show" identifier="showRandomRecommendations" id="home-show-random-recommendations"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="first-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
@@ -168,6 +169,16 @@
                 <placeholder placeholderIdentifier="IBFirstResponder" id="search-filters-reference-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="1706.1068702290077" y="129.57746478873241"/>
+        </scene>
+        <!--Recommendations-->
+        <scene sceneID="recommendations-reference-scene">
+            <objects>
+                <viewControllerPlaceholder storyboardName="Recommendations" id="recommendations-reference" sceneMemberID="viewController">
+                    <navigationItem key="navigationItem" id="recommendations-reference-item"/>
+                </viewControllerPlaceholder>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="recommendations-reference-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="1706" y="-260"/>
         </scene>
     </scenes>
     <resources>

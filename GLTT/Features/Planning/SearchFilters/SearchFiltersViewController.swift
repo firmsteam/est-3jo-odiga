@@ -379,9 +379,7 @@ final class SearchFiltersViewController: UIViewController {
   private func showPermissionAlert() {
     guard self.permissionAlert == nil,
           self.canPresentLocationAlert,
-          let alert = self.storyboard?.instantiateViewController(
-            withIdentifier: "SearchLocationPermissionAlert"
-          ) as? SearchLocationPermissionAlert
+          let alert = SearchLocationPermissionAlert.make()
     else { return }
 
     alert.onSettings = { [weak self, weak alert] in
@@ -393,15 +391,6 @@ final class SearchFiltersViewController: UIViewController {
     }
     self.permissionAlert = alert
     self.present(alert, animated: true)
-
-    Task { [weak alert] in
-      let servicesEnabled = await Task.detached(priority: .userInitiated) {
-        CLLocationManager.locationServicesEnabled()
-      }.value
-      if !servicesEnabled {
-        alert?.showDeviceLocationInstructions()
-      }
-    }
   }
 
   private func showLocationRetryAlert() {
@@ -472,6 +461,12 @@ final class SearchFiltersViewController: UIViewController {
 
 final class SearchLocationPermissionAlert: UIViewController {
   @IBOutlet private weak var closeButton: UIButton!
+
+  static func make() -> SearchLocationPermissionAlert? {
+    UIStoryboard(name: "SearchFilters", bundle: nil).instantiateViewController(
+      withIdentifier: "SearchLocationPermissionAlert"
+    ) as? SearchLocationPermissionAlert
+  }
 
   var onSettings: (() -> Void)?
 
@@ -588,6 +583,14 @@ final class SearchLocationPermissionAlert: UIViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     UIAccessibility.post(notification: .screenChanged, argument: self.heading)
+    Task { [weak self] in
+      let servicesEnabled = await Task.detached(priority: .userInitiated) {
+        CLLocationManager.locationServicesEnabled()
+      }.value
+      if !servicesEnabled {
+        self?.showDeviceLocationInstructions()
+      }
+    }
   }
 
   override func accessibilityPerformEscape() -> Bool {
@@ -595,7 +598,7 @@ final class SearchLocationPermissionAlert: UIViewController {
     return true
   }
 
-  func showDeviceLocationInstructions() {
+  private func showDeviceLocationInstructions() {
     self.loadViewIfNeeded()
     self.setMessage("""
       현재 위치 기준으로 주변 장소를 추천하려면 위치 서비스가 필요해요.
