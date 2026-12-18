@@ -55,7 +55,7 @@ final class RouteGuidanceViewController: UIViewController {
   private let locationService = PlanningLocationService()
   private let mapKitRouteService = MapKitRouteService()
   private lazy var kakaoTransitService = KakaoTransitService()
-  private lazy var userTrackingButton = MKUserTrackingButton(mapView: self.mapView)
+  private let userTrackingButton = UIButton(type: .system)
   private let userTrackingGlassView = UIVisualEffectView()
   private let routeOverviewButton = UIButton(type: .system)
   private weak var bottomSheet: RouteBottomSheetViewController?
@@ -132,12 +132,6 @@ final class RouteGuidanceViewController: UIViewController {
       self.showRouteOverview(animated: false)
     }
     self.locationService.activate()
-
-    if self.request == nil,
-       self.previewContent == nil,
-       let origin = self.activeRequest.origin {
-      self.loadRoute(from: origin, originName: "출발", showOriginPin: true)
-    }
   }
 
   override func viewWillDisappear(_ animated: Bool) {
@@ -193,6 +187,9 @@ final class RouteGuidanceViewController: UIViewController {
 
     let button = self.userTrackingButton
     button.tintColor = UIColor(named: "iconPrimary") ?? .label
+    button.accessibilityLabel = "현재 위치"
+    button.addTarget(self, action: #selector(self.userTrackingButtonDidTap), for: .touchUpInside)
+    self.updateUserTrackingButton()
     button.translatesAutoresizingMaskIntoConstraints = false
     let contentView = glassView.contentView
     contentView.addSubview(button)
@@ -213,6 +210,18 @@ final class RouteGuidanceViewController: UIViewController {
       button.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
       button.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
     ])
+  }
+
+  private func updateUserTrackingButton() {
+    let isFollowing = self.mapView.userTrackingMode == .follow
+    let symbolName = isFollowing ? "location.fill" : "location"
+    self.userTrackingButton.setImage(UIImage(systemName: symbolName), for: .normal)
+    self.userTrackingButton.accessibilityValue = isFollowing ? "추적 중" : "추적 꺼짐"
+  }
+
+  @objc private func userTrackingButtonDidTap() {
+    let mode: MKUserTrackingMode = self.mapView.userTrackingMode == .follow ? .none : .follow
+    self.mapView.setUserTrackingMode(mode, animated: true)
   }
 
   private func configureRouteOverviewButton() {
@@ -270,7 +279,6 @@ final class RouteGuidanceViewController: UIViewController {
     self.updateMapControlsVisibility()
 
     guard self.isGuidanceVisible,
-          let request = self.request,
           self.routeTask == nil,
           !self.didFinishRouteLoad
     else {
@@ -281,7 +289,7 @@ final class RouteGuidanceViewController: UIViewController {
     case .available(let coordinate):
       self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
     case .denied, .failed:
-      if let origin = request.origin {
+      if let origin = self.activeRequest.origin {
         self.loadRoute(from: origin, originName: "출발 위치", showOriginPin: true)
       } else {
         self.routeStatus = "출발 위치를 확인할 수 없습니다."
@@ -608,6 +616,40 @@ final class RouteGuidanceViewController: UIViewController {
 // MARK: - MKMapViewDelegate
 
 extension RouteGuidanceViewController: MKMapViewDelegate {
+  func mapView(
+    _ mapView: MKMapView,
+    didChange mode: MKUserTrackingMode,
+    animated: Bool
+  ) {
+    self.updateUserTrackingButton()
+  }
+
+  #if targetEnvironment(simulator)
+  func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
+    guard self.isGuidanceVisible,
+          mapView.showsUserLocation,
+          self.request != nil || self.previewContent == nil,
+          let location = userLocation.location,
+          location.horizontalAccuracy >= 0
+    else {
+      return
+    }
+
+    let coordinate = Coordinate(
+      latitude: location.coordinate.latitude,
+      longitude: location.coordinate.longitude
+    )
+    guard coordinate.isValid else { return }
+
+    let hasOriginPin = self.routePoints.contains { $0.stopNumber == nil }
+    guard self.routeOrigin != coordinate || hasOriginPin else { return }
+
+    self.cancelRouteRequest()
+    self.didFinishRouteLoad = false
+    self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
+  }
+  #endif
+
   func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
     guard let route = overlay as? MKPolyline, let line = self.routeOverlays[route] else {
       return MKOverlayRenderer(overlay: overlay)
@@ -623,6 +665,21 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
   }
 
   func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+    if annotation is MKUserLocation {
+      guard let image = UIImage(named: "RouteGuidanceUserLocation") else { return nil }
+
+      let identifier = "RouteGuidanceUserLocation"
+      let marker = mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
+        ?? MKAnnotationView(annotation: annotation, reuseIdentifier: identifier)
+      marker.annotation = annotation
+      marker.image = image
+      marker.displayPriority = .required
+      marker.zPriority = .max
+      marker.isAccessibilityElement = true
+      marker.accessibilityLabel = "현재 위치"
+      return marker
+    }
+
     guard let point = annotation as? RoutePoint else { return nil }
 
     if let number = point.stopNumber {
