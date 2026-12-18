@@ -265,7 +265,7 @@ final class RouteGuidanceViewController: UIViewController {
 
     switch state {
     case .available(let coordinate):
-      self.loadRoute(from: coordinate, originName: "현재 위치", showOriginPin: false)
+      self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
     case .denied, .failed:
       if let origin = request.origin {
         self.loadRoute(from: origin, originName: "출발 위치", showOriginPin: true)
@@ -296,7 +296,7 @@ final class RouteGuidanceViewController: UIViewController {
       }
       self.didFinishRouteLoad = true
     } else {
-      self.routeContent = self.initialContent(originName: self.request == nil ? "출발" : "현재 위치")
+      self.routeContent = self.initialContent(originName: self.request == nil ? "출발" : "시작 위치")
       self.showRoutePoints(stops: self.activeRequest.stops)
     }
     self.renderBottomSheet()

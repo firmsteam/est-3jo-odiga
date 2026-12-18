@@ -16,7 +16,7 @@ struct RouteGuidanceContent {
   let transportMode: TransportMode
   let arrivalDate: Date?
   let legs: [Leg]
-  var originName = "현재 위치"
+  var originName = "시작 위치"
 
   var totalTravelTime: TimeInterval? {
     let times = self.legs.compactMap { $0.segment?.expectedTravelTime }
