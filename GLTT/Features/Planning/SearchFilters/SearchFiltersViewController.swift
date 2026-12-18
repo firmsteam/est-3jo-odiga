@@ -16,6 +16,7 @@ final class SearchFiltersViewController: UIViewController {
   private weak var permissionAlert: SearchLocationPermissionAlert?
   private var isOpeningSettings = false
   private var isShowingRecommendations = false
+  private var backGestureStates: [(recognizer: UIGestureRecognizer, wasEnabled: Bool)] = []
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -42,18 +43,42 @@ final class SearchFiltersViewController: UIViewController {
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     self.navigationController?.setNavigationBarHidden(false, animated: animated)
+    if self.transitionCoordinator?.isInteractive != true {
+      self.disableBackGestures()
+    }
     self.isShowingRecommendations = false
     self.updateSelection()
   }
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    // 다음 화면에서 스와이프로 돌아왔다면 전환이 끝난 뒤 제스처를 끈다.
+    self.disableBackGestures()
     self.locationService.activate()
   }
 
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
+    for (recognizer, wasEnabled) in self.backGestureStates {
+      recognizer.isEnabled = wasEnabled
+    }
+    self.backGestureStates.removeAll()
     self.locationService.deactivate()
+  }
+
+  private func disableBackGestures() {
+    guard self.backGestureStates.isEmpty,
+          let navigationController = self.navigationController
+    else {
+      return
+    }
+
+    let recognizers = [
+      navigationController.interactivePopGestureRecognizer,
+      navigationController.interactiveContentPopGestureRecognizer,
+    ].compactMap { $0 }
+    self.backGestureStates = recognizers.map { ($0, $0.isEnabled) }
+    recognizers.forEach { $0.isEnabled = false }
   }
 
   // MARK: - Layout
