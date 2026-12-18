@@ -227,7 +227,7 @@ final class RouteGuidanceViewController: UIViewController {
   private func configureRouteOverviewButton() {
     let button = self.routeOverviewButton
     var configuration = UIButton.Configuration.glass()
-    configuration.image = UIImage(named: "HomeRouteTab")?.withRenderingMode(.alwaysTemplate)
+    configuration.image = UIImage(systemName: "point.topleft.down.to.point.bottomright.filled.curvepath")?.withRenderingMode(.alwaysTemplate)
     configuration.baseForegroundColor = UIColor(named: "iconPrimary") ?? .label
     configuration.cornerStyle = .capsule
     configuration.contentInsets = .zero
