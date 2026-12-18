@@ -11,7 +11,10 @@ import UIKit
 final class RouteSetupViewController: UIViewController {
 
   @IBOutlet private weak var setupNavigationBar: UINavigationBar!
+  @IBOutlet private weak var backButton: UIButton!
   @IBOutlet private weak var startButton: UIButton!
+  @IBOutlet private weak var tableView: UITableView!
+  @IBOutlet private weak var header: RouteSetupHeader!
 
   private struct Stop {
     let place: Place
@@ -19,8 +22,6 @@ final class RouteSetupViewController: UIViewController {
     var categoryName: String? = nil
   }
 
-  private let tableView = UITableView()
-  private let header = RouteSetupHeader()
   private var stops: [Stop] = []
   private var mode: TransportMode = .walking
   private var isConfigured = false
@@ -93,69 +94,41 @@ final class RouteSetupViewController: UIViewController {
     self.setupNavigationBar.scrollEdgeAppearance = appearance
 
     var configuration = UIButton.Configuration.glass()
-    configuration.image = UIImage(named: "SearchFiltersBack")?.withRenderingMode(.alwaysTemplate)
+    configuration.image = self.backButton.configuration?.image?.withRenderingMode(.alwaysTemplate)
     configuration.baseForegroundColor = UIColor(named: "iconPrimary")
     configuration.cornerStyle = .capsule
     configuration.contentInsets = .zero
-    let backButton = UIButton(configuration: configuration)
-    backButton.accessibilityLabel = "뒤로 가기"
-    backButton.translatesAutoresizingMaskIntoConstraints = false
-    backButton.addTarget(self, action: #selector(self.backButtonDidTap), for: .touchUpInside)
-    self.view.addSubview(backButton)
-    let navigationLeading = self.setupNavigationBar.leadingAnchor
-    NSLayoutConstraint.activate([
-      backButton.widthAnchor.constraint(equalToConstant: 44),
-      backButton.heightAnchor.constraint(equalToConstant: 44),
-      backButton.leadingAnchor.constraint(equalTo: navigationLeading, constant: 20),
-      backButton.centerYAnchor.constraint(equalTo: self.setupNavigationBar.centerYAnchor),
-    ])
+    self.backButton.configuration = configuration
   }
 
   private func configureStartButton() {
+    guard let storyboardConfiguration = self.startButton.configuration else { return }
+
     var configuration = UIButton.Configuration.prominentGlass()
-    configuration.buttonSize = .large
-    configuration.cornerStyle = .capsule
-    configuration.baseBackgroundColor = UIColor(named: "brandPrimary")
-    configuration.baseForegroundColor = UIColor(named: "textOnBrand")
-    configuration.title = "안내 시작"
-    configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-      attributes in
-      var attributes = attributes
-      attributes.font = RouteSetupTypography.font("Bold", size: 16, style: .body)
-      return attributes
+    if let attributedTitle = storyboardConfiguration.attributedTitle {
+      configuration.attributedTitle = attributedTitle
+    } else {
+      configuration.title = storyboardConfiguration.title
     }
+    configuration.titleTextAttributesTransformer = storyboardConfiguration
+      .titleTextAttributesTransformer
+    configuration.baseForegroundColor = storyboardConfiguration.baseForegroundColor
+    configuration.baseBackgroundColor = storyboardConfiguration.baseBackgroundColor
+    configuration.cornerStyle = storyboardConfiguration.cornerStyle
+    configuration.buttonSize = storyboardConfiguration.buttonSize
+    configuration.contentInsets = storyboardConfiguration.contentInsets
     self.startButton.configuration = configuration
   }
 
   private func configureTableView() {
-    self.tableView.backgroundColor = .clear
-    self.tableView.separatorStyle = .none
-    self.tableView.rowHeight = UITableView.automaticDimension
-    self.tableView.estimatedRowHeight = 78
-    self.tableView.allowsSelection = false
     self.tableView.contentInsetAdjustmentBehavior = .never
-    self.tableView.dataSource = self
     self.tableView.dragDelegate = self
     self.tableView.dropDelegate = self
     self.tableView.dragInteractionEnabled = true
-    self.tableView.register(
-      RouteSetupStopCell.self,
-      forCellReuseIdentifier: RouteSetupStopCell.id
-    )
     self.header.onSelectMode = { [weak self] mode in
       self?.mode = mode
       self?.header.selectMode(mode)
     }
-
-    self.tableView.translatesAutoresizingMaskIntoConstraints = false
-    self.view.insertSubview(self.tableView, belowSubview: self.setupNavigationBar)
-    let safeArea = self.view.safeAreaLayoutGuide
-    NSLayoutConstraint.activate([
-      self.tableView.topAnchor.constraint(equalTo: self.setupNavigationBar.bottomAnchor),
-      self.tableView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-      self.tableView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
-      self.tableView.bottomAnchor.constraint(equalTo: self.startButton.topAnchor, constant: -12),
-    ])
   }
 
   private func refresh() {
@@ -172,7 +145,7 @@ final class RouteSetupViewController: UIViewController {
 
   // MARK: - Navigation
 
-  @objc private func backButtonDidTap() {
+  @IBAction private func backButtonDidTap() {
     if let navigation = self.navigationController,
        navigation.viewControllers.first !== self {
       navigation.popViewController(animated: true)
