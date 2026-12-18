@@ -18,7 +18,8 @@ nonisolated struct RecommendationQuery {
 
   func place(from item: TourismPlace, classifications: [String: String] = [:]) -> Place? {
     let name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard item.contentTypeID == self.category.tourismTypeID,
+    guard let thumbnailURL = item.thumbnailURL, thumbnailURL.host?.isEmpty == false,
+          item.contentTypeID == self.category.tourismTypeID,
           !item.id.isEmpty, !name.isEmpty, item.coordinate.isValid
     else {
       return nil
@@ -44,7 +45,7 @@ nonisolated struct RecommendationQuery {
       name: name,
       category: self.category,
       coordinate: item.coordinate,
-      thumbnailURL: item.thumbnailURL
+      thumbnailURL: thumbnailURL
     )
   }
 }

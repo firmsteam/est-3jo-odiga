@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 
 /// 카테고리별로 아직 넘기지 않은 카드만 보관한다. Like 목록은 PlanningDraft에서 관리한다.
 struct RecommendationDeck {
@@ -10,7 +10,7 @@ struct RecommendationDeck {
     case maximumRadius
   }
 
-  private var checkedIDs: Set<String> = []
+  private(set) var images: [String: UIImage] = [:]
   private var deferredPlaces: [PlaceCategory: [Place]] = [:]
   private var swipedCategories: Set<PlaceCategory> = []
   private let isMaximumRadius: Bool
@@ -26,11 +26,11 @@ struct RecommendationDeck {
   }
 
   var readyPlaces: ArraySlice<Place> {
-    self.remainingPlaces.prefix { self.checkedIDs.contains($0.id) }
+    self.remainingPlaces.prefix { self.images[$0.id] != nil }
   }
 
   func uncheckedPlaces(limit: Int) -> [Place] {
-    self.remainingPlaces.prefix(limit).filter { !self.checkedIDs.contains($0.id) }
+    self.remainingPlaces.prefix(limit).filter { self.images[$0.id] == nil }
   }
 
   /// 새 페이지를 받거나 시간대가 바뀔 때만 남은 카드의 순서를 갱신한다.
@@ -45,11 +45,16 @@ struct RecommendationDeck {
 
   mutating func markChecked(
     _ places: [Place],
+    images: [String: UIImage],
     hoursByID: [String: String] = [:],
     at date: Date = Date()
   ) {
     let hadVisibleCard = !self.readyPlaces.isEmpty
-    self.checkedIDs.formUnion(places.map(\.id))
+    let failed = Set(places.map(\.id)).subtracting(images.keys)
+    if let category = self.category, !failed.isEmpty {
+      self.queues[category]?.removeAll { failed.contains($0.id) }
+    }
+    self.images.merge(images) { _, new in new }
 
     // 심야에는 첫 묶음의 상세 조회 결과를 반영하되 이미 보고 있는 카드는 바꾸지 않는다.
     guard !hadVisibleCard, let category = self.category,
@@ -70,6 +75,7 @@ struct RecommendationDeck {
     guard !closed.isEmpty else { return }
     self.deferredPlaces[category, default: []].append(contentsOf: closed)
     let ids = Set(closed.map(\.id))
+    for id in ids { self.images[id] = nil }
     self.queues[category]?.removeAll { ids.contains($0.id) }
   }
 
@@ -107,14 +113,14 @@ struct RecommendationDeck {
        !self.swipedCategories.contains(category) {
       return .outsideHours
     }
-    if self.seenIDs[category]?.isEmpty == false { return .exhausted }
+    if self.swipedCategories.contains(category) { return .exhausted }
     return self.isMaximumRadius ? .maximumRadius : .noPlaces
   }
 
   mutating func restartCurrentCategory() {
     guard let category = self.category else { return }
     if let seen = self.seenIDs.removeValue(forKey: category) {
-      self.checkedIDs.subtract(seen)
+      for id in seen { self.images[id] = nil }
     }
     self.swipedCategories.remove(category)
     self.deferredPlaces[category] = nil
@@ -163,7 +169,7 @@ struct RecommendationDeck {
   mutating func advance(afterLike: Bool, draft: PlanningDraft) {
     guard let category = self.category, !self.remainingPlaces.isEmpty else { return }
     self.swipedCategories.insert(category)
-    self.queues[category]?.removeFirst()
+    if let place = self.queues[category]?.removeFirst() { self.images[place.id] = nil }
 
     let categories = draft.selectedCategories
     guard afterLike,

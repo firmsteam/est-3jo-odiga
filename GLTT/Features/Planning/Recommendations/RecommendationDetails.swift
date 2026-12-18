@@ -1,4 +1,5 @@
-import Foundation
+import ImageIO
+import UIKit
 
 /// 추천 카드에 필요한 분류표와 장소별 소개 정보를 조회한다.
 @MainActor
@@ -37,6 +38,36 @@ final class RecommendationDetails {
     }
     self.classifications = names
     return names
+  }
+
+  nonisolated func thumbnail(for place: Place) async -> UIImage? {
+    guard let url = place.thumbnailURL,
+          var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+    else {
+      return nil
+    }
+    components.scheme = "https"
+    guard let secureURL = components.url else { return nil }
+    let request = URLRequest(url: secureURL, timeoutInterval: 8)
+    guard let data = try? await self.client.data(for: request), !Task.isCancelled,
+          let source = CGImageSourceCreateWithData(data as CFData, nil),
+          CGImageSourceGetStatus(source) == .statusComplete
+    else {
+      return nil
+    }
+    // 원본 사진이 큰 경우에도 카드에 필요한 크기까지만 디코딩한다.
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceShouldCacheImmediately: true,
+      kCGImageSourceThumbnailMaxPixelSize: 1024
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+          CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete
+    else {
+      return nil
+    }
+    return UIImage(cgImage: image)
   }
 
   func openingHours(for place: Place) async throws -> String? {
