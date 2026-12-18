@@ -3,8 +3,8 @@
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
-        <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
@@ -16,26 +16,61 @@
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" text="RouteSetup" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="gPf-a3-W5y">
-                                <rect key="frame" x="151" y="416" width="90" height="21"/>
-                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                                <fontDescription key="fontDescription" type="system" pointSize="17"/>
-                                <nil key="textColor"/>
-                                <nil key="highlightedColor"/>
-                            </label>
+                            <navigationBar contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="QYp-Yr-Ubk">
+                                <rect key="frame" x="0.0" y="59" width="393" height="44"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="44" id="setup-bar-height"/>
+                                </constraints>
+                                <items>
+                                    <navigationItem title="경로 설정" largeTitleDisplayMode="never" id="n2i-21-s1c"/>
+                                </items>
+                            </navigationBar>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="2OT-5n-FPK">
+                                <rect key="frame" x="20" y="762" width="353" height="56"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="56" id="fc3-0j-IMn"/>
+                                </constraints>
+                                <state key="normal" title="Button"/>
+                                <buttonConfiguration key="configuration" style="filled" title="안내 시작"/>
+                                <connections>
+                                    <segue destination="yuo-Bi-sTB" kind="show" id="LLF-OV-sqU"/>
+                                </connections>
+                            </button>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="vDu-zF-Fre"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" name="backgroundCanvas"/>
+                        <constraints>
+                            <constraint firstItem="vDu-zF-Fre" firstAttribute="trailing" secondItem="2OT-5n-FPK" secondAttribute="trailing" constant="20" id="LTf-iu-i7H"/>
+                            <constraint firstItem="2OT-5n-FPK" firstAttribute="bottom" secondItem="vDu-zF-Fre" secondAttribute="bottom" id="azf-gX-Xaz"/>
+                            <constraint firstItem="2OT-5n-FPK" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" constant="20" id="eWC-gP-sXz"/>
+                            <constraint firstItem="QYp-Yr-Ubk" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" id="setup-bar-leading"/>
+                            <constraint firstItem="QYp-Yr-Ubk" firstAttribute="top" secondItem="vDu-zF-Fre" secondAttribute="top" id="setup-bar-top"/>
+                            <constraint firstItem="QYp-Yr-Ubk" firstAttribute="trailing" secondItem="vDu-zF-Fre" secondAttribute="trailing" id="setup-bar-trailing"/>
+                        </constraints>
                     </view>
+                    <connections>
+                        <outlet property="setupNavigationBar" destination="QYp-Yr-Ubk" id="setup-bar-outlet"/>
+                        <outlet property="startButton" destination="2OT-5n-FPK" id="setup-start-outlet"/>
+                    </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="Ief-a0-LHa" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
             </objects>
-            <point key="canvasLocation" x="140" y="92"/>
+            <point key="canvasLocation" x="701.52671755725191" y="-70.422535211267615"/>
+        </scene>
+        <!--RouteGuidance-->
+        <scene sceneID="uRN-Hk-fEO">
+            <objects>
+                <viewControllerPlaceholder storyboardName="RouteGuidance" id="yuo-Bi-sTB" sceneMemberID="viewController">
+                    <navigationItem key="navigationItem" id="0kA-rE-Tar"/>
+                </viewControllerPlaceholder>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="Csw-lO-T2I" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="1427" y="-70"/>
         </scene>
     </scenes>
     <resources>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
+        <namedColor name="backgroundCanvas">
+            <color red="1" green="0.98039215803146362" blue="0.9529411792755127" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
     </resources>
 </document>

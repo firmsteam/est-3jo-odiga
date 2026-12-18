@@ -34,6 +34,8 @@ private enum PlaceSelectionColors {
 }
 
 final class PlaceSelectionViewController: UIViewController {
+  private static let routeSetupSegue = "showRouteSetup"
+
   @IBOutlet private weak var backButton: UIButton!
   @IBOutlet private weak var progressStack: UIStackView!
   @IBOutlet private weak var categoryScrollView: UIScrollView!
@@ -190,6 +192,21 @@ final class PlaceSelectionViewController: UIViewController {
   @IBAction private func nextButtonDidTap(_ sender: UIButton) {
     guard self.canProceed else { return }
     self.onNext?(self.draft.confirmedPlaces, self.draft.origin)
+  }
+
+  override func shouldPerformSegue(withIdentifier identifier: String, sender: Any?) -> Bool {
+    if identifier == Self.routeSetupSegue {
+      return self.canProceed && self.onNext == nil
+    }
+    return super.shouldPerformSegue(withIdentifier: identifier, sender: sender)
+  }
+
+  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+    super.prepare(for: segue, sender: sender)
+    guard let setup = segue.destination as? RouteSetupViewController else { return }
+    setup.configure(places: self.draft.confirmedPlaces, origin: self.draft.origin)
+    setup.hidesBottomBarWhenPushed = true
+    setup.modalPresentationStyle = .fullScreen
   }
 }
 
