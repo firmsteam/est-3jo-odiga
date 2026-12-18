@@ -21,9 +21,13 @@
                                 <subviews>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-edit">
                                         <rect key="frame" x="341" y="4" width="32" height="34"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="38" id="rh-edit-height"/>
+                                            <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="54" id="rh-edit-width"/>
+                                        </constraints>
                                         <state key="normal" title="편집"/>
                                     </button>
-                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="rh-heading">
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="2" translatesAutoresizingMaskIntoConstraints="NO" id="rh-heading">
                                         <rect key="frame" x="20" y="48" width="353" height="44.666666666666657"/>
                                         <subviews>
                                             <label opaque="NO" contentMode="scaleToFill" text="최근 경로" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-title">
@@ -33,11 +37,11 @@
                                             <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="rh-subrow">
                                                 <rect key="frame" x="0.0" y="30.333333333333339" width="353" height="14.333333333333332"/>
                                                 <subviews>
-                                                    <label opaque="NO" contentMode="scaleToFill" ambiguous="YES" text="최대 10개까지 보관돼요" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-subtitle">
+                                                    <label opaque="NO" contentMode="scaleToFill" text="최대 10개까지 보관돼요" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-subtitle">
                                                         <rect key="frame" x="0.0" y="0.0" width="274.33333333333331" height="14.333333333333334"/>
                                                         <fontDescription key="fontDescription" type="system" pointSize="12"/>
                                                     </label>
-                                                    <label opaque="NO" contentMode="scaleToFill" ambiguous="YES" text="저장된 경로 4개" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-badge">
+                                                    <label customClass="RecentRouteBadgeLabel" customModule="GLTT" customModuleProvider="target" horizontalHuggingPriority="751" horizontalCompressionResistancePriority="751" opaque="NO" contentMode="scaleToFill" text="저장된 경로 4개" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-badge">
                                                         <rect key="frame" x="282.33333333333331" y="0.66666666666665719" width="70.666666666666686" height="13.333333333333334"/>
                                                         <fontDescription key="fontDescription" type="system" pointSize="11"/>
                                                     </label>
@@ -47,12 +51,12 @@
                                     </stackView>
                                 </subviews>
                                 <constraints>
-                                    <constraint firstItem="rh-edit" firstAttribute="top" secondItem="rh-head" secondAttribute="top" constant="4" id="rh-h01"/>
-                                    <constraint firstAttribute="trailing" secondItem="rh-edit" secondAttribute="trailing" constant="20" id="rh-h02"/>
-                                    <constraint firstItem="rh-heading" firstAttribute="top" secondItem="rh-edit" secondAttribute="bottom" constant="10" id="rh-h03"/>
+                                    <constraint firstItem="rh-edit" firstAttribute="top" secondItem="rh-head" secondAttribute="top" constant="3" id="rh-h01"/>
+                                    <constraint firstAttribute="trailing" secondItem="rh-edit" secondAttribute="trailing" constant="16" id="rh-h02"/>
+                                    <constraint firstItem="rh-heading" firstAttribute="top" secondItem="rh-edit" secondAttribute="bottom" constant="13" id="rh-h03"/>
                                     <constraint firstItem="rh-heading" firstAttribute="leading" secondItem="rh-head" secondAttribute="leading" constant="20" id="rh-h04"/>
                                     <constraint firstAttribute="trailing" secondItem="rh-heading" secondAttribute="trailing" constant="20" id="rh-h05"/>
-                                    <constraint firstAttribute="bottom" secondItem="rh-heading" secondAttribute="bottom" constant="16" id="rh-h06"/>
+                                    <constraint firstAttribute="bottom" secondItem="rh-heading" secondAttribute="bottom" constant="20" id="rh-h06"/>
                                 </constraints>
                             </view>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="44" sectionHeaderHeight="22" sectionFooterHeight="22" translatesAutoresizingMaskIntoConstraints="NO" id="rh-table">
@@ -79,23 +83,23 @@
                                                                             <rect key="frame" x="0.0" y="3.0000000000000009" width="301" height="14.333333333333336"/>
                                                                             <fontDescription key="fontDescription" type="system" pointSize="12"/>
                                                                         </label>
-                                                                        <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="chevron.right" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="rh-arrow">
+                                                                        <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" translatesAutoresizingMaskIntoConstraints="NO" id="rh-arrow">
                                                                             <rect key="frame" x="301" y="1.6666666666666661" width="20" height="17"/>
                                                                             <constraints>
                                                                                 <constraint firstAttribute="height" constant="20" id="rh-ah"/>
-                                                                                <constraint firstAttribute="width" constant="20" id="rh-aw"/>
+                                                                                <constraint firstAttribute="width" constant="20" priority="999" id="rh-aw"/>
                                                                             </constraints>
                                                                         </imageView>
                                                                     </subviews>
                                                                 </stackView>
-                                                                <label opaque="NO" contentMode="scaleToFill" text="카페 → 해변 → 오름" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="rh-route">
+                                                                <label opaque="NO" contentMode="scaleToFill" text="카페 → 해변 → 오름" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-route">
                                                                     <rect key="frame" x="0.0" y="28" width="321" height="18"/>
                                                                     <fontDescription key="fontDescription" type="system" pointSize="15"/>
                                                                 </label>
                                                                 <stackView opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rh-meta-row">
                                                                     <rect key="frame" x="0.0" y="54" width="321" height="38"/>
                                                                     <subviews>
-                                                                        <label opaque="NO" contentMode="scaleToFill" text="  자동차 · 3곳  " lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-meta">
+                                                                        <label customClass="RecentRouteBadgeLabel" customModule="GLTT" customModuleProvider="target" horizontalHuggingPriority="751" horizontalCompressionResistancePriority="751" opaque="NO" contentMode="scaleToFill" text="  자동차 · 3곳  " lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-meta">
                                                                             <rect key="frame" x="0.0" y="0.0" width="73" height="38"/>
                                                                             <fontDescription key="fontDescription" type="system" pointSize="12"/>
                                                                         </label>
@@ -108,10 +112,11 @@
                                                         </stackView>
                                                     </subviews>
                                                     <constraints>
-                                                        <constraint firstItem="rh-cardstack" firstAttribute="leading" secondItem="rh-card" secondAttribute="leading" constant="16" id="rh-k01"/>
-                                                        <constraint firstAttribute="trailing" secondItem="rh-cardstack" secondAttribute="trailing" constant="16" id="rh-k02"/>
-                                                        <constraint firstItem="rh-cardstack" firstAttribute="top" secondItem="rh-card" secondAttribute="top" constant="12" id="rh-k03"/>
-                                                        <constraint firstAttribute="bottom" secondItem="rh-cardstack" secondAttribute="bottom" constant="12" id="rh-k04"/>
+                                                        <constraint firstItem="rh-cardstack" firstAttribute="leading" secondItem="rh-card" secondAttribute="leading" constant="17" id="rh-k01"/>
+                                                        <constraint firstAttribute="trailing" secondItem="rh-cardstack" secondAttribute="trailing" constant="17" id="rh-k02"/>
+                                                        <constraint firstItem="rh-cardstack" firstAttribute="top" secondItem="rh-card" secondAttribute="top" relation="greaterThanOrEqual" constant="12" id="rh-k03"/>
+                                                        <constraint firstAttribute="bottom" secondItem="rh-cardstack" secondAttribute="bottom" relation="greaterThanOrEqual" constant="12" id="rh-k04"/>
+                                                        <constraint firstItem="rh-cardstack" firstAttribute="centerY" secondItem="rh-card" secondAttribute="centerY" id="rh-k06"/>
                                                         <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="116" id="rh-k05"/>
                                                     </constraints>
                                                 </view>
@@ -147,6 +152,13 @@
                             <stackView hidden="YES" opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="rh-empty">
                                 <rect key="frame" x="20" y="360.66666666666669" width="353" height="106.66666666666669"/>
                                 <subviews>
+                                    <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" translatesAutoresizingMaskIntoConstraints="NO" id="rh-art" userLabel="Empty Illustration">
+                                        <rect key="frame" x="116.5" y="0.0" width="120" height="120"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="120" priority="749" id="rh-art-h"/>
+                                            <constraint firstAttribute="width" secondItem="rh-art" secondAttribute="height" id="rh-art-w"/>
+                                        </constraints>
+                                    </imageView>
                                     <label opaque="NO" contentMode="scaleToFill" text="최근 경로가 없어요" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-emptytitle">
                                         <rect key="frame" x="113.66666666666666" y="0.0" width="125.66666666666666" height="20.333333333333332"/>
                                         <fontDescription key="fontDescription" type="boldSystem" pointSize="17"/>
@@ -156,18 +168,22 @@
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <nil key="textColor"/>
                                     </label>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-create">
+                                    <button customClass="RecentRouteActionButton" customModule="GLTT" customModuleProvider="target" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-create">
                                         <rect key="frame" x="143" y="72.666666666666629" width="67" height="34"/>
-                                        <state key="normal" title="일정 생성"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="38" id="rh-create-height"/>
+                                        </constraints>
                                     </button>
                                 </subviews>
                             </stackView>
                             <stackView hidden="YES" opaque="NO" contentMode="scaleToFill" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="rh-footer">
                                 <rect key="frame" x="20" y="727" width="353" height="34"/>
                                 <subviews>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-delete">
+                                    <button customClass="RecentRouteActionButton" customModule="GLTT" customModuleProvider="target" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-delete">
                                         <rect key="frame" x="0.0" y="0.0" width="353" height="34"/>
-                                        <state key="normal" title="삭제 (0)"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="54" id="rh-delete-height"/>
+                                        </constraints>
                                     </button>
                                 </subviews>
                             </stackView>
@@ -183,12 +199,15 @@
                             <constraint firstItem="rh-table" firstAttribute="top" secondItem="rh-head" secondAttribute="bottom" id="rh-c04"/>
                             <constraint firstItem="rh-table" firstAttribute="leading" secondItem="5EZ-qb-Rvc" secondAttribute="leading" id="rh-c05"/>
                             <constraint firstAttribute="trailing" secondItem="rh-table" secondAttribute="trailing" id="rh-c06"/>
-                            <constraint firstItem="rh-empty" firstAttribute="centerY" secondItem="vDu-zF-Fre" secondAttribute="centerY" id="rh-c07"/>
+                            <constraint firstItem="rh-empty" firstAttribute="centerY" secondItem="5EZ-qb-Rvc" secondAttribute="centerY" constant="5" priority="750" id="rh-c07"/>
+                            <constraint firstItem="vDu-zF-Fre" firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="rh-empty" secondAttribute="bottom" id="rh-em-bot"/>
+                            <constraint firstItem="rh-empty" firstAttribute="top" relation="greaterThanOrEqual" secondItem="rh-head" secondAttribute="bottom" id="rh-em-top"/>
                             <constraint firstItem="rh-empty" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" constant="20" id="rh-c08"/>
                             <constraint firstItem="vDu-zF-Fre" firstAttribute="trailing" secondItem="rh-empty" secondAttribute="trailing" constant="20" id="rh-c09"/>
                             <constraint firstItem="rh-footer" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" constant="20" id="rh-c10"/>
                             <constraint firstItem="vDu-zF-Fre" firstAttribute="trailing" secondItem="rh-footer" secondAttribute="trailing" constant="20" id="rh-c11"/>
-                            <constraint firstItem="vDu-zF-Fre" firstAttribute="bottom" secondItem="rh-footer" secondAttribute="bottom" constant="8" id="rh-c12"/>
+                            <constraint firstItem="vDu-zF-Fre" firstAttribute="bottom" secondItem="rh-footer" secondAttribute="bottom" relation="greaterThanOrEqual" id="rh-c12"/>
+                            <constraint firstItem="5EZ-qb-Rvc" firstAttribute="bottom" secondItem="rh-footer" secondAttribute="bottom" constant="34" priority="999" id="rh-footer-margin"/>
                         </constraints>
                     </view>
                     <tabBarItem key="tabBarItem" title="최근 경로" image="clock" catalog="system" id="b2f-0q-pP0"/>
@@ -200,9 +219,9 @@
                         <outlet property="emptyButton" destination="rh-create" id="rh-o06"/>
                         <outlet property="emptyLabel" destination="rh-label" id="rh-o05"/>
                         <outlet property="emptyStack" destination="rh-empty" id="rh-o04"/>
+                        <outlet property="emptyIllustration" destination="rh-art" id="rh-o17"/>
                         <outlet property="emptyTitle" destination="rh-emptytitle" id="rh-o14"/>
                         <outlet property="footerStack" destination="rh-footer" id="rh-o07"/>
-                        <outlet property="header" destination="rh-head" id="rh-o01"/>
                         <outlet property="headingLabel" destination="rh-title" id="rh-o10"/>
                         <outlet property="subtitleLabel" destination="rh-subtitle" id="rh-o12"/>
                         <outlet property="subtitleRow" destination="rh-subrow" id="rh-o11"/>
@@ -217,7 +236,6 @@
         </scene>
     </scenes>
     <resources>
-        <image name="chevron.right" catalog="system" width="93" height="128"/>
         <image name="clock" catalog="system" width="128" height="128"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
