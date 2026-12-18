@@ -11,8 +11,6 @@ final class RecentRoutesViewController: UIViewController {
   @IBOutlet private weak var subtitleRow: UIStackView!
   @IBOutlet private weak var subtitleLabel: UILabel!
   @IBOutlet private weak var emptyTitle: UILabel!
-  private var hasLoadedRoutes = false
-  private var hasLoadError = false
   @IBOutlet private weak var tableView: UITableView!
   @IBOutlet private weak var emptyStack: UIStackView!
   @IBOutlet private weak var emptyLabel: UILabel!
@@ -21,11 +19,25 @@ final class RecentRoutesViewController: UIViewController {
   @IBOutlet private weak var tableBottom: NSLayoutConstraint!
   @IBOutlet private weak var editingTableBottom: NSLayoutConstraint!
   @IBOutlet private weak var deleteButton: UIButton!
+
+  private enum Activity {
+    case idle
+    case loading
+    case deleting
+  }
+
+  private let loadingIndicator = UIActivityIndicatorView(style: .large)
+  private var activity = Activity.idle
+  private var hasLoadedRoutes = false
+  private var hasLoadError = false
   private var routes: [SavedRoute] = []
   private var selectedIDs: Set<UUID> = []
   private var isEditingRoutes = false
-  private var isLoading = false
   private var loadTask: Task<Void, Never>?
+
+  private var canDeleteRoutes: Bool {
+    self.activity == .idle && self.isEditingRoutes && !self.selectedIDs.isEmpty
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -34,7 +46,9 @@ final class RecentRoutesViewController: UIViewController {
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
-    self.loadRoutes()
+    if self.activity != .deleting {
+      self.loadRoutes()
+    }
   }
 
   private func configureView() {
@@ -101,12 +115,32 @@ final class RecentRoutesViewController: UIViewController {
     self.deleteButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 54).isActive = true
     self.footerStack.axis = .vertical
 
+    self.loadingIndicator.hidesWhenStopped = true
+    self.loadingIndicator.color = RecentRouteStyle.ink
+    self.loadingIndicator.backgroundColor = .secondarySystemBackground
+    self.loadingIndicator.layer.cornerRadius = 14
+    self.loadingIndicator.translatesAutoresizingMaskIntoConstraints = false
+    self.view.addSubview(self.loadingIndicator)
+    NSLayoutConstraint.activate([
+      self.loadingIndicator.centerXAnchor.constraint(equalTo: self.tableView.centerXAnchor),
+      self.loadingIndicator.centerYAnchor.constraint(equalTo: self.tableView.centerYAnchor),
+      self.loadingIndicator.widthAnchor.constraint(equalToConstant: 64),
+      self.loadingIndicator.heightAnchor.constraint(equalToConstant: 64)
+    ])
     self.updateState()
+  }
+
+  private func applyRoutes(_ routes: [SavedRoute]) {
+    self.routes = Array(routes.prefix(10))
+    self.selectedIDs.formIntersection(self.routes.map(\.id))
+    if self.routes.isEmpty {
+      self.isEditingRoutes = false
+    }
   }
 
   private func loadRoutes() {
     self.loadTask?.cancel()
-    self.isLoading = true
+    self.activity = .loading
     self.updateState()
     self.loadTask = Task { [weak self] in
       do {
@@ -116,18 +150,14 @@ final class RecentRoutesViewController: UIViewController {
         let store = try await appDelegate.loadRecentRouteStore()
         let routes = try await store.fetchRecentRoutes()
         guard !Task.isCancelled, let self else { return }
-        self.routes = Array(routes.prefix(10))
+        self.applyRoutes(routes)
         self.hasLoadedRoutes = true
         self.hasLoadError = false
-        self.isLoading = false
-        if routes.isEmpty {
-          self.isEditingRoutes = false
-          self.selectedIDs.removeAll()
-        }
+        self.activity = .idle
         self.updateState()
       } catch {
         guard !Task.isCancelled, let self else { return }
-        self.isLoading = false
+        self.activity = .idle
         self.hasLoadError = true
         self.updateState()
         self.showError(String(localized: "최근 경로를 불러오지 못했습니다. 다시 시도해주세요."))
@@ -136,11 +166,21 @@ final class RecentRoutesViewController: UIViewController {
   }
 
   private func updateState() {
+    let isIdle = self.activity == .idle
+    if isIdle {
+      self.loadingIndicator.stopAnimating()
+    } else {
+      self.loadingIndicator.accessibilityLabel = self.activity == .deleting
+        ? String(localized: "선택한 경로 삭제 중")
+        : String(localized: "최근 경로 불러오는 중")
+      self.loadingIndicator.startAnimating()
+    }
     let hasRoutes = !self.routes.isEmpty
-    let showsEmptyState = !self.isLoading && !hasRoutes
+    let showsEmptyState = isIdle && !hasRoutes
       && (self.hasLoadedRoutes || self.hasLoadError)
     let showsEditing = self.isEditingRoutes && hasRoutes
     self.emptyStack.isHidden = !showsEmptyState
+    self.emptyButton.isEnabled = showsEmptyState
     self.emptyLabel.text = self.hasLoadError && self.routes.isEmpty
       ? String(localized: "최근 경로를 불러오지 못했습니다. 다시 시도해주세요.")
       : String(localized: "새로운 일정을 생성해보세요.")
@@ -150,7 +190,7 @@ final class RecentRoutesViewController: UIViewController {
     )
     self.emptyTitle.isHidden = self.hasLoadError
     self.tableView.isHidden = !hasRoutes
-    self.tableView.isUserInteractionEnabled = !self.isLoading
+    self.tableView.isUserInteractionEnabled = isIdle
     self.footerStack.isHidden = !showsEditing
     if showsEditing {
       self.tableBottom.priority = .defaultLow
@@ -162,24 +202,26 @@ final class RecentRoutesViewController: UIViewController {
     self.tabBarController?.tabBar.isHidden = showsEditing
     self.editButton.isHidden = self.routes.isEmpty
     self.editButton.setTitle(self.isEditingRoutes ? "완료" : "편집", for: .normal)
-    self.editButton.isEnabled = !self.isLoading
+    self.editButton.isEnabled = isIdle && hasRoutes
     self.countBadge.isHidden = self.routes.isEmpty
     self.countBadge.text = String(localized: "  저장된 경로 \(self.routes.count)개  ")
     self.headingLabel.text = self.isEditingRoutes ? "최근 경로 편집" : "최근 경로"
     self.subtitleRow.isHidden = self.isEditingRoutes
     let count = self.selectedIDs.count
     self.deleteButton.setTitle(String(localized: "삭제 (\(count))"), for: .normal)
-    self.deleteButton.isEnabled = count > 0 && !self.isLoading
+    self.deleteButton.isEnabled = self.canDeleteRoutes
     self.tableView.reloadData()
   }
 
   @objc private func editDidTap() {
+    guard self.activity == .idle, !self.routes.isEmpty else { return }
     self.isEditingRoutes.toggle()
     self.selectedIDs.removeAll()
     self.updateState()
   }
 
   @objc private func createScheduleDidTap() {
+    guard self.activity == .idle, self.routes.isEmpty else { return }
     if self.hasLoadError {
       self.loadRoutes()
     } else {
@@ -193,6 +235,7 @@ final class RecentRoutesViewController: UIViewController {
   }
 
   @objc private func deleteDidTap() {
+    guard self.canDeleteRoutes, self.presentedViewController == nil else { return }
     let alert = UIAlertController(
       title: String(localized: "선택한 경로를 삭제할까요?"),
       message: String(localized: "선택한 경로 \(self.selectedIDs.count)개를 삭제해요. 삭제한 경로는 다시 불러올 수 없어요."),
@@ -206,8 +249,9 @@ final class RecentRoutesViewController: UIViewController {
   }
 
   private func deleteSelectedRoutes() {
+    guard self.canDeleteRoutes else { return }
     let ids = self.selectedIDs
-    self.isLoading = true
+    self.activity = .deleting
     self.updateState()
     Task { [weak self] in
       do {
@@ -217,11 +261,12 @@ final class RecentRoutesViewController: UIViewController {
         let store = try await appDelegate.loadRecentRouteStore()
         try await store.deleteRoutes(ids: ids)
         guard let self else { return }
-        self.selectedIDs.removeAll()
+        // 재조회가 실패하더라도 삭제가 확정된 경로는 다시 표시하지 않는다.
+        self.applyRoutes(self.routes.filter { !ids.contains($0.id) })
         self.loadRoutes()
       } catch {
         guard let self else { return }
-        self.isLoading = false
+        self.activity = .idle
         self.updateState()
         self.showError(String(localized: "경로를 삭제하지 못했습니다. 다시 시도해주세요."), retryDelete: true)
       }
@@ -268,6 +313,7 @@ extension RecentRoutesViewController: UITableViewDataSource {
 
 extension RecentRoutesViewController: UITableViewDelegate {
   func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+    guard self.activity == .idle, self.routes.indices.contains(indexPath.row) else { return }
     tableView.deselectRow(at: indexPath, animated: true)
     let route = self.routes[indexPath.row]
     if self.isEditingRoutes {
