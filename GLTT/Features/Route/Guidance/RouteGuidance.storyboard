@@ -4,10 +4,16 @@
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
         <capability name="Map view configurations" minToolsVersion="14.0"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
+    <customFonts>
+        <array key="Jua-Regular.ttf">
+            <string>Jua-Regular</string>
+        </array>
+    </customFonts>
     <scenes>
         <!--Route Guidance View Controller-->
         <scene sceneID="s0d-6b-0kx">
@@ -22,9 +28,9 @@
                                 <standardMapConfiguration key="preferredConfiguration"/>
                             </mapView>
                             <containerView opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="JdN-zS-d1P" userLabel="Bottom Sheet Container">
-                                <rect key="frame" x="0.0" y="672" width="393" height="180"/>
+                                <rect key="frame" x="0.0" y="594" width="393" height="258"/>
                                 <constraints>
-                                    <constraint firstAttribute="height" priority="999" constant="180" id="ieP-2e-gp4"/>
+                                    <constraint firstAttribute="height" priority="999" constant="258" id="ieP-2e-gp4"/>
                                 </constraints>
                                 <connections>
                                     <segue destination="Rbs-XE-0dm" kind="embed" id="nEz-Qg-071"/>
@@ -88,33 +94,189 @@
                                     <outletCollection property="gestureRecognizers" destination="lUA-N1-Rth" appends="YES" id="p5P-Bq-BoW"/>
                                 </connections>
                             </button>
-                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="3" translatesAutoresizingMaskIntoConstraints="NO" id="AdK-1L-wfS" userLabel="Arrival Information">
-                                <rect key="frame" x="20" y="24" width="353" height="60"/>
+                            <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="guidance-body" userLabel="경로 안내 콘텐츠" axis="vertical" spacing="8">
+                                <rect key="frame" x="20" y="36" width="353" height="672"/>
                                 <subviews>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="다음 장소" translatesAutoresizingMaskIntoConstraints="NO" id="cAA-2Z-pXY">
-                                        <rect key="frame" x="0.0" y="0.0" width="353" height="16"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
-                                    </label>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" numberOfLines="0" text="경로 정보 없음" translatesAutoresizingMaskIntoConstraints="NO" id="wQi-M9-1nt">
-                                        <rect key="frame" x="0.0" y="19" width="353" height="22"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
-                                    </label>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="Wio-J8-jXx">
-                                        <rect key="frame" x="0.0" y="44" width="353" height="16"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
-                                    </label>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-card" userLabel="ETA 카드" customClass="RouteETACardView" customModule="GLTT" customModuleProvider="target" verticalHuggingPriority="251">
+                                        <rect key="frame" x="0" y="0" width="353" height="184"/>
+                                        <subviews>
+                                            <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-card-stack" userLabel="도착 정보" axis="vertical" spacing="12">
+                                                <rect key="frame" x="21" y="17" width="311" height="150"/>
+                                                <subviews>
+                                                    <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-title" opaque="NO" userInteractionEnabled="NO" text="다음 장소" textAlignment="natural" numberOfLines="0">
+                                                        <rect key="frame" x="0" y="0" width="311" height="22"/>
+                                                        <constraints>
+                                                            <constraint firstAttribute="height" constant="22" id="eta-title-height" relation="greaterThanOrEqual"/>
+                                                        </constraints>
+                                                        <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="15"/>
+                                                        <color key="textColor" name="textBrand"/>
+                                                    </label>
+                                                    <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-place" userLabel="순서와 장소명" spacing="8" alignment="center">
+                                                        <rect key="frame" x="0" y="34" width="311" height="24"/>
+                                                        <subviews>
+                                                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-marker" userLabel="방문 순서 배지">
+                                                                <rect key="frame" x="0" y="0" width="24" height="24"/>
+                                                                <subviews>
+                                                                    <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-order" opaque="NO" userInteractionEnabled="NO" text="1" textAlignment="center" numberOfLines="0">
+                                                                        <rect key="frame" x="0" y="0" width="24" height="24"/>
+                                                                        <fontDescription key="fontDescription" name="AppleSDGothicNeo-Bold" family="Apple SD Gothic Neo" pointSize="14"/>
+                                                                        <color key="textColor" name="textOnBrand"/>
+                                                                    </label>
+                                                                </subviews>
+                                                                <color key="backgroundColor" name="brandPrimary"/>
+                                                                <constraints>
+                                                                    <constraint firstAttribute="height" constant="24" id="eta-marker-height"/>
+                                                                    <constraint firstAttribute="width" constant="24" id="eta-marker-width" priority="999"/>
+                                                                    <constraint firstItem="eta-order" firstAttribute="top" secondItem="eta-marker" secondAttribute="top" id="eta-order-top"/>
+                                                                    <constraint firstItem="eta-order" firstAttribute="bottom" secondItem="eta-marker" secondAttribute="bottom" id="eta-order-bottom"/>
+                                                                    <constraint firstItem="eta-order" firstAttribute="leading" secondItem="eta-marker" secondAttribute="leading" id="eta-order-leading"/>
+                                                                    <constraint firstItem="eta-order" firstAttribute="trailing" secondItem="eta-marker" secondAttribute="trailing" id="eta-order-trailing"/>
+                                                                </constraints>
+                                                                <userDefinedRuntimeAttributes>
+                                                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                                        <real key="value" value="12"/>
+                                                                    </userDefinedRuntimeAttribute>
+                                                                </userDefinedRuntimeAttributes>
+                                                            </view>
+                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-place-name" opaque="NO" userInteractionEnabled="NO" text="카페 하라케케" textAlignment="natural" numberOfLines="0">
+                                                                <rect key="frame" x="32" y="0" width="279" height="24"/>
+                                                                <constraints>
+                                                                    <constraint firstAttribute="height" constant="24" id="eta-place-name-height" relation="greaterThanOrEqual"/>
+                                                                </constraints>
+                                                                <fontDescription key="fontDescription" name="Jua-Regular" family="Jua" pointSize="24"/>
+                                                                <color key="textColor" name="textPrimary"/>
+                                                            </label>
+                                                        </subviews>
+                                                    </stackView>
+                                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-time-box" userLabel="도착 예정 시각과 예상 소요 시간">
+                                                        <rect key="frame" x="0" y="70" width="311" height="80"/>
+                                                        <subviews>
+                                                            <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-time-columns" userLabel="시간 정보" alignment="center" spacing="16">
+                                                                <rect key="frame" x="16" y="12" width="279" height="56"/>
+                                                                <subviews>
+                                                                    <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-arrival-column" userLabel="도착 예정 시각" axis="vertical" spacing="2">
+                                                                        <rect key="frame" x="0" y="0" width="123" height="56"/>
+                                                                        <subviews>
+                                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-arrival-title" opaque="NO" userInteractionEnabled="NO" text="도착 예정 시각" textAlignment="natural" numberOfLines="0">
+                                                                                <rect key="frame" x="0" y="0" width="123" height="20"/>
+                                                                                <constraints>
+                                                                                    <constraint firstAttribute="height" constant="20" id="eta-arrival-title-height" relation="greaterThanOrEqual"/>
+                                                                                </constraints>
+                                                                                <fontDescription key="fontDescription" name="AppleSDGothicNeo-SemiBold" family="Apple SD Gothic Neo" pointSize="14"/>
+                                                                                <color key="textColor" name="routeTextSecondary"/>
+                                                                            </label>
+                                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-arrival" opaque="NO" userInteractionEnabled="NO" text="14:08" textAlignment="natural" numberOfLines="0">
+                                                                                <rect key="frame" x="0" y="22" width="123" height="34"/>
+                                                                                <constraints>
+                                                                                    <constraint firstAttribute="height" constant="34" id="eta-arrival-height" relation="greaterThanOrEqual"/>
+                                                                                </constraints>
+                                                                                <fontDescription key="fontDescription" name="AppleSDGothicNeo-Bold" family="Apple SD Gothic Neo" pointSize="28"/>
+                                                                                <color key="textColor" name="textPrimary"/>
+                                                                            </label>
+                                                                        </subviews>
+                                                                    </stackView>
+                                                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-divider" userLabel="시간 구분선">
+                                                                        <rect key="frame" x="139" y="8" width="1" height="40"/>
+                                                                        <color key="backgroundColor" name="routeBorder"/>
+                                                                        <constraints>
+                                                                            <constraint firstAttribute="width" constant="1" id="eta-divider-width"/>
+                                                                            <constraint firstAttribute="height" constant="40" id="eta-divider-height"/>
+                                                                        </constraints>
+                                                                    </view>
+                                                                    <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-duration-column" userLabel="예상 소요 시간" axis="vertical" spacing="2">
+                                                                        <rect key="frame" x="156" y="0" width="123" height="56"/>
+                                                                        <subviews>
+                                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-duration-title" opaque="NO" userInteractionEnabled="NO" text="예상 소요 시간" textAlignment="natural" numberOfLines="0">
+                                                                                <rect key="frame" x="0" y="0" width="123" height="20"/>
+                                                                                <constraints>
+                                                                                    <constraint firstAttribute="height" constant="20" id="eta-duration-title-height" relation="greaterThanOrEqual"/>
+                                                                                </constraints>
+                                                                                <fontDescription key="fontDescription" name="AppleSDGothicNeo-SemiBold" family="Apple SD Gothic Neo" pointSize="14"/>
+                                                                                <color key="textColor" name="routeTextSecondary"/>
+                                                                            </label>
+                                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-duration" opaque="NO" userInteractionEnabled="NO" text="8분" textAlignment="natural" numberOfLines="0">
+                                                                                <rect key="frame" x="0" y="22" width="123" height="34"/>
+                                                                                <constraints>
+                                                                                    <constraint firstAttribute="height" constant="34" id="eta-duration-height" relation="greaterThanOrEqual"/>
+                                                                                </constraints>
+                                                                                <fontDescription key="fontDescription" name="AppleSDGothicNeo-Bold" family="Apple SD Gothic Neo" pointSize="28"/>
+                                                                                <color key="textColor" name="textBrand"/>
+                                                                            </label>
+                                                                        </subviews>
+                                                                    </stackView>
+                                                                </subviews>
+                                                                <constraints>
+                                                                    <constraint firstItem="eta-arrival-column" firstAttribute="width" secondItem="eta-duration-column" secondAttribute="width" id="eta-arrival-column-width"/>
+                                                                </constraints>
+                                                            </stackView>
+                                                        </subviews>
+                                                        <color key="backgroundColor" name="backgroundSurface"/>
+                                                        <constraints>
+                                                            <constraint firstItem="eta-time-columns" firstAttribute="top" secondItem="eta-time-box" secondAttribute="top" id="eta-time-columns-top" constant="12"/>
+                                                            <constraint firstItem="eta-time-columns" firstAttribute="bottom" secondItem="eta-time-box" secondAttribute="bottom" id="eta-time-columns-bottom" constant="-12"/>
+                                                            <constraint firstItem="eta-time-columns" firstAttribute="leading" secondItem="eta-time-box" secondAttribute="leading" id="eta-time-columns-leading" constant="16"/>
+                                                            <constraint firstItem="eta-time-columns" firstAttribute="trailing" secondItem="eta-time-box" secondAttribute="trailing" id="eta-time-columns-trailing" constant="-16"/>
+                                                        </constraints>
+                                                        <userDefinedRuntimeAttributes>
+                                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                                <real key="value" value="16"/>
+                                                            </userDefinedRuntimeAttribute>
+                                                        </userDefinedRuntimeAttributes>
+                                                    </view>
+                                                    <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-status" opaque="NO" userInteractionEnabled="NO" text="경로를 찾는 중입니다." textAlignment="natural" numberOfLines="0" hidden="YES">
+                                                        <rect key="frame" x="0" y="150" width="311" height="0"/>
+                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                                        <color key="textColor" name="routeTextSecondary"/>
+                                                    </label>
+                                                </subviews>
+                                            </stackView>
+                                        </subviews>
+                                        <color key="backgroundColor" name="backgroundBrandSubtle"/>
+                                        <constraints>
+                                            <constraint firstItem="eta-card-stack" firstAttribute="top" secondItem="eta-card" secondAttribute="top" id="eta-card-stack-top" constant="17"/>
+                                            <constraint firstItem="eta-card-stack" firstAttribute="bottom" secondItem="eta-card" secondAttribute="bottom" id="eta-card-stack-bottom" constant="-17"/>
+                                            <constraint firstItem="eta-card-stack" firstAttribute="leading" secondItem="eta-card" secondAttribute="leading" id="eta-card-stack-leading" constant="21"/>
+                                            <constraint firstItem="eta-card-stack" firstAttribute="trailing" secondItem="eta-card" secondAttribute="trailing" id="eta-card-stack-trailing" constant="-21"/>
+                                        </constraints>
+                                        <userDefinedRuntimeAttributes>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                <real key="value" value="24"/>
+                                            </userDefinedRuntimeAttribute>
+                                        </userDefinedRuntimeAttributes>
+                                        <connections>
+                                            <outlet property="headingLabel" destination="eta-title" id="outlet-eta-title"/>
+                                            <outlet property="destinationMarker" destination="eta-marker" id="outlet-eta-marker"/>
+                                            <outlet property="destinationLabel" destination="eta-place-name" id="outlet-eta-place-name"/>
+                                            <outlet property="arrivalLabel" destination="eta-arrival" id="outlet-eta-arrival"/>
+                                            <outlet property="durationLabel" destination="eta-duration" id="outlet-eta-duration"/>
+                                            <outlet property="statusLabel" destination="eta-status" id="outlet-eta-status"/>
+                                            <outletCollection property="timeCaptions" destination="eta-arrival-title" collectionClass="NSMutableArray" id="outlet-eta-arrival-title"/>
+                                            <outletCollection property="timeCaptions" destination="eta-duration-title" collectionClass="NSMutableArray" id="outlet-eta-duration-title"/>
+                                        </connections>
+                                    </view>
+                                    <tableView clipsSubviews="YES" contentMode="scaleToFill" dataMode="prototypes" style="plain" separatorStyle="none" allowsSelection="NO" rowHeight="-1" estimatedRowHeight="64" translatesAutoresizingMaskIntoConstraints="NO" id="TYQ-tb-B1K" userLabel="Route Timeline">
+                                        <rect key="frame" x="0.0" y="208" width="353" height="464"/>
+                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                    </tableView>
                                 </subviews>
                             </stackView>
-                            <tableView clipsSubviews="YES" contentMode="scaleToFill" dataMode="prototypes" style="plain" separatorStyle="none" allowsSelection="NO" rowHeight="-1" estimatedRowHeight="64" translatesAutoresizingMaskIntoConstraints="NO" id="TYQ-tb-B1K" userLabel="Route Timeline">
-                                <rect key="frame" x="20" y="92" width="353" height="556"/>
-                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-                            </tableView>
-                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="ZA1-Sk-JcL">
-                                <rect key="frame" x="20" y="656" width="353" height="44"/>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="RouteGuidanceScrollFade" translatesAutoresizingMaskIntoConstraints="NO" id="route-scroll-fade" userLabel="타임라인 하단 페이드">
+                                <rect key="frame" x="0.0" y="592" width="393" height="150"/>
+                                <color key="tintColor" name="backgroundSurface"/>
                                 <constraints>
-                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="Mj6-CD-rTG"/>
+                                    <constraint firstAttribute="height" constant="150" id="route-scroll-fade-height"/>
                                 </constraints>
-                                <buttonConfiguration key="configuration" style="tinted" title="안내 종료"/>
+                            </imageView>
+                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="ZA1-Sk-JcL">
+                                <rect key="frame" x="20" y="654" width="353" height="54"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="54" id="Mj6-CD-rTG"/>
+                                </constraints>
+                                <buttonConfiguration key="configuration" style="filled" title="안내 종료" cornerStyle="capsule">
+                                    <fontDescription key="titleFontDescription" type="boldSystem" pointSize="16"/>
+                                    <color key="baseForegroundColor" name="textOnBrand"/>
+                                    <color key="baseBackgroundColor" name="brandPrimary"/>
+                                </buttonConfiguration>
                                 <connections>
                                     <action selector="endGuidanceButtonDidTap:" destination="Rbs-XE-0dm" eventType="touchUpInside" id="Le6-EK-sxK"/>
                                 </connections>
@@ -129,27 +291,27 @@
                             <constraint firstItem="Kx8-Hz-0Uk" firstAttribute="centerX" secondItem="Zsk-v7-S7c" secondAttribute="centerX" id="Z9r-jL-UhM"/>
                             <constraint firstItem="Kx8-Hz-0Uk" firstAttribute="top" secondItem="Zsk-v7-S7c" secondAttribute="top" constant="6" id="bMt-9d-MJ5"/>
                             <constraint firstItem="hqn-lQ-5x1" firstAttribute="top" secondItem="Zsk-v7-S7c" secondAttribute="top" id="wBd-06-PFc"/>
-                            <constraint firstItem="AdK-1L-wfS" firstAttribute="top" secondItem="hqn-lQ-5x1" secondAttribute="bottom" constant="8" id="c3Y-lN-j2b"/>
-                            <constraint firstItem="AdK-1L-wfS" firstAttribute="leading" secondItem="Mvf-28-FHr" secondAttribute="leading" constant="20" id="X1b-dn-DVU"/>
-                            <constraint firstItem="Mvf-28-FHr" firstAttribute="trailing" secondItem="AdK-1L-wfS" secondAttribute="trailing" constant="20" id="cy0-ei-GQo"/>
-                            <constraint firstItem="TYQ-tb-B1K" firstAttribute="top" secondItem="AdK-1L-wfS" secondAttribute="bottom" constant="8" id="SWV-N6-w5E"/>
-                            <constraint firstItem="TYQ-tb-B1K" firstAttribute="leading" secondItem="AdK-1L-wfS" secondAttribute="leading" id="faI-Nn-vS4"/>
-                            <constraint firstItem="TYQ-tb-B1K" firstAttribute="trailing" secondItem="AdK-1L-wfS" secondAttribute="trailing" id="ZIA-bQ-PaI"/>
-                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="top" secondItem="TYQ-tb-B1K" secondAttribute="bottom" constant="8" id="cX2-Vg-tm5"/>
-                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="leading" secondItem="AdK-1L-wfS" secondAttribute="leading" id="qzc-QV-fSo"/>
-                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="trailing" secondItem="AdK-1L-wfS" secondAttribute="trailing" id="1O6-gZ-FSB"/>
-                            <constraint firstItem="Mvf-28-FHr" firstAttribute="bottom" secondItem="ZA1-Sk-JcL" secondAttribute="bottom" constant="8" id="a4j-w5-xwh"/>
+                            <constraint firstItem="guidance-body" firstAttribute="top" secondItem="hqn-lQ-5x1" secondAttribute="bottom" id="guidance-body-top" constant="20"/>
+                            <constraint firstItem="guidance-body" firstAttribute="leading" secondItem="Mvf-28-FHr" secondAttribute="leading" id="guidance-body-leading" constant="20"/>
+                            <constraint firstItem="guidance-body" firstAttribute="trailing" secondItem="Mvf-28-FHr" secondAttribute="trailing" id="guidance-body-trailing" constant="-20"/>
+                            <constraint firstItem="guidance-body" firstAttribute="bottom" secondItem="ZA1-Sk-JcL" secondAttribute="bottom" priority="749" id="guidance-body-bottom"/>
+                            <constraint firstItem="route-scroll-fade" firstAttribute="leading" secondItem="Zsk-v7-S7c" secondAttribute="leading" id="route-scroll-fade-leading"/>
+                            <constraint firstItem="route-scroll-fade" firstAttribute="trailing" secondItem="Zsk-v7-S7c" secondAttribute="trailing" id="route-scroll-fade-trailing"/>
+                            <constraint firstItem="route-scroll-fade" firstAttribute="bottom" secondItem="Zsk-v7-S7c" secondAttribute="bottom" id="route-scroll-fade-bottom"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="leading" secondItem="guidance-body" secondAttribute="leading" id="route-end-leading"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="trailing" secondItem="guidance-body" secondAttribute="trailing" id="route-end-trailing"/>
+                            <constraint firstItem="ZA1-Sk-JcL" firstAttribute="bottom" secondItem="Mvf-28-FHr" secondAttribute="bottom" id="route-end-bottom"/>
                         </constraints>
                     </view>
                     <freeformSimulatedSizeMetrics key="simulatedDestinationMetrics"/>
                     <size key="freeformSize" width="393" height="742"/>
                     <connections>
-                        <outlet property="arrivalInfoView" destination="AdK-1L-wfS" id="baV-Lv-7jo"/>
-                        <outlet property="arrivalTitleLabel" destination="cAA-2Z-pXY" id="b5I-Gj-51b"/>
-                        <outlet property="arrivalValueLabel" destination="wQi-M9-1nt" id="2Yx-Tq-33j"/>
-                        <outlet property="arrivalDetailLabel" destination="Wio-J8-jXx" id="V5Z-N7-tyw"/>
                         <outlet property="timelineTableView" destination="TYQ-tb-B1K" id="pru-eQ-EIT"/>
+                        <outlet property="scrollFadeView" destination="route-scroll-fade" id="outlet-route-scroll-fade"/>
                         <outlet property="endGuidanceButton" destination="ZA1-Sk-JcL" id="rKo-8Y-jKK"/>
+                        <outlet property="bodyStack" destination="guidance-body" id="outlet-guidance-body"/>
+                        <outlet property="etaCard" destination="eta-card" id="outlet-eta-card"/>
+                        <outlet property="expandedBottomConstraint" destination="guidance-body-bottom" id="outlet-guidance-body-bottom"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="RAy-oP-Rqj" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -163,8 +325,33 @@
         </scene>
     </scenes>
     <resources>
+        <image name="RouteGuidanceScrollFade" width="402" height="150"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>
+        <namedColor name="backgroundBrandSubtle">
+            <color alpha="1.00000000" blue="0.90196078" green="0.95686275" red="1.00000000" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="backgroundSurface">
+            <color alpha="1.00000000" blue="1.00000000" green="1.00000000" red="1.00000000" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="brandPrimary">
+            <color alpha="1.00000000" blue="0.12156863" green="0.54117647" red="1.00000000" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="routeBorder">
+            <color alpha="1.00000000" blue="0.80000000" green="0.77647059" red="0.78823529" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="routeTextSecondary">
+            <color alpha="1.00000000" blue="0.23137255" green="0.20784314" red="0.21176471" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textBrand">
+            <color alpha="1.00000000" blue="0.00000000" green="0.27843137" red="0.65882353" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textOnBrand">
+            <color alpha="1.00000000" blue="1.00000000" green="1.00000000" red="1.00000000" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textPrimary">
+            <color alpha="1.00000000" blue="0.13333333" green="0.11764706" red="0.12156863" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
     </resources>
 </document>

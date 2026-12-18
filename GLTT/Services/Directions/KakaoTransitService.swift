@@ -64,7 +64,7 @@ nonisolated struct KakaoTransitService: Sendable {
     case "OK":
       guard let routes = response.routes else { throw KakaoTransitServiceError.invalidResponse }
       return routes.filter { $0.properties.type == "BUS" }.map(\.segment)
-    case "NO_RESULTS":
+    case "NO_RESULTS", "STARTNODES_NULL", "ENDNODES_NULL", "EQUAL_POINTS":
       return []
     default:
       throw KakaoTransitServiceError.apiError(status: response.status)
@@ -156,7 +156,8 @@ extension KakaoTransitService {
         distanceMeters: Double(self.properties.distance),
         expectedTravelTime: TimeInterval(self.properties.time),
         instruction: self.properties.guidance,
-        busRide: busRide
+        busRide: busRide,
+        polyline: self.coordinates
       )
     }
   }

@@ -24,9 +24,24 @@ final class RouteSetupViewController: UIViewController {
 
   private var stops: [Stop] = []
   private var mode: TransportMode = .walking
+  private var origin: Coordinate?
   private var isConfigured = false
   private var isSortedByDistance = false
   private var draggedPlaceID: String?
+  private var pendingRoute: SavedRoute?
+  private var isSavingRoute = false
+  private var isVisible = false
+
+  private static let routeGuidanceSegue = "showRouteGuidance"
+  private static let defaultScheduleMinutes = 240
+
+  private var routePlan: RoutePlan? {
+    guard let schedule = TripSchedule(durationMinutes: Self.defaultScheduleMinutes) else {
+      return nil
+    }
+
+    return RoutePlan(schedule: schedule, transportMode: self.mode, stops: self.stops.map(\.place))
+  }
 
   // MARK: - Configuration
 
@@ -34,8 +49,9 @@ final class RouteSetupViewController: UIViewController {
   func configure(places: [Place], origin: Coordinate?) {
     self.isConfigured = true
     self.mode = .walking
+    self.origin = origin.flatMap { $0.isValid ? $0 : nil }
 
-    let start = origin.flatMap(Self.location(for:))
+    let start = self.origin.flatMap(Self.location(for:))
     let stops = places.map { place in
       let distance = Self.location(for: place.coordinate).flatMap { start?.distance(from: $0) }
       return Stop(place: place, distance: distance)
@@ -63,6 +79,16 @@ final class RouteSetupViewController: UIViewController {
     self.configureStartButton()
     self.configureTableView()
     self.refresh()
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    self.isVisible = true
+  }
+
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    self.isVisible = false
   }
 
   override func viewDidLayoutSubviews() {
@@ -126,8 +152,9 @@ final class RouteSetupViewController: UIViewController {
     self.tableView.dropDelegate = self
     self.tableView.dragInteractionEnabled = true
     self.header.onSelectMode = { [weak self] mode in
-      self?.mode = mode
-      self?.header.selectMode(mode)
+      guard let self, !self.isSavingRoute else { return }
+      self.mode = mode
+      self.header.selectMode(mode)
     }
   }
 
@@ -139,11 +166,92 @@ final class RouteSetupViewController: UIViewController {
       isSortedByDistance: self.isSortedByDistance
     )
     self.tableView.reloadData()
-    self.startButton.isEnabled = !self.stops.isEmpty
+    self.updateSavingState()
     self.view.setNeedsLayout()
   }
 
+  // MARK: - Route Saving
+
+  @IBAction private func startGuidanceButtonDidTap() {
+    guard self.isVisible,
+          !self.isSavingRoute,
+          !self.tableView.hasActiveDrag,
+          let plan = self.routePlan
+    else {
+      return
+    }
+
+    guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else {
+      self.showSaveError()
+      return
+    }
+
+    let route = self.pendingRoute.flatMap { $0.plan == plan ? $0 : nil } ?? SavedRoute(plan: plan)
+    self.pendingRoute = route
+    self.isSavingRoute = true
+    self.updateSavingState()
+
+    Task { [weak self] in
+      do {
+        let store = try await appDelegate.loadRecentRouteStore()
+        let savedRoute = try await store.save(route)
+        guard let self else { return }
+
+        self.pendingRoute = nil
+        self.isSavingRoute = false
+        self.updateSavingState()
+        if self.isVisible {
+          self.performSegue(withIdentifier: Self.routeGuidanceSegue, sender: savedRoute.plan)
+        }
+      } catch {
+        guard let self else { return }
+
+        self.isSavingRoute = false
+        self.updateSavingState()
+        if self.isVisible {
+          self.showSaveError()
+        }
+      }
+    }
+  }
+
+  private func updateSavingState() {
+    self.startButton.isEnabled = !self.isSavingRoute && self.routePlan != nil
+    self.startButton.configuration?.showsActivityIndicator = self.isSavingRoute
+    self.tableView.isUserInteractionEnabled = !self.isSavingRoute
+  }
+
+  private func showSaveError() {
+    let alert = UIAlertController(
+      title: String(localized: "경로를 저장하지 못했어요"),
+      message: String(localized: "안내 시작을 눌러 다시 시도해 주세요."),
+      preferredStyle: .alert
+    )
+    alert.addAction(UIAlertAction(title: String(localized: "확인"), style: .default))
+    self.present(alert, animated: true)
+  }
+
   // MARK: - Navigation
+
+  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+    super.prepare(for: segue, sender: sender)
+    guard segue.identifier == Self.routeGuidanceSegue,
+          let plan = sender as? RoutePlan,
+          let guidance = segue.destination as? RouteGuidanceViewController
+    else {
+      return
+    }
+
+    guidance.configure(
+      with: RouteGuidanceRequest(
+        transportMode: plan.transportMode,
+        stops: plan.stops,
+        origin: self.origin
+      )
+    )
+    guidance.hidesBottomBarWhenPushed = true
+    guidance.modalPresentationStyle = .fullScreen
+  }
 
   @IBAction private func backButtonDidTap() {
     if let navigation = self.navigationController,
@@ -161,7 +269,8 @@ final class RouteSetupViewController: UIViewController {
 
   @discardableResult
   private func moveStop(from source: IndexPath, to destination: IndexPath) -> Bool {
-    guard source != destination,
+    guard !self.isSavingRoute,
+          source != destination,
           self.stops.indices.contains(source.row),
           self.stops.indices.contains(destination.row)
     else {

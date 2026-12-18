@@ -1,5 +1,11 @@
 import Foundation
 
+nonisolated struct RouteGuidanceRequest: Sendable {
+  let transportMode: TransportMode
+  let stops: [Place]
+  let origin: Coordinate?
+}
+
 struct RouteGuidanceContent {
   struct Leg {
     let destination: Place
@@ -7,42 +13,25 @@ struct RouteGuidanceContent {
     var showsPlaceDetails = true
   }
 
-  enum Row {
-    case origin(String)
-    case step(RouteStep)
-    case transfer(String?)
-    case destination(Leg, index: Int)
-  }
-
   let transportMode: TransportMode
   let arrivalDate: Date?
   let legs: [Leg]
-  var originName = "현재 위치"
+  var originName = "시작 위치"
 
-  var totalTravelTime: TimeInterval? {
-    let times = self.legs.compactMap { $0.segment?.expectedTravelTime }
-    guard !times.isEmpty, times.count == self.legs.count else { return nil }
-    return times.reduce(0, +)
+  nonisolated static func durationText(_ seconds: TimeInterval) -> String {
+    let minutes = Int((seconds / 60).rounded(.up))
+    if minutes >= 60 {
+      return "\(minutes / 60)시간 \(minutes % 60)분"
+    }
+    return "\(minutes)분"
   }
 
-  var rows: [Row] {
-    guard !self.legs.isEmpty else { return [] }
-
-    var rows: [Row] = [.origin(self.originName)]
-    for (index, leg) in self.legs.enumerated() {
-      var hasTakenBus = false
-      for step in leg.segment?.steps ?? [] {
-        if step.transportMode == .bus {
-          if hasTakenBus {
-            rows.append(.transfer(step.busRide?.stops.first))
-          }
-          hasTakenBus = true
-        }
-        rows.append(.step(step))
-      }
-      rows.append(.destination(leg, index: index))
+  static func distanceText(_ meters: Double) -> String {
+    if meters >= 1_000 {
+      let kilometers = (meters / 1_000).formatted(.number.precision(.fractionLength(0...1)))
+      return "\(kilometers)km"
     }
-    return rows
+    return "\(meters.formatted(.number.precision(.fractionLength(0))))m"
   }
 }
 

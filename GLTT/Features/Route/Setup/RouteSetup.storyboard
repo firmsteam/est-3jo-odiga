@@ -456,7 +456,7 @@
                                     <color key="baseBackgroundColor" name="brandPrimary"/>
                                 </buttonConfiguration>
                                 <connections>
-                                    <segue destination="yuo-Bi-sTB" kind="show" id="LLF-OV-sqU"/>
+                                    <action selector="startGuidanceButtonDidTap" destination="Y6W-OH-hqX" eventType="touchUpInside" id="route-setup-start-action"/>
                                 </connections>
                             </button>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="setup-back" userLabel="뒤로 가기">
@@ -495,6 +495,7 @@
                         <outlet property="setupNavigationBar" destination="QYp-Yr-Ubk" id="setup-bar-outlet"/>
                         <outlet property="startButton" destination="2OT-5n-FPK" id="setup-start-outlet"/>
                         <outlet property="tableView" destination="setup-table" id="outlet-setup-table"/>
+                        <segue destination="yuo-Bi-sTB" kind="show" identifier="showRouteGuidance" id="LLF-OV-sqU"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="Ief-a0-LHa" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>

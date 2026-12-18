@@ -3,8 +3,6 @@
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
-        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
-        <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
@@ -18,7 +16,6 @@
                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                     </tabBar>
                     <connections>
-                        <segue destination="GUY-BJ-BBl" kind="relationship" relationship="viewControllers" id="rAv-fa-WrK"/>
                         <segue destination="fp8-Pn-cVE" kind="relationship" relationship="viewControllers" id="TF9-i1-YhX"/>
                         <segue destination="iM6-8D-7Nv" kind="relationship" relationship="viewControllers" id="mQP-Il-gND"/>
                     </connections>
@@ -26,85 +23,6 @@
                 <placeholder placeholderIdentifier="IBFirstResponder" id="7dM-mw-VQn" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="894" y="151"/>
-        </scene>
-        <!--임시 페이지 접근 화면-->
-        <scene sceneID="8RA-Nz-iXd">
-            <objects>
-                <viewController modalPresentationStyle="fullScreen" id="GUY-BJ-BBl" sceneMemberID="viewController">
-                    <view key="view" contentMode="scaleToFill" id="3ie-d5-0Vb">
-                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="xDy-BD-ZEF">
-                                <rect key="frame" x="113" y="154" width="166" height="235.66666666666663"/>
-                                <subviews>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="C32-s2-nrP">
-                                        <rect key="frame" x="0.0" y="0.0" width="166" height="34.333333333333336"/>
-                                        <state key="normal" title="Button"/>
-                                        <buttonConfiguration key="configuration" style="filled" title="PlaceSelection"/>
-                                        <connections>
-                                            <segue destination="YYF-S3-9Rl" kind="custom" customClass="RootFadeSegue" customModule="GLTT" customModuleProvider="target" id="oAu-4Q-sKD"/>
-                                        </connections>
-                                    </button>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="n5G-2u-v6g">
-                                        <rect key="frame" x="0.0" y="50.333333333333343" width="166" height="34.333333333333343"/>
-                                        <state key="normal" title="Button"/>
-                                        <buttonConfiguration key="configuration" style="filled" title="Recommendations"/>
-                                        <connections>
-                                            <segue destination="4o8-8k-QGx" kind="custom" customClass="RootFadeSegue" customModule="GLTT" customModuleProvider="target" id="5w2-Yc-aXa"/>
-                                        </connections>
-                                    </button>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="XIh-op-k1P">
-                                        <rect key="frame" x="0.0" y="100.66666666666666" width="166" height="34.333333333333343"/>
-                                        <state key="normal" title="Button"/>
-                                        <buttonConfiguration key="configuration" style="filled" title="SearchFilters"/>
-                                        <connections>
-                                            <segue destination="tPN-Zt-9NL" kind="custom" customClass="RootFadeSegue" customModule="GLTT" customModuleProvider="target" id="Gaa-se-dfB"/>
-                                        </connections>
-                                    </button>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="iDI-2q-gk7">
-                                        <rect key="frame" x="0.0" y="151" width="166" height="34.333333333333343"/>
-                                        <state key="normal" title="Button"/>
-                                        <buttonConfiguration key="configuration" style="filled" title="RouteGuidance"/>
-                                        <connections>
-                                            <segue destination="X5V-yb-UiJ" kind="custom" customClass="RootFadeSegue" customModule="GLTT" customModuleProvider="target" id="uKC-3m-MJa"/>
-                                        </connections>
-                                    </button>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="i1d-V4-1aQ">
-                                        <rect key="frame" x="0.0" y="201.33333333333331" width="166" height="34.333333333333343"/>
-                                        <state key="normal" title="Button"/>
-                                        <buttonConfiguration key="configuration" style="filled" title="RouteSetup"/>
-                                        <connections>
-                                            <segue destination="1Yg-G2-u3M" kind="custom" customClass="RootFadeSegue" customModule="GLTT" customModuleProvider="target" id="KkE-EA-tgC"/>
-                                        </connections>
-                                    </button>
-                                </subviews>
-                            </stackView>
-                        </subviews>
-                        <viewLayoutGuide key="safeArea" id="sf0-rg-utp"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                        <constraints>
-                            <constraint firstItem="xDy-BD-ZEF" firstAttribute="leading" secondItem="sf0-rg-utp" secondAttribute="leading" constant="113" id="75d-Ja-yai"/>
-                            <constraint firstItem="xDy-BD-ZEF" firstAttribute="top" secondItem="sf0-rg-utp" secondAttribute="top" constant="95" id="NRA-v1-fTe"/>
-                            <constraint firstItem="sf0-rg-utp" firstAttribute="trailing" secondItem="xDy-BD-ZEF" secondAttribute="trailing" constant="114" id="YRg-Nd-J5n"/>
-                        </constraints>
-                    </view>
-                    <tabBarItem key="tabBarItem" title="임시 페이지 접근 화면" image="link" catalog="system" id="6Os-j6-yjN"/>
-                    <navigationItem key="navigationItem" id="t0c-hT-UBT"/>
-                </viewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="Daz-ly-wei" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="1680" y="-370"/>
-        </scene>
-        <!--PlaceSelection-->
-        <scene sceneID="pc4-BQ-BhS">
-            <objects>
-                <viewControllerPlaceholder storyboardName="PlaceSelection" id="YYF-S3-9Rl" sceneMemberID="viewController">
-                    <navigationItem key="navigationItem" id="yRm-rJ-Fem"/>
-                </viewControllerPlaceholder>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="VyA-X2-xNe" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="2415" y="-441"/>
         </scene>
         <!--Home-->
         <scene sceneID="il3-hO-MR8">
@@ -126,51 +44,5 @@
             </objects>
             <point key="canvasLocation" x="1466" y="250"/>
         </scene>
-        <!--Recommendations-->
-        <scene sceneID="1zd-tE-ezX">
-            <objects>
-                <viewControllerPlaceholder storyboardName="Recommendations" id="4o8-8k-QGx" sceneMemberID="viewController">
-                    <navigationItem key="navigationItem" id="1nt-o8-ewA"/>
-                </viewControllerPlaceholder>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="3kK-XD-3SR" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="2437" y="-405"/>
-        </scene>
-        <!--SearchFilters-->
-        <scene sceneID="l6k-gv-UKY">
-            <objects>
-                <viewControllerPlaceholder storyboardName="SearchFilters" id="tPN-Zt-9NL" sceneMemberID="viewController">
-                    <navigationItem key="navigationItem" id="OmT-pt-Dxs"/>
-                </viewControllerPlaceholder>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="zqV-ek-Obf" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="2408" y="-369"/>
-        </scene>
-        <!--RouteGuidance-->
-        <scene sceneID="tga-HH-XXY">
-            <objects>
-                <viewControllerPlaceholder storyboardName="RouteGuidance" id="X5V-yb-UiJ" sceneMemberID="viewController">
-                    <navigationItem key="navigationItem" id="krL-2I-W3N"/>
-                </viewControllerPlaceholder>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="8Lh-gH-bDz" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="2418" y="-336"/>
-        </scene>
-        <!--RouteSetup-->
-        <scene sceneID="hmJ-Rg-KEO">
-            <objects>
-                <viewControllerPlaceholder storyboardName="RouteSetup" id="1Yg-G2-u3M" sceneMemberID="viewController">
-                    <navigationItem key="navigationItem" id="oAa-Lk-ME0"/>
-                </viewControllerPlaceholder>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="8dS-YC-4uW" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="2402" y="-300"/>
-        </scene>
     </scenes>
-    <resources>
-        <image name="link" catalog="system" width="128" height="128"/>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
-    </resources>
 </document>

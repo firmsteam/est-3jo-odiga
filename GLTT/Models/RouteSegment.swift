@@ -25,5 +25,8 @@ nonisolated struct RouteStep: Equatable, Sendable {
   let expectedTravelTime: TimeInterval?
   let instruction: String?
   let busRide: BusRide?
+
+  /// 버스 경로는 도보와 탑승 구간의 좌표를 각각 표시한다.
+  var polyline: [Coordinate] = []
 }
 
