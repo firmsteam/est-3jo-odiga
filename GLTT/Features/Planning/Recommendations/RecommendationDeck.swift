@@ -10,7 +10,7 @@ struct RecommendationDeck {
   }
 
   private var checkedIDs: Set<String> = []
-  private var skippedCategories: Set<PlaceCategory> = []
+  private var deferredPlaces: [PlaceCategory: [Place]] = [:]
   private var swipedCategories: Set<PlaceCategory> = []
   private let isMaximumRadius: Bool
   private var seenIDs: [PlaceCategory: Set<String>] = [:]
@@ -41,9 +41,25 @@ struct RecommendationDeck {
       RecommendationHours.isClosed(place.openingHours ?? hoursByID[place.id], at: date)
     }
     guard !closed.isEmpty else { return }
-    self.skippedCategories.insert(category)
+    self.deferredPlaces[category, default: []].append(contentsOf: closed)
     let ids = Set(closed.map(\.id))
     self.queues[category]?.removeAll { ids.contains($0.id) }
+  }
+
+  /// 영업시간으로 제외했던 후보만 다시 확인해 넘긴 카드가 되살아나지 않도록 한다.
+  @discardableResult
+  mutating func restoreOpenPlaces(hoursByID: [String: String], at date: Date = Date()) -> Bool {
+    guard let category = self.category, let deferred = self.deferredPlaces[category] else {
+      return false
+    }
+    let reopened = deferred.filter { place in
+      !RecommendationHours.isClosed(place.openingHours ?? hoursByID[place.id], at: date)
+    }
+    guard !reopened.isEmpty else { return false }
+    let ids = Set(reopened.map(\.id))
+    self.deferredPlaces[category]?.removeAll { ids.contains($0.id) }
+    self.queues[category]?.append(contentsOf: reopened)
+    return true
   }
 
   var nextPage: Int? {
@@ -55,7 +71,8 @@ struct RecommendationDeck {
     guard self.nextPage == nil, self.remainingPlaces.isEmpty, let category = self.category else {
       return nil
     }
-    if self.skippedCategories.contains(category), !self.swipedCategories.contains(category) {
+    if self.deferredPlaces[category]?.isEmpty == false,
+       !self.swipedCategories.contains(category) {
       return .outsideHours
     }
     if self.isMaximumRadius { return .maximumRadius }
