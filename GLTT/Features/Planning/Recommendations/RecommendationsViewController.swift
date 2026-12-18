@@ -54,7 +54,16 @@ final class RecommendationsViewController: UIViewController {
   private let service = TourismPlaceService()
   private var request: Task<Void, Never>?
   private var isShowingSelection = false
-  private var shouldResumeSearch = false
+  private enum BottomAction {
+    case filters
+    case resume
+    case refresh
+    case reselect
+  }
+
+  private var bottomAction = BottomAction.filters
+  private var locationRequest: PlanningLocationService?
+  private var searchOrigins: [PlaceCategory: Coordinate] = [:]
   private var categoryButtons: [PlaceCategory: UIButton] = [:]
   private var cards: [PlaceCardView] = []
 
@@ -99,6 +108,7 @@ final class RecommendationsViewController: UIViewController {
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
     self.isShowingSelection = false
+    self.cancelLocationRequest()
     self.request?.cancel()
     self.request = nil
   }
@@ -177,11 +187,16 @@ final class RecommendationsViewController: UIViewController {
   private func showCurrentCategory(checksLeft: Int = Search.maxChecks) {
     self.request?.cancel()
     self.request = nil
-    self.shouldResumeSearch = false
+    self.cancelLocationRequest()
+    self.bottomAction = .filters
+    if self.deck.emptyState(draft: self.draft) == .completed {
+      self.displayCards(state: .completed)
+      return
+    }
     let now = Date()
     self.deck.prioritizeRemaining(hoursByID: self.details.hoursByID, at: now)
     self.deck.removeClosedPlaces(hoursByID: self.details.hoursByID, at: now)
-    self.displayCards()
+    self.displayCards(state: self.deck.emptyState(draft: self.draft))
     guard let category = self.deck.category,
           let origin = self.draft.origin,
           let radius = self.draft.radiusMeters
@@ -195,7 +210,7 @@ final class RecommendationsViewController: UIViewController {
     if !pending.isEmpty {
       guard checksLeft > 0 else {
         if self.deck.readyPlaces.isEmpty {
-          self.shouldResumeSearch = true
+          self.bottomAction = .resume
           self.emptyTitleLabel.text = "지금 방문할 수 있는 장소를 더 찾아볼까요?"
           self.emptyDescriptionLabel.isHidden = true
           self.retryButton.configuration?.title = "계속 찾기"
@@ -211,7 +226,10 @@ final class RecommendationsViewController: UIViewController {
     self.emptyTitleLabel.text = "주변 장소를 찾고 있어요."
     self.emptyDescriptionLabel.isHidden = true
     self.retryButton.isHidden = true
-    let query = RecommendationQuery(category: category, origin: origin, radiusMeters: radius)
+    // 다른 카테고리에서 위치를 갱신해도 이어 받는 페이지의 검색 중심은 유지한다.
+    let center = page == 1 ? origin : self.searchOrigins[category] ?? origin
+    self.searchOrigins[category] = center
+    let query = RecommendationQuery(category: category, origin: center, radiusMeters: radius)
     self.request = Task { [weak self, service, details] in
       do {
         async let nearby = query.fetch(using: service, page: page)
@@ -235,7 +253,7 @@ final class RecommendationsViewController: UIViewController {
       } catch {
         guard !Task.isCancelled, let self, self.deck.category == category else { return }
         self.request = nil
-        self.shouldResumeSearch = true
+        self.bottomAction = .resume
         self.emptyTitleLabel.text = "장소를 불러오지 못했어요."
         self.emptyDescriptionLabel.isHidden = true
         self.retryButton.configuration?.title = "다시 시도"
@@ -270,11 +288,11 @@ final class RecommendationsViewController: UIViewController {
 
   // MARK: - Cards
 
-  private func displayCards() {
-    let places = self.deck.readyPlaces
+  private func displayCards(state: RecommendationDeck.EmptyState?) {
+    let places: ArraySlice<Place> = state == nil ? self.deck.readyPlaces : []
     self.emptyStateView.isHidden = !places.isEmpty
     self.swipeGuideLabel.isHidden = places.isEmpty
-    if let state = self.deck.emptyState {
+    if let state {
       self.configureEmptyState(state)
     }
 
@@ -334,35 +352,94 @@ final class RecommendationsViewController: UIViewController {
   // MARK: - Empty State
 
   private func configureEmptyState(_ state: RecommendationDeck.EmptyState) {
-    self.retryButton.configuration?.title = "탐색 범위 다시 설정"
-    self.retryButton.isHidden = state == .maximumRadius
-    self.emptyDescriptionLabel.isHidden = state == .exhausted
+    let maximum = self.draft.radiusMeters == PlanningDraft.availableRadiiMeters.max()
+    self.bottomAction = .filters
+    self.retryButton.configuration?.title = "거리 다시 선택"
+    self.retryButton.isHidden = false
+    self.emptyDescriptionLabel.isHidden = false
+
     switch state {
+    case .noPlaces:
+      self.emptyTitleLabel.text = "선택한 거리 내에 추천 장소가 없어요"
+      self.emptyDescriptionLabel.text = "거리를 다시 선택해 주세요."
+    case .exhausted:
+      self.emptyTitleLabel.text = "카드를 모두 넘겼어요"
+      self.emptyDescriptionLabel.text = maximum
+        ? "다른 카테고리의 장소를 만나보세요."
+        : "거리를 넓혀서 새로운 장소를 만나보세요."
+      if maximum { self.retryButton.configuration?.title = "카테고리 다시 선택" }
+    case .maximumRadius:
+      self.emptyTitleLabel.text = "이 근처에는 표시할 수 있는 장소가 없어요"
+      self.emptyDescriptionLabel.text = "위치를 옮겨서 다시 시도해주세요."
+      self.retryButton.configuration?.title = "새로 고침"
+      self.bottomAction = .refresh
+    case .completed:
+      self.emptyTitleLabel.text = "이 카테고리의 3가지 선택을 모두 마쳤어요!"
+      self.emptyDescriptionLabel.text = "다음 카테고리의 장소를 선택해보세요."
+      self.retryButton.configuration?.title = "재선택"
+      self.bottomAction = .reselect
     case .outsideHours:
-      let maximum = self.draft.radiusMeters == PlanningDraft.availableRadiiMeters.max()
       self.emptyTitleLabel.text = "지금은 추천할 수 있는 장소가 없어요."
       self.emptyDescriptionLabel.text = maximum
         ? "다른 시간에 다시 시도해주세요."
         : "탐색 범위를 넓히거나 다른 시간에 다시 시도해주세요."
+      self.retryButton.configuration?.title = "탐색 범위 다시 설정"
       self.retryButton.isHidden = maximum
-    case .noPlaces:
-      self.emptyTitleLabel.text = "선택한 범위 내에 추천 장소가 없어요."
-      self.emptyDescriptionLabel.text = "탐색 범위를 다시 설정해주세요."
-    case .exhausted:
-      self.emptyTitleLabel.text = "탐색 범위를 다시 설정해주세요."
-    case .maximumRadius:
-      self.emptyTitleLabel.text = "이 근처에는 표시할 수 있는 장소가 없어요."
-      self.emptyDescriptionLabel.text = "위치를 옮겨서 다시 시도해주세요."
     }
   }
 
   @objc private func retryButtonDidTap() {
-    guard self.navigationController?.topViewController === self else { return }
-    if self.shouldResumeSearch {
-      self.showCurrentCategory()
-    } else {
-      self.navigationController?.popViewController(animated: true)
+    guard self.navigationController?.topViewController === self,
+          self.locationRequest == nil, !self.retryButton.isHidden
+    else {
+      return
     }
+    switch self.bottomAction {
+    case .filters:
+      self.navigationController?.popViewController(animated: true)
+    case .resume:
+      self.showCurrentCategory()
+    case .reselect:
+      guard let category = self.deck.category else { return }
+      self.draft.clearSelections(in: category)
+      self.deck.restartCurrentCategory()
+      self.showCurrentCategory()
+    case .refresh:
+      self.refreshLocation()
+    }
+  }
+
+  private func cancelLocationRequest() {
+    self.locationRequest?.deactivate()
+    self.locationRequest = nil
+  }
+
+  private func refreshLocation() {
+    let service = PlanningLocationService()
+    self.locationRequest = service
+    self.retryButton.isHidden = true
+    self.emptyDescriptionLabel.isHidden = true
+    self.emptyTitleLabel.text = "현재 위치를 확인하고 있어요."
+    service.onStateChange = { [weak self, weak service] state in
+      guard let self, let service, self.locationRequest === service else { return }
+      switch state {
+      case .awaitingAuthorization, .locating:
+        return
+      case .available(let coordinate):
+        self.cancelLocationRequest()
+        self.draft.origin = coordinate
+        self.deck.restartCurrentCategory()
+        self.showCurrentCategory()
+      case .denied, .failed:
+        self.cancelLocationRequest()
+        self.emptyTitleLabel.text = "현재 위치를 확인하지 못했어요."
+        self.emptyDescriptionLabel.text = "위치 권한을 확인하고 다시 시도해주세요."
+        self.emptyDescriptionLabel.isHidden = false
+        self.retryButton.configuration?.title = "다시 시도"
+        self.retryButton.isHidden = false
+      }
+    }
+    service.activate()
   }
 
   // MARK: - Place Selection

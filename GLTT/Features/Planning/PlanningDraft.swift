@@ -48,6 +48,12 @@ nonisolated struct PlanningDraft: Sendable {
     return true
   }
 
+  /// 다시 고르는 카테고리의 선택만 해제한다.
+  mutating func clearSelections(in category: PlaceCategory) {
+    self.likedPlacesByCategory[category] = nil
+    self.selectedPlacesByCategory[category] = nil
+  }
+
   /// Like 목록의 장소만 확정할 수 있다. 다시 선택하면 해당 카테고리의 확정 장소를 교체한다.
   @discardableResult
   mutating func selectPlace(_ place: Place) -> Bool {

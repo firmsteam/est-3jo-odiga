@@ -3,6 +3,7 @@ import Foundation
 /// 카테고리별로 아직 넘기지 않은 카드만 보관한다. Like 목록은 PlanningDraft에서 관리한다.
 struct RecommendationDeck {
   enum EmptyState {
+    case completed
     case outsideHours
     case noPlaces
     case exhausted
@@ -93,16 +94,33 @@ struct RecommendationDeck {
     return self.pages[category]
   }
 
-  var emptyState: EmptyState? {
-    guard self.nextPage == nil, self.remainingPlaces.isEmpty, let category = self.category else {
+  /// 마지막 카드에 좋아요를 누른 경우에도 소진보다 선택 완료가 우선이다.
+  func emptyState(draft: PlanningDraft) -> EmptyState? {
+    guard let category = self.category else { return nil }
+    if draft.likedPlacesByCategory[category]?.count == PlanningDraft.maximumLikesPerCategory {
+      return .completed
+    }
+    guard self.nextPage == nil, self.remainingPlaces.isEmpty else {
       return nil
     }
     if self.deferredPlaces[category]?.isEmpty == false,
        !self.swipedCategories.contains(category) {
       return .outsideHours
     }
-    if self.isMaximumRadius { return .maximumRadius }
-    return self.seenIDs[category]?.isEmpty == false ? .exhausted : .noPlaces
+    if self.seenIDs[category]?.isEmpty == false { return .exhausted }
+    return self.isMaximumRadius ? .maximumRadius : .noPlaces
+  }
+
+  mutating func restartCurrentCategory() {
+    guard let category = self.category else { return }
+    if let seen = self.seenIDs.removeValue(forKey: category) {
+      self.checkedIDs.subtract(seen)
+    }
+    self.swipedCategories.remove(category)
+    self.deferredPlaces[category] = nil
+    self.timeSlots[category] = nil
+    self.queues[category] = []
+    self.pages[category] = 1
   }
 
   init(draft: PlanningDraft) {
