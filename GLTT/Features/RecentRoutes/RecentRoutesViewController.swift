@@ -184,9 +184,10 @@ final class RecentRoutesViewController: UIViewController {
       self.loadRoutes()
     } else {
       if let tabBarController = self.tabBarController,
-         let home = tabBarController.viewControllers?.first(where: { $0 is HomeViewController })
+         let homeNavigation = HomeViewController.homeNavigationController(in: tabBarController)
       {
-        tabBarController.selectedViewController = home
+        homeNavigation.popToRootViewController(animated: false)
+        tabBarController.selectedViewController = homeNavigation
       }
     }
   }

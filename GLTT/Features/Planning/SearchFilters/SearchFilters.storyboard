@@ -3,30 +3,55 @@
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
-        <capability name="Named colors" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
-        <!--Search Filters View Controller-->
+        <!--거리 및 카테고리 선택-->
         <scene sceneID="scene">
             <objects>
-                <viewController id="screen" customClass="SearchFiltersViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController storyboardIdentifier="SearchFiltersViewController" id="screen" customClass="SearchFiltersViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="root">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <viewLayoutGuide key="safeArea" id="safe"/>
                         <color key="backgroundColor" name="backgroundCanvas"/>
                     </view>
+                    <navigationItem key="navigationItem" title="거리 및 카테고리 선택" id="filters-navigation-item"/>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="first-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="140" y="130"/>
         </scene>
+        <!--Search Location Permission Alert-->
+        <scene sceneID="permission-alert-scene">
+            <objects>
+                <viewController storyboardIdentifier="SearchLocationPermissionAlert" modalTransitionStyle="crossDissolve" modalPresentationStyle="overFullScreen" id="permission-alert" customClass="SearchLocationPermissionAlert" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="permission-alert-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <button opaque="NO" contentMode="scaleToFill" fixedFrame="YES" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="permission-alert-close">
+                                <rect key="frame" x="0.0" y="0.0" width="1000" height="1000"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <state key="normal" title="닫기"/>
+                            </button>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="permission-alert-safe"/>
+                    </view>
+                    <connections>
+                        <outlet property="closeButton" destination="permission-alert-close" id="permission-alert-close-outlet"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="permission-alert-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="780" y="130"/>
+        </scene>
     </scenes>
     <resources>
         <namedColor name="backgroundCanvas">
-            <color red="1" green="0.980392" blue="0.952941" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+            <color red="1" green="0.98039215803146362" blue="0.9529411792755127" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>
     </resources>
 </document>

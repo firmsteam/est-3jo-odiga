@@ -22,8 +22,6 @@ final class HomeViewController: UIViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    self.navigationItem.backButtonDisplayMode = .minimal
-
     self.titleLabel.font = self.displayFont(size: 40, textStyle: .largeTitle)
     self.applyTaglineAppearance()
     self.registerForTraitChanges([
@@ -74,6 +72,28 @@ final class HomeViewController: UIViewController {
     guard width > 0, self.subtitleLabel.preferredMaxLayoutWidth != width else { return }
     self.subtitleLabel.preferredMaxLayoutWidth = width
     self.accentLabel.preferredMaxLayoutWidth = width
+  }
+
+  static func homeNavigationController(in tabs: UITabBarController) -> UINavigationController? {
+    tabs.viewControllers?.compactMap { $0 as? UINavigationController }.first {
+      $0.viewControllers.first is HomeViewController
+    }
+  }
+
+  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+    super.prepare(for: segue, sender: sender)
+
+    guard let filters = segue.destination as? SearchFiltersViewController else { return }
+
+    switch segue.identifier {
+    case "showRandomSearchFilters":
+      filters.draft = self.makeRandomDraft()
+    case "showSearchFilters":
+      filters.draft = sender as? PlanningDraft ?? PlanningDraft()
+    default:
+      return
+    }
+    filters.hidesBottomBarWhenPushed = true
   }
 
   private func displayFont(size: CGFloat, textStyle: UIFont.TextStyle) -> UIFont {
@@ -206,35 +226,19 @@ final class HomeViewController: UIViewController {
     }
   }
 
-  @IBAction private func randomButtonDidTap(_ sender: UIButton) {
+  private func makeRandomDraft() -> PlanningDraft {
     var draft = PlanningDraft()
-    guard let radius = PlanningDraft.availableRadiiMeters.randomElement() else { return }
+    guard let radius = PlanningDraft.availableRadiiMeters.randomElement() else { return draft }
 
     let categories = PlaceCategory.allCases.shuffled()
     let count = Int.random(in: 1...categories.count)
     draft.setRadius(radius)
     draft.setCategories(Array(categories.prefix(count)))
-    self.openSearchFilters(draft: draft)
+    return draft
   }
 
-  @IBAction private func startButtonDidTap(_ sender: UIButton) {
-    self.openSearchFilters(draft: PlanningDraft())
-  }
-
-  private func openSearchFilters(draft: PlanningDraft) {
-    let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
-    guard let filters = storyboard.instantiateInitialViewController()
-      as? SearchFiltersViewController
-    else { return }
-
-    filters.draft = draft
-    filters.hidesBottomBarWhenPushed = true
-    if let navigationController = self.navigationController {
-      navigationController.pushViewController(filters, animated: true)
-    } else {
-      let navigationController = UINavigationController(rootViewController: filters)
-      navigationController.modalPresentationStyle = .fullScreen
-      self.present(navigationController, animated: true)
-    }
+  func openSearchFilters(draft: PlanningDraft) {
+    guard self.navigationController?.topViewController === self else { return }
+    self.performSegue(withIdentifier: "showSearchFilters", sender: draft)
   }
 }

@@ -15,6 +15,10 @@ extension SceneDelegate: UIWindowSceneDelegate {
     guard scene is UIWindowScene else { return }
     // 앱 창이 연결될 때 복원한 테마를 창 전체에 적용한다.
     self.window?.overrideUserInterfaceStyle = ThemeStore().theme.interfaceStyle
+    if let tabs = self.window?.rootViewController as? UITabBarController,
+       let homeNavigation = HomeViewController.homeNavigationController(in: tabs) {
+      tabs.selectedViewController = homeNavigation
+    }
   }
 
   func sceneDidDisconnect(_ scene: UIScene) {
