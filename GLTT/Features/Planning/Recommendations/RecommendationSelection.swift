@@ -1,7 +1,9 @@
 /// 장소 확정 화면에 전달할 때 카드 조회 후 도착한 영업시간을 Like 목록에도 반영한다.
 extension PlanningDraft {
-  var hasLikedPlaces: Bool {
-    self.likedPlacesByCategory.values.contains { !$0.isEmpty }
+  var hasLikesInEveryCategory: Bool {
+    !self.selectedCategories.isEmpty && self.selectedCategories.allSatisfy { category in
+      self.likedPlacesByCategory[category]?.isEmpty == false
+    }
   }
 
   func selectionDraft(hoursByID: [String: String]) -> PlanningDraft {
