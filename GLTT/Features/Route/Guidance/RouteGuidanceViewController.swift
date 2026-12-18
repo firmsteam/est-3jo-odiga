@@ -110,6 +110,10 @@ final class RouteGuidanceViewController: UIViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     self.collapsedPanelHeight = self.panelHeightConstraint.constant
+    self.mapView.register(
+      RouteStopAnnotationView.self,
+      forAnnotationViewWithReuseIdentifier: RouteStopAnnotationView.reuseIdentifier
+    )
     self.mapView.delegate = self
     self.mapView.showsCompass = false
     self.configureUserTrackingButton()
@@ -607,24 +611,24 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
   func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
     guard let point = annotation as? RoutePoint else { return nil }
 
-    let identifier = "RoutePoint"
+    if let number = point.stopNumber {
+      let pin = mapView.dequeueReusableAnnotationView(
+        withIdentifier: RouteStopAnnotationView.reuseIdentifier,
+        for: point
+      ) as? RouteStopAnnotationView
+      pin?.configure(number: number, title: point.title, fillColor: self.routeColor(for: number))
+      return pin
+    }
+
+    let identifier = "RouteOrigin"
     let marker = mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
       as? MKMarkerAnnotationView
       ?? MKMarkerAnnotationView(annotation: point, reuseIdentifier: identifier)
     marker.annotation = point
-    marker.glyphText = nil
-    marker.glyphImage = nil
-    if let number = point.stopNumber {
-      marker.markerTintColor = self.routeColor(for: number)
-      marker.glyphTintColor = UIColor(named: "textOnBrand") ?? .white
-      marker.glyphText = String(number)
-      marker.accessibilityLabel = "\(number)번째 방문지, \(point.title ?? "")"
-    } else {
-      marker.markerTintColor = UIColor(named: "locationCurrent") ?? .systemTeal
-      marker.glyphTintColor = .white
-      marker.glyphImage = UIImage(systemName: "location.fill")
-      marker.accessibilityLabel = point.title
-    }
+    marker.markerTintColor = UIColor(named: "locationCurrent") ?? .systemTeal
+    marker.glyphTintColor = .white
+    marker.glyphImage = UIImage(systemName: "location.fill")
+    marker.accessibilityLabel = point.title
     marker.displayPriority = .required
     marker.titleVisibility = .visible
     return marker
