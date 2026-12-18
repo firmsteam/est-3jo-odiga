@@ -16,6 +16,8 @@ final class RouteSetupViewController: UIViewController {
   @IBOutlet private weak var tableView: UITableView!
   @IBOutlet private weak var header: RouteSetupHeader!
 
+  private let startActivityIndicator = UIActivityIndicatorView(style: .medium)
+
   private struct Stop {
     let place: Place
     let distance: Double?
@@ -128,22 +130,44 @@ final class RouteSetupViewController: UIViewController {
   }
 
   private func configureStartButton() {
-    guard let storyboardConfiguration = self.startButton.configuration else { return }
+    guard let button = self.startButton,
+          let storyboardConfiguration = button.configuration
+    else {
+      return
+    }
 
     var configuration = UIButton.Configuration.prominentGlass()
-    if let attributedTitle = storyboardConfiguration.attributedTitle {
-      configuration.attributedTitle = attributedTitle
-    } else {
-      configuration.title = storyboardConfiguration.title
-    }
-    configuration.titleTextAttributesTransformer = storyboardConfiguration
-      .titleTextAttributesTransformer
-    configuration.baseForegroundColor = storyboardConfiguration.baseForegroundColor
     configuration.baseBackgroundColor = storyboardConfiguration.baseBackgroundColor
     configuration.cornerStyle = storyboardConfiguration.cornerStyle
     configuration.buttonSize = storyboardConfiguration.buttonSize
     configuration.contentInsets = storyboardConfiguration.contentInsets
-    self.startButton.configuration = configuration
+    button.configuration = configuration
+
+    let title = UILabel()
+    title.text = storyboardConfiguration.attributedTitle.map { String($0.characters) }
+      ?? storyboardConfiguration.title
+    title.font = RouteSetupTypography.font("Bold", size: 16, style: .body)
+    title.textColor = UIColor(named: "textOnBrand") ?? .label
+    title.textAlignment = .center
+    title.numberOfLines = 0
+    title.adjustsFontForContentSizeCategory = true
+    title.isAccessibilityElement = false
+    button.accessibilityLabel = title.text
+
+    self.startActivityIndicator.color = title.textColor
+    let content = UIStackView(arrangedSubviews: [self.startActivityIndicator, title])
+    content.alignment = .center
+    content.spacing = 8
+    content.isUserInteractionEnabled = false
+    content.translatesAutoresizingMaskIntoConstraints = false
+    button.addSubview(content)
+    NSLayoutConstraint.activate([
+      content.centerXAnchor.constraint(equalTo: button.centerXAnchor),
+      content.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+      content.leadingAnchor.constraint(greaterThanOrEqualTo: button.leadingAnchor, constant: 12),
+      content.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -12),
+      content.topAnchor.constraint(greaterThanOrEqualTo: button.topAnchor, constant: 12),
+    ])
   }
 
   private func configureTableView() {
@@ -217,7 +241,11 @@ final class RouteSetupViewController: UIViewController {
 
   private func updateSavingState() {
     self.startButton.isEnabled = !self.isSavingRoute && self.routePlan != nil
-    self.startButton.configuration?.showsActivityIndicator = self.isSavingRoute
+    if self.isSavingRoute {
+      self.startActivityIndicator.startAnimating()
+    } else {
+      self.startActivityIndicator.stopAnimating()
+    }
     self.tableView.isUserInteractionEnabled = !self.isSavingRoute
   }
 
