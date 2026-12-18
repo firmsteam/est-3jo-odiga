@@ -240,7 +240,7 @@ final class RecommendationsViewController: UIViewController {
         }
         return
       }
-      self.checkHours(Array(pending.prefix(checksLeft)), for: category, checksLeft: checksLeft)
+      self.prepareCards(Array(pending.prefix(checksLeft)), for: category, checksLeft: checksLeft)
       return
     }
 
@@ -285,33 +285,35 @@ final class RecommendationsViewController: UIViewController {
   }
 
   /// 화면에 걸친 카드만 병렬 조회한다. 상세 조회 실패는 영업 여부 미상으로 처리한다.
-  private func checkHours(_ places: [Place], for category: PlaceCategory, checksLeft: Int) {
-    let missing = places.filter {
-      $0.openingHours == nil && self.details.hoursByID[$0.id] == nil
-    }
-    if missing.isEmpty {
-      self.deck.markChecked(places, hoursByID: self.details.hoursByID)
-      self.showCurrentCategory(checksLeft: checksLeft - places.count)
-      return
-    }
+  private func prepareCards(_ places: [Place], for category: PlaceCategory, checksLeft: Int) {
     if self.deck.readyPlaces.isEmpty {
-      self.emptyTitleLabel.text = "영업시간을 확인하고 있어요."
+      self.emptyTitleLabel.text = "장소 정보를 확인하고 있어요."
       self.emptyDescriptionLabel.isHidden = true
       self.retryButton.isHidden = true
     }
     self.request = Task { [weak self, details] in
-      await withTaskGroup(of: Void.self) { group in
-        for place in missing {
+      var images: [String: UIImage] = [:]
+      await withTaskGroup(of: (String, UIImage?).self) { group in
+        for place in places {
           group.addTask {
-            _ = try? await details.openingHours(for: place)
+            guard let image = await details.thumbnail(for: place), !Task.isCancelled else {
+              return (place.id, nil)
+            }
+            if place.openingHours == nil {
+              _ = try? await details.openingHours(for: place)
+            }
+            return (place.id, image)
           }
+        }
+        for await (id, image) in group {
+          images[id] = image
         }
       }
       guard !Task.isCancelled, let self, self.deck.category == category else { return }
       self.request = nil
-      self.deck.markChecked(places, hoursByID: details.hoursByID)
+      self.deck.markChecked(places, images: images, hoursByID: details.hoursByID)
       if self.interaction == .idle {
-        self.showCurrentCategory(checksLeft: checksLeft - places.count)
+        self.showCurrentCategory(checksLeft: checksLeft - images.count)
       }
     }
   }
@@ -337,8 +339,12 @@ final class RecommendationsViewController: UIViewController {
       }
 
       let card = self.cards[index]
-      card.configure(place: place)
-      card.showOpeningHours(place.openingHours ?? self.details.hoursByID[place.id])
+      guard let image = self.deck.images[place.id] else { continue }
+      card.configure(
+        place: place,
+        image: image,
+        hours: place.openingHours ?? self.details.hoursByID[place.id]
+      )
       card.isUserInteractionEnabled = index == 0
       card.accessibilityElementsHidden = index != 0
     }
@@ -608,12 +614,12 @@ final class RecommendationsViewController: UIViewController {
       usedCard.removeFromSuperview()
     }
 
-    // 같은 카테고리에서 다음 카드의 영업시간을 조회 중이면 기존 요청을 이어 쓴다.
+    // 같은 카테고리에서 다음 카드의 정보를 조회 중이면 기존 요청을 이어 쓴다.
     if previous == self.deck.category, self.request != nil,
        self.deck.emptyState(draft: self.draft) != .completed {
       self.displayCards(state: nil)
       if self.deck.readyPlaces.isEmpty {
-        self.emptyTitleLabel.text = "영업시간을 확인하고 있어요."
+        self.emptyTitleLabel.text = "장소 정보를 확인하고 있어요."
         self.emptyDescriptionLabel.isHidden = true
         self.retryButton.isHidden = true
       }
