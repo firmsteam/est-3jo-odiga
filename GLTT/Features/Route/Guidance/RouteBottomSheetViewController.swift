@@ -2,12 +2,12 @@ import UIKit
 
 final class RouteBottomSheetViewController: UIViewController {
 
-  @IBOutlet private weak var arrivalInfoView: UIStackView!
-  @IBOutlet private weak var arrivalTitleLabel: UILabel!
-  @IBOutlet private weak var arrivalValueLabel: UILabel!
-  @IBOutlet private weak var arrivalDetailLabel: UILabel!
+  @IBOutlet private weak var bodyStack: UIStackView!
+  @IBOutlet private weak var etaCard: RouteETACardView!
+  @IBOutlet private weak var routeSummaryLabel: UILabel!
   @IBOutlet private weak var timelineTableView: UITableView!
   @IBOutlet private weak var endGuidanceButton: UIButton!
+  @IBOutlet private var expandedBottomConstraint: NSLayoutConstraint!
 
   var heightRange: (() -> ClosedRange<CGFloat>?)?
   var onHeightChange: ((CGFloat, Bool) -> Void)?
@@ -21,27 +21,22 @@ final class RouteBottomSheetViewController: UIViewController {
 
   private enum Metric {
     static let cornerRadius: CGFloat = 38
-    static let sectionSpacing: CGFloat = 8
-    static let minimumButtonHeight: CGFloat = 44
+    static let collapsedBottomSpacing: CGFloat = 4
   }
 
   private static let rowReuseIdentifier = "RouteTimelineRow"
 
   var minimumSheetHeight: CGFloat {
-    guard self.isViewLoaded, self.arrivalInfoView.bounds.width > 0 else { return 0 }
+    guard self.isViewLoaded, self.etaCard.bounds.width > 0 else { return 0 }
 
-    let headerHeight = self.arrivalInfoView.systemLayoutSizeFitting(
-      CGSize(width: self.arrivalInfoView.bounds.width, height: 0),
+    let cardHeight = self.etaCard.systemLayoutSizeFitting(
+      CGSize(width: self.etaCard.bounds.width, height: UIView.layoutFittingCompressedSize.height),
       withHorizontalFittingPriority: .required,
       verticalFittingPriority: .fittingSizeLevel
     ).height
-    let buttonHeight = max(
-      Metric.minimumButtonHeight,
-      self.endGuidanceButton.intrinsicContentSize.height
-    )
     return ceil(
-      self.arrivalInfoView.frame.minY + headerHeight + buttonHeight
-        + self.view.safeAreaInsets.bottom + Metric.sectionSpacing * 3
+      self.bodyStack.frame.minY + cardHeight
+        + self.view.safeAreaInsets.bottom + Metric.collapsedBottomSpacing
     )
   }
 
@@ -55,12 +50,7 @@ final class RouteBottomSheetViewController: UIViewController {
     sheetLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
     sheetLayer.masksToBounds = true
 
-    self.arrivalTitleLabel.adjustsFontForContentSizeCategory = true
-    self.arrivalValueLabel.adjustsFontForContentSizeCategory = true
-    self.arrivalDetailLabel.adjustsFontForContentSizeCategory = true
-    self.arrivalTitleLabel.textColor = UIColor(named: "textSecondary") ?? .secondaryLabel
-    self.arrivalValueLabel.textColor = UIColor(named: "textPrimary") ?? .label
-    self.arrivalDetailLabel.textColor = UIColor(named: "textSecondary") ?? .secondaryLabel
+    self.routeSummaryLabel.adjustsFontForContentSizeCategory = true
     self.view.backgroundColor = UIColor(named: "backgroundSurface") ?? .systemBackground
 
     self.timelineTableView.dataSource = self
@@ -94,47 +84,46 @@ final class RouteBottomSheetViewController: UIViewController {
   }
 
   private func updateContent() {
-    self.updateArrivalInfo()
+    self.updateETACard()
+    self.updateRouteSummary()
     self.updateExpandedContentVisibility()
     self.timelineTableView.backgroundView?.isHidden = !self.rows.isEmpty
     self.timelineTableView.reloadData()
   }
 
   private func updateExpandedContentVisibility() {
+    self.expandedBottomConstraint.isActive = self.isExpanded
+    self.routeSummaryLabel.isHidden = !self.isExpanded || self.routeSummaryLabel.text == nil
     self.timelineTableView.isHidden = !self.isExpanded
     self.endGuidanceButton.isHidden = !self.isExpanded
   }
 
-  private func updateArrivalInfo() {
-    self.arrivalTitleLabel.text = self.isExpanded ? "다음 장소 도착 예정" : "다음 장소"
+  private func updateETACard() {
+    let nextLeg = self.content?.legs.first
+    self.etaCard.render(
+      destination: nextLeg?.destination.name,
+      arrivalDate: nextLeg == nil ? nil : self.content?.arrivalDate,
+      duration: nextLeg?.segment.map { Self.durationText($0.expectedTravelTime) },
+      statusMessage: self.routeStatusMessage
+    )
+  }
+
+  private func updateRouteSummary() {
     guard let content = self.content,
           let nextLeg = content.legs.first
     else {
-      self.arrivalValueLabel.text = "경로 정보 없음"
-      self.arrivalDetailLabel.isHidden = true
+      self.routeSummaryLabel.text = nil
       return
-    }
-
-    let name = nextLeg.destination.name
-    if self.isExpanded, let arrivalDate = content.arrivalDate {
-      let arrivalTime = arrivalDate.formatted(.dateTime.hour().minute())
-      self.arrivalValueLabel.text = "\(arrivalTime) · \(name)"
-    } else {
-      self.arrivalValueLabel.text = name
     }
 
     var details = [content.transportMode.displayName, "\(content.legs.count)곳"]
     if let segment = nextLeg.segment {
-      details.append("\(Self.durationText(segment.expectedTravelTime)) 후")
       details.append(Self.distanceText(segment.distanceMeters))
-    } else if let statusMessage = self.routeStatusMessage {
-      details.append(statusMessage)
     }
-    if self.isExpanded, let totalTravelTime = content.totalTravelTime {
+    if let totalTravelTime = content.totalTravelTime {
       details.append("전체 이동 \(Self.durationText(totalTravelTime))")
     }
-    self.arrivalDetailLabel.text = details.joined(separator: " · ")
-    self.arrivalDetailLabel.isHidden = false
+    self.routeSummaryLabel.text = details.joined(separator: " · ")
   }
 
   private func updateHandleAccessibility(_ button: UIButton) {
@@ -208,7 +197,6 @@ final class RouteBottomSheetViewController: UIViewController {
   ) {
     self.isExpanded = isExpanded
     self.updateHandleAccessibility(button)
-    self.updateArrivalInfo()
     self.updateExpandedContentVisibility()
 
     let height = isExpanded ? heightRange.upperBound : heightRange.lowerBound
