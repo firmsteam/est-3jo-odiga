@@ -7,41 +7,21 @@
 
 import UIKit
 
-private enum PlaceSelectionColors {
-  static let background = UIColor { traits in
-    traits.userInterfaceStyle == .dark
-      ? UIColor(red: 0.071, green: 0.071, blue: 0.078, alpha: 1)
-      : UIColor(red: 1, green: 0.976, blue: 0.949, alpha: 1)
-  }
-  static let surface = UIColor { traits in
-    traits.userInterfaceStyle == .dark
-      ? UIColor(red: 0.145, green: 0.145, blue: 0.161, alpha: 1)
-      : .secondarySystemBackground
-  }
-  static let accent = UIColor { traits in
-    traits.userInterfaceStyle == .dark
-      ? UIColor(red: 1, green: 0.596, blue: 0.220, alpha: 1)
-      : UIColor(red: 1, green: 0.51, blue: 0.10, alpha: 1)
-  }
-  static let accentText = UIColor { traits in
-    traits.userInterfaceStyle == .dark ? .black : .white
-  }
-  static let border = UIColor { traits in
-    traits.userInterfaceStyle == .dark
-      ? UIColor(red: 0.32, green: 0.32, blue: 0.35, alpha: 1)
-      : .systemGray3
-  }
-}
-
 final class PlaceSelectionViewController: UIViewController {
   private static let routeSetupSegue = "showRouteSetup"
 
   @IBOutlet private weak var backButton: UIButton!
+  @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var progressStack: UIStackView!
+  @IBOutlet private weak var introStack: UIStackView!
+  @IBOutlet private weak var stepLabel: UILabel!
+  @IBOutlet private weak var promptLabel: UILabel!
+  @IBOutlet private weak var hintLabel: UILabel!
   @IBOutlet private weak var categoryScrollView: UIScrollView!
   @IBOutlet private weak var categoryStack: UIStackView!
   @IBOutlet private weak var tableView: UITableView!
   @IBOutlet private weak var emptyLabel: UILabel!
+  @IBOutlet private weak var scrollFadeView: UIImageView!
   @IBOutlet private weak var nextButton: UIButton!
 
   private(set) var draft = PlanningDraft()
@@ -77,7 +57,7 @@ final class PlaceSelectionViewController: UIViewController {
     self.tableView.dataSource = self
     self.tableView.delegate = self
     self.tableView.rowHeight = UITableView.automaticDimension
-    self.tableView.estimatedRowHeight = 76
+    self.tableView.estimatedRowHeight = 86
     self.prepareSelections()
     self.refresh()
   }
@@ -87,36 +67,82 @@ final class PlaceSelectionViewController: UIViewController {
     self.overrideUserInterfaceStyle = ThemeStore().theme.interfaceStyle
   }
 
-  override func viewDidLayoutSubviews() {
-    super.viewDidLayoutSubviews()
-    self.backButton.layer.borderColor = UIColor.systemGray4
-      .resolvedColor(with: self.traitCollection).cgColor
-    for case let button as UIButton in self.categoryStack.arrangedSubviews {
-      button.layer.borderColor = PlaceSelectionColors.border
-        .resolvedColor(with: self.traitCollection).cgColor
-    }
-  }
-
   private func configureAppearance() {
-    self.view.backgroundColor = PlaceSelectionColors.background
-    let orange = PlaceSelectionColors.accent
-    self.backButton.setTitle(nil, for: .normal)
-    self.backButton.setImage(UIImage(systemName: "chevron.left"), for: .normal)
-    self.backButton.tintColor = .label
-    self.backButton.backgroundColor = PlaceSelectionColors.surface
-    self.backButton.layer.cornerRadius = 22
-    self.backButton.layer.borderWidth = 0.5
-    self.backButton.layer.borderColor = UIColor.systemGray4.cgColor
-    for (index, bar) in self.progressStack.arrangedSubviews.enumerated() {
-      bar.backgroundColor = index < 3 ? orange : .systemGray5
-      bar.layer.cornerRadius = 2
-    }
+    var backStyle = UIButton.Configuration.glass()
+    backStyle.image = self.backButton.configuration?.image?.withRenderingMode(.alwaysTemplate)
+    backStyle.baseForegroundColor = .iconPrimary
+    backStyle.cornerStyle = .capsule
+    backStyle.contentInsets = .zero
+    self.backButton.configuration = backStyle
+    self.progressStack.arrangedSubviews.forEach { $0.layer.cornerRadius = 2 }
+    self.configureHeaderTypography()
+    self.categoryStack.distribution = .equalSpacing
+
     self.tableView.backgroundColor = .clear
     self.tableView.separatorStyle = .none
-    self.nextButton.backgroundColor = orange
-    self.nextButton.layer.cornerRadius = 26
-    self.nextButton.setTitleColor(PlaceSelectionColors.accentText, for: .normal)
-    self.nextButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+    self.tableView.contentInsetAdjustmentBehavior = .never
+    self.tableView.contentInset.bottom = 18
+    self.scrollFadeView.image = self.scrollFadeView.image?.withRenderingMode(.alwaysTemplate)
+    self.scrollFadeView.tintColor = .backgroundCanvas
+    self.nextButton.applyRecommendationNextStyle()
+  }
+
+  private func configureHeaderTypography() {
+    let textStyles: [(UILabel, UIFont, UIFont.TextStyle)] = [
+      (self.titleLabel, .recommendationText(17), .headline),
+      (self.stepLabel, .recommendationText(12, weight: "Bold"), .caption1),
+      (self.promptLabel, .recommendationHeading(22), .title2),
+      (self.hintLabel, .recommendationText(14), .callout),
+    ]
+    for (label, font, style) in textStyles {
+      label.font = UIFontMetrics(forTextStyle: style).scaledFont(for: font)
+      label.adjustsFontForContentSizeCategory = true
+    }
+    self.titleLabel.accessibilityTraits.insert(.header)
+    self.introStack.setCustomSpacing(2, after: self.promptLabel)
+
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.minimumLineHeight = 30
+    self.promptLabel.attributedText = NSAttributedString(
+      string: self.promptLabel.text ?? "",
+      attributes: [.paragraphStyle: paragraph, .baselineOffset: 4]
+    )
+
+    let hint = NSMutableAttributedString(string: self.hintLabel.text ?? "")
+    let emphasis = (hint.string as NSString).range(of: "랜덤으로 1곳")
+    if emphasis.location != NSNotFound {
+      hint.addAttribute(.foregroundColor, value: UIColor.textPrimary, range: emphasis)
+    }
+    self.hintLabel.attributedText = hint
+  }
+
+  private func configureChip(_ button: UIButton, for category: PlaceCategory) {
+    let selected = category == self.activeCategory
+    var configuration = UIButton.Configuration.plain()
+    let title: String = switch category {
+    case .restaurant: "식당"
+    case .nature: "자연/힐링"
+    default: category.displayName
+    }
+    configuration.title = title
+    configuration.titleLineBreakMode = .byClipping
+    configuration.baseForegroundColor = selected ? .textOnBrand : .textPrimary
+    configuration.background.backgroundColor = selected ? .brandPrimary : .backgroundSurface
+    configuration.background.strokeColor = selected ? .brandPrimary : .borderDefault
+    configuration.background.strokeWidth = 1.5
+    configuration.cornerStyle = .capsule
+    configuration.buttonSize = .mini
+    configuration.contentInsets = NSDirectionalEdgeInsets(
+      top: 9.5, leading: 17.5, bottom: 9.5, trailing: 17.5
+    )
+    configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+      attributes in
+      var result = attributes
+      result.font = UIFontMetrics(forTextStyle: .callout).scaledFont(for: .recommendationText(14))
+      return result
+    }
+    button.configuration = configuration
+    button.accessibilityTraits = selected ? [.button, .selected] : [.button]
   }
 
   private func prepareSelections() {
@@ -135,26 +161,15 @@ final class PlaceSelectionViewController: UIViewController {
       guard let button = view as? UIButton else { continue }
       button.isHidden = !categories.indices.contains(index)
       guard categories.indices.contains(index) else { continue }
-      let category = categories[index]
-      button.isSelected = category == self.activeCategory
-      button.setTitle(category.displayName, for: .normal)
-      button.setTitleColor(button.isSelected ? PlaceSelectionColors.accentText : .label, for: .normal)
-      button.backgroundColor = button.isSelected
-        ? PlaceSelectionColors.accent
-        : PlaceSelectionColors.surface
-      button.layer.cornerRadius = 22
-      button.layer.borderWidth = button.isSelected ? 0 : 1
-      button.layer.borderColor = PlaceSelectionColors.border.resolvedColor(with: self.traitCollection).cgColor
-      button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
-      button.accessibilityTraits = button.isSelected ? [.button, .selected] : [.button]
+      self.configureChip(button, for: categories[index])
     }
 
     let isEmpty = self.visiblePlaces.isEmpty
     self.categoryScrollView.isHidden = categories.isEmpty
     self.tableView.isHidden = isEmpty
+    self.scrollFadeView.isHidden = isEmpty
     self.emptyLabel.isHidden = !isEmpty
     self.nextButton.isEnabled = self.canProceed
-    self.nextButton.alpha = self.canProceed ? 1 : 0.45
     self.tableView.reloadData()
   }
 
@@ -237,11 +252,12 @@ extension PlaceSelectionViewController: UITableViewDataSource, UITableViewDelega
 }
 
 final class PlaceSelectionCell: UITableViewCell {
-  @IBOutlet private weak var selectionLabel: UILabel!
+  @IBOutlet private weak var radioView: UIImageView!
+  @IBOutlet private weak var rowStack: UIStackView!
   @IBOutlet private weak var nameLabel: UILabel!
   @IBOutlet private weak var hoursLabel: UILabel!
-  @IBOutlet private weak var randomLabel: UILabel!
 
+  private static let rowSpacing: CGFloat = 10
   private let cardView = UIView()
   private var isPlaceSelected = false
 
@@ -249,37 +265,59 @@ final class PlaceSelectionCell: UITableViewCell {
     super.awakeFromNib()
     self.backgroundColor = .clear
     self.contentView.backgroundColor = .clear
+    self.cardView.backgroundColor = .backgroundSurface
     self.cardView.layer.cornerRadius = 20
     self.backgroundView = self.cardView
-    self.nameLabel.font = .systemFont(ofSize: 17, weight: .semibold)
-    self.hoursLabel.font = .systemFont(ofSize: 12)
+    self.radioView.layer.cornerRadius = 11
+    self.rowStack.isLayoutMarginsRelativeArrangement = true
+    self.nameLabel.font = UIFontMetrics(forTextStyle: .headline)
+      .scaledFont(for: .recommendationText(17))
+    self.hoursLabel.font = UIFontMetrics(forTextStyle: .caption1)
+      .scaledFont(for: .recommendationText(12, weight: "Regular"))
+    self.nameLabel.adjustsFontForContentSizeCategory = true
+    self.hoursLabel.adjustsFontForContentSizeCategory = true
+    self.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
+      (cell: PlaceSelectionCell, _) in cell.updateBorderColors()
+    }
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    self.backgroundView?.frame = self.bounds.insetBy(dx: 0, dy: 5)
-    let borderColor: UIColor = self.isPlaceSelected ? .label : .systemGray4
-    self.cardView.layer.borderColor = borderColor.resolvedColor(with: self.traitCollection).cgColor
+    var cardFrame = self.bounds
+    cardFrame.size.height = max(0, cardFrame.height - Self.rowSpacing)
+    self.cardView.frame = cardFrame
   }
 
   func configure(with place: Place, isSelected: Bool, isRandom: Bool) {
     self.isPlaceSelected = isSelected
-    self.cardView.backgroundColor = PlaceSelectionColors.surface
-    self.cardView.layer.borderWidth = isSelected ? 2 : 0.5
-    let borderColor: UIColor = isSelected ? .label : .systemGray4
-    self.cardView.layer.borderColor = borderColor.resolvedColor(with: self.traitCollection).cgColor
-    let hours = place.openingHours
-    let hasHours = hours?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-    self.selectionLabel.text = isSelected ? "◉" : "○"
-    self.selectionLabel.textColor = isSelected ? .label : .systemGray3
+    let borderWidth: CGFloat = isSelected ? 2 : 1
+    let inset = 16 + borderWidth
+    self.cardView.layer.borderWidth = borderWidth
+    self.rowStack.directionalLayoutMargins = NSDirectionalEdgeInsets(
+      top: inset, leading: inset, bottom: inset, trailing: inset
+    )
+    self.radioView.image = isSelected ? UIImage(named: "PlaceSelectionRadioSelected") : nil
+    self.radioView.layer.borderWidth = isSelected ? 0 : 2
+    self.updateBorderColors()
+
     self.nameLabel.text = place.name
-    self.hoursLabel.text = hasHours ? hours : nil
-    self.hoursLabel.isHidden = !hasHours
-    self.randomLabel.isHidden = !isRandom
+    self.hoursLabel.text = place.openingHours.flatMap { hours in
+      let trimmed = hours.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty else { return nil }
+      return trimmed.hasPrefix("영업") ? hours : "영업 \(hours)"
+    }
+    self.hoursLabel.isHidden = self.hoursLabel.text == nil
     self.isAccessibilityElement = true
     self.accessibilityLabel = [
-      place.name, self.hoursLabel.text, isRandom ? self.randomLabel.text : nil,
+      place.name, self.hoursLabel.text, isRandom ? "랜덤 선택" : nil,
     ].compactMap { $0 }.joined(separator: ", ")
     self.accessibilityTraits = isSelected ? [.button, .selected] : [.button]
+  }
+
+  private func updateBorderColors() {
+    let borderColor: UIColor = self.isPlaceSelected ? .borderStrong : .borderSubtle
+    self.cardView.layer.borderColor = borderColor.resolvedColor(with: self.traitCollection).cgColor
+    self.radioView.layer.borderColor = UIColor.borderDefault
+      .resolvedColor(with: self.traitCollection).cgColor
   }
 }
