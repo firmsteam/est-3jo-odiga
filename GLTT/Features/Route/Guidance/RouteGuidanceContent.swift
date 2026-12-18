@@ -13,13 +13,6 @@ struct RouteGuidanceContent {
     var showsPlaceDetails = true
   }
 
-  enum Row {
-    case origin(String)
-    case step(RouteStep)
-    case transfer(String?)
-    case destination(Leg, index: Int)
-  }
-
   let transportMode: TransportMode
   let arrivalDate: Date?
   let legs: [Leg]
@@ -29,26 +22,6 @@ struct RouteGuidanceContent {
     let times = self.legs.compactMap { $0.segment?.expectedTravelTime }
     guard !times.isEmpty, times.count == self.legs.count else { return nil }
     return times.reduce(0, +)
-  }
-
-  var rows: [Row] {
-    guard !self.legs.isEmpty else { return [] }
-
-    var rows: [Row] = [.origin(self.originName)]
-    for (index, leg) in self.legs.enumerated() {
-      var hasTakenBus = false
-      for step in leg.segment?.steps ?? [] {
-        if step.transportMode == .bus {
-          if hasTakenBus {
-            rows.append(.transfer(step.busRide?.stops.first))
-          }
-          hasTakenBus = true
-        }
-        rows.append(.step(step))
-      }
-      rows.append(.destination(leg, index: index))
-    }
-    return rows
   }
 
   nonisolated static func durationText(_ seconds: TimeInterval) -> String {

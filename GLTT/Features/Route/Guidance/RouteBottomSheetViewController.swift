@@ -15,7 +15,6 @@ final class RouteBottomSheetViewController: UIViewController {
 
   private var content: RouteGuidanceContent?
   private var routeStatusMessage: String?
-  private var rows: [RouteGuidanceContent.Row] = []
   private var isExpanded = false
   private var dragStartHeight: CGFloat = 0
 
@@ -24,7 +23,9 @@ final class RouteBottomSheetViewController: UIViewController {
     static let collapsedBottomSpacing: CGFloat = 4
   }
 
-  private static let rowReuseIdentifier = "RouteTimelineRow"
+  private var hasStops: Bool {
+    self.content?.legs.isEmpty == false
+  }
 
   var minimumSheetHeight: CGFloat {
     guard self.isViewLoaded, self.etaCard.bounds.width > 0 else { return 0 }
@@ -57,12 +58,8 @@ final class RouteBottomSheetViewController: UIViewController {
     self.timelineTableView.rowHeight = UITableView.automaticDimension
     self.timelineTableView.contentInsetAdjustmentBehavior = .never
     self.timelineTableView.register(
-      UITableViewCell.self,
-      forCellReuseIdentifier: Self.rowReuseIdentifier
-    )
-    self.timelineTableView.register(
-      RouteWalkingTimelineCell.self,
-      forCellReuseIdentifier: RouteWalkingTimelineCell.reuseIdentifier
+      RouteTimelineCell.self,
+      forCellReuseIdentifier: RouteTimelineCell.reuseIdentifier
     )
 
     let emptyLabel = UILabel()
@@ -81,7 +78,6 @@ final class RouteBottomSheetViewController: UIViewController {
   func render(_ content: RouteGuidanceContent?, statusMessage: String? = nil) {
     self.content = content
     self.routeStatusMessage = statusMessage
-    self.rows = content?.rows ?? []
     guard self.isViewLoaded else { return }
 
     self.updateContent()
@@ -91,7 +87,7 @@ final class RouteBottomSheetViewController: UIViewController {
     self.updateETACard()
     self.updateRouteSummary()
     self.updateExpandedContentVisibility()
-    self.timelineTableView.backgroundView?.isHidden = !self.rows.isEmpty
+    self.timelineTableView.backgroundView?.isHidden = self.hasStops
     self.timelineTableView.reloadData()
   }
 
@@ -196,103 +192,18 @@ final class RouteBottomSheetViewController: UIViewController {
 
 extension RouteBottomSheetViewController: UITableViewDataSource {
   func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-    if self.content?.transportMode == .walking {
-      return self.rows.isEmpty ? 0 : 1
-    }
-    return self.rows.count
+    self.hasStops ? 1 : 0
   }
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-    if let content = self.content, content.transportMode == .walking {
-      let cell = tableView.dequeueReusableCell(
-        withIdentifier: RouteWalkingTimelineCell.reuseIdentifier,
-        for: indexPath
-      )
-      (cell as? RouteWalkingTimelineCell)?.configure(with: content)
-      return cell
-    }
-
     let cell = tableView.dequeueReusableCell(
-      withIdentifier: Self.rowReuseIdentifier,
+      withIdentifier: RouteTimelineCell.reuseIdentifier,
       for: indexPath
     )
-    var configuration = UIListContentConfiguration.subtitleCell()
-    configuration.secondaryTextProperties.numberOfLines = 0
-    configuration.imageProperties.reservedLayoutSize = CGSize(width: 24, height: 24)
-    configuration.imageProperties.tintColor = .secondaryLabel
-
-    switch self.rows[indexPath.row] {
-    case .origin(let name):
-      configuration.text = name
-      configuration.image = UIImage(systemName: "location.circle.fill")
-      configuration.imageProperties.tintColor = UIColor(named: "locationCurrent") ?? .systemTeal
-
-    case .destination(let leg, let index):
-      let place = leg.destination
-      let nextStopLabel = index == 0 ? "다음 목적지" : nil
-      let category = leg.showsPlaceDetails ? place.category.displayName : nil
-      let openingHours = leg.showsPlaceDetails ? place.openingHours : nil
-      let details = [category, openingHours, nextStopLabel]
-      configuration.text = "\(index + 1). \(place.name)"
-      configuration.secondaryText = details.compactMap { $0 }.joined(separator: " · ")
-      configuration.image = UIImage(systemName: "mappin.circle.fill")
-
-    case .transfer(let stop):
-      configuration.text = "환승"
-      configuration.secondaryText = stop
-      configuration.image = UIImage(systemName: "arrow.left.arrow.right")
-
-    case .step(let step):
-      self.configureStep(&configuration, with: step)
+    if let content = self.content {
+      (cell as? RouteTimelineCell)?.configure(with: content)
     }
-
-    cell.contentConfiguration = configuration
-    cell.backgroundConfiguration = .clear()
     return cell
-  }
-
-  private func configureStep(
-    _ configuration: inout UIListContentConfiguration,
-    with step: RouteStep
-  ) {
-    let duration = step.expectedTravelTime.map(RouteGuidanceContent.durationText)
-    let distance = RouteGuidanceContent.distanceText(step.distanceMeters)
-    configuration.text = [step.transportMode.displayName, duration, distance]
-      .compactMap { $0 }
-      .joined(separator: " · ")
-    configuration.secondaryText = step.instruction
-
-    switch step.transportMode {
-    case .walking:
-      configuration.image = UIImage(systemName: "figure.walk")
-      configuration.imageProperties.tintColor = UIColor(named: "transportWalk") ?? .secondaryLabel
-
-    case .bus:
-      configuration.image = UIImage(systemName: "bus.fill")
-      configuration.imageProperties.tintColor = self.busRouteColor(for: step.busRide?.lineType)
-      if let ride = step.busRide {
-        let heading = ["버스 \(ride.lineNumber)", ride.lineType, duration].compactMap { $0 }
-        configuration.text = heading.joined(separator: " · ")
-        if let boarding = ride.stops.first, let alighting = ride.stops.last, ride.stops.count > 1 {
-          let trip = "\(boarding) 승차 → \(alighting) 하차"
-          configuration.secondaryText = "\(trip) · \(ride.stops.count - 1)개 정류장"
-        }
-      }
-
-    case .automobile:
-      configuration.image = UIImage(systemName: "car.fill")
-      configuration.imageProperties.tintColor = UIColor(named: "transportCar") ?? .systemOrange
-    }
-  }
-
-  private func busRouteColor(for lineType: String?) -> UIColor {
-    switch lineType {
-    case "급행": UIColor(named: "busRouteExpress") ?? .systemRed
-    case "간선": UIColor(named: "busRouteTrunk") ?? .systemBlue
-    case "지선": UIColor(named: "busRouteBranch") ?? .systemGreen
-    case "관광지순환", "투어": .systemYellow
-    default: UIColor(named: "transportBus") ?? .systemBlue
-    }
   }
 }
 
