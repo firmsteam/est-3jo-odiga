@@ -45,7 +45,7 @@
                                 <rect key="frame" x="0.0" y="103" width="393" height="516"/>
                                 <subviews>
                                     <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="copy">
-                                        <rect key="frame" x="24" y="20" width="345" height="104"/>
+                                        <rect key="frame" x="24" y="20" width="345" height="116"/>
                                         <subviews>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="귤렁뚱땅" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="title">
                                                 <rect key="frame" x="151.66666666666666" y="0.0" width="41.666666666666657" height="48"/>
@@ -57,27 +57,30 @@
                                                 <nil key="highlightedColor"/>
                                             </label>
                                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="tagline">
-                                                <rect key="frame" x="61.000000000000014" y="56" width="223.33333333333337" height="48"/>
+                                                <rect key="frame" x="17.5" y="56" width="310" height="60"/>
                                                 <subviews>
                                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="제주도에서 어디 갈지 고민될 때는" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="subtitle">
-                                                        <rect key="frame" x="0.0" y="0.0" width="223.33333333333334" height="22"/>
+                                                        <rect key="frame" x="0.0" y="0.0" width="310" height="30"/>
                                                         <constraints>
-                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="subtitle-min-height"/>
+                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="30" id="subtitle-min-height"/>
                                                         </constraints>
                                                         <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
                                                         <color key="textColor" name="textSecondary"/>
                                                         <nil key="highlightedColor"/>
                                                     </label>
                                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="귤려보세요!" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="accent">
-                                                        <rect key="frame" x="0.0" y="22" width="223.33333333333334" height="26"/>
+                                                        <rect key="frame" x="0.0" y="30" width="310" height="30"/>
                                                         <constraints>
-                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="26" id="accent-min-height"/>
+                                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="30" id="accent-min-height"/>
                                                         </constraints>
                                                         <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
                                                         <color key="textColor" name="brandPrimary"/>
                                                         <nil key="highlightedColor"/>
                                                     </label>
                                                 </subviews>
+                                                <constraints>
+                                                    <constraint firstAttribute="width" priority="999" constant="310" id="tagline-width"/>
+                                                </constraints>
                                             </stackView>
                                         </subviews>
                                         <constraints>
@@ -85,13 +88,31 @@
                                             <constraint firstItem="title" firstAttribute="width" relation="lessThanOrEqual" secondItem="copy" secondAttribute="width" id="title-width-fit"/>
                                         </constraints>
                                     </stackView>
+                                    <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="HomeEllipse" translatesAutoresizingMaskIntoConstraints="NO" id="hero-background">
+                                        <rect key="frame" x="46.5" y="186" width="300" height="300"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" secondItem="hero-background" secondAttribute="width" id="hero-aspect"/>
+                                            <constraint firstAttribute="width" priority="999" constant="300" id="hero-width"/>
+                                        </constraints>
+                                    </imageView>
+                                    <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="Mood=Default" translatesAutoresizingMaskIntoConstraints="NO" id="hero-mascot">
+                                        <rect key="frame" x="96.5" y="236" width="200" height="200"/>
+                                    </imageView>
                                 </subviews>
                                 <constraints>
                                     <constraint firstItem="scroll-content" firstAttribute="width" secondItem="scroll-frame" secondAttribute="width" id="content-width"/>
-                                    <constraint firstItem="copy" firstAttribute="bottom" secondItem="scroll-content" secondAttribute="bottom" id="copy-bottom"/>
                                     <constraint firstItem="copy" firstAttribute="leading" secondItem="scroll-content" secondAttribute="leading" constant="24" id="copy-leading"/>
                                     <constraint firstItem="copy" firstAttribute="top" secondItem="scroll-content" secondAttribute="top" constant="20" id="copy-top"/>
                                     <constraint firstItem="copy" firstAttribute="trailing" secondItem="scroll-content" secondAttribute="trailing" constant="-24" id="copy-trailing"/>
+                                    <constraint firstItem="hero-background" firstAttribute="centerX" secondItem="scroll-content" secondAttribute="centerX" id="hero-center"/>
+                                    <constraint firstItem="hero-background" firstAttribute="top" secondItem="copy" secondAttribute="bottom" constant="50" id="hero-top"/>
+                                    <constraint firstItem="hero-background" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="scroll-content" secondAttribute="leading" constant="20" id="hero-leading"/>
+                                    <constraint firstItem="hero-background" firstAttribute="trailing" relation="lessThanOrEqual" secondItem="scroll-content" secondAttribute="trailing" constant="-20" id="hero-trailing"/>
+                                    <constraint firstItem="hero-background" firstAttribute="bottom" secondItem="scroll-content" secondAttribute="bottom" id="hero-bottom"/>
+                                    <constraint firstItem="hero-mascot" firstAttribute="centerX" secondItem="hero-background" secondAttribute="centerX" id="mascot-center-x"/>
+                                    <constraint firstItem="hero-mascot" firstAttribute="centerY" secondItem="hero-background" secondAttribute="centerY" id="mascot-center-y"/>
+                                    <constraint firstItem="hero-mascot" firstAttribute="width" secondItem="hero-background" secondAttribute="width" multiplier="2:3" id="mascot-width"/>
+                                    <constraint firstItem="hero-mascot" firstAttribute="height" secondItem="hero-mascot" secondAttribute="width" id="mascot-aspect"/>
                                 </constraints>
                                 <viewLayoutGuide key="contentLayoutGuide" id="scroll-content"/>
                                 <viewLayoutGuide key="frameLayoutGuide" id="scroll-frame"/>
@@ -146,11 +167,9 @@
                     <simulatedTabBarMetrics key="simulatedBottomBarMetrics"/>
                     <connections>
                         <outlet property="accentLabel" destination="accent" id="out-accent"/>
-                        <outlet property="introStack" destination="copy" id="out-intro-stack"/>
                         <outlet property="randomButton" destination="random" id="out-random"/>
                         <outlet property="startButton" destination="manual" id="out-start"/>
                         <outlet property="subtitleLabel" destination="subtitle" id="out-subtitle"/>
-                        <outlet property="tagline" destination="tagline" id="out-tagline"/>
                         <outlet property="themeButton" destination="theme" id="out-theme"/>
                         <outlet property="titleLabel" destination="title" id="out-title"/>
                         <segue destination="recommendations-reference" kind="show" identifier="showRandomRecommendations" id="home-show-random-recommendations"/>
@@ -182,6 +201,8 @@
         </scene>
     </scenes>
     <resources>
+        <image name="HomeEllipse" width="300" height="300"/>
+        <image name="Mood=Default" width="132" height="140"/>
         <image name="HomeRouteTab" width="24" height="24"/>
         <image name="HomeTheme" width="24" height="24"/>
         <namedColor name="backgroundCanvas">

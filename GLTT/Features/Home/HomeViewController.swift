@@ -2,10 +2,8 @@ import UIKit
 
 final class HomeViewController: UIViewController {
   @IBOutlet private weak var themeButton: UIButton!
-  @IBOutlet private weak var introStack: UIStackView!
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
-  @IBOutlet private weak var tagline: UIStackView!
   @IBOutlet private weak var accentLabel: UILabel!
   @IBOutlet private weak var startButton: UIButton!
   @IBOutlet private weak var randomButton: UIButton!
@@ -15,23 +13,13 @@ final class HomeViewController: UIViewController {
   private var isWaitingForLocationSettings = false
   private var locationService: PlanningLocationService?
 
-  private lazy var taglineWidth: NSLayoutConstraint = {
-    let constraint = self.tagline.widthAnchor.constraint(equalToConstant: 300)
-    constraint.priority = UILayoutPriority(999)
-    constraint.isActive = true
-    return constraint
-  }()
-
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    self.titleLabel.font = self.displayFont(size: 40, textStyle: .largeTitle)
-    self.applyTaglineAppearance()
-    self.registerForTraitChanges([
-      UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self,
-    ]) {
+    self.applyIntroTypography()
+    self.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
       (home: HomeViewController, _: UITraitCollection) in
-      home.applyTaglineAppearance()
+      home.applyIntroTypography()
     }
 
     var themeConfiguration = UIButton.Configuration.glass()
@@ -70,7 +58,6 @@ final class HomeViewController: UIViewController {
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     self.navigationController?.setNavigationBarHidden(true, animated: animated)
-    self.applyTaglineAppearance()
     self.applyTabBarStyle()
     self.updateThemeMenu()
   }
@@ -80,15 +67,6 @@ final class HomeViewController: UIViewController {
     if self.locationService != nil {
       self.finishRandomLocationRequest()
     }
-  }
-
-  override func viewDidLayoutSubviews() {
-    super.viewDidLayoutSubviews()
-
-    let width = min(self.taglineWidth.constant, self.introStack.bounds.width)
-    guard width > 0, self.subtitleLabel.preferredMaxLayoutWidth != width else { return }
-    self.subtitleLabel.preferredMaxLayoutWidth = width
-    self.accentLabel.preferredMaxLayoutWidth = width
   }
 
   static func homeNavigationController(in tabs: UITabBarController) -> UINavigationController? {
@@ -112,37 +90,31 @@ final class HomeViewController: UIViewController {
     }
   }
 
-  private func displayFont(size: CGFloat, textStyle: UIFont.TextStyle) -> UIFont {
-    let font = UIFont(name: "Jua-Regular", size: size) ?? .systemFont(ofSize: size, weight: .bold)
-    return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: font)
+  private func applyIntroTypography() {
+    self.applyDisplayStyle(to: self.titleLabel, size: 40, lineHeight: 48, textStyle: .largeTitle)
+    self.applyDisplayStyle(to: self.subtitleLabel, size: 24, lineHeight: 30, textStyle: .title2)
+    self.applyDisplayStyle(to: self.accentLabel, size: 24, lineHeight: 30, textStyle: .title2)
   }
 
-  private func applyTaglineAppearance() {
-    let isDark = self.traitCollection.userInterfaceStyle == .dark
-    let width: CGFloat = isDark ? 251 : 300
-    self.introStack.spacing = isDark ? 6 : 8
-    self.taglineWidth.constant = width
-    self.subtitleLabel.preferredMaxLayoutWidth = width
-    self.accentLabel.preferredMaxLayoutWidth = width
+  private func applyDisplayStyle(
+    to label: UILabel,
+    size: CGFloat,
+    lineHeight: CGFloat,
+    textStyle: UIFont.TextStyle
+  ) {
+    guard let text = label.text else { return }
 
-    let metrics = UIFontMetrics(forTextStyle: .body)
-    let noto = UIFont(name: "NotoSansKR-Medium", size: 20)
-      ?? .systemFont(ofSize: 20, weight: .medium)
-    let font = metrics.scaledFont(for: noto)
-    let labels: [(UILabel, CGFloat)] = [(self.subtitleLabel, 22), (self.accentLabel, 26)]
-    for (label, lineHeight) in labels {
-      label.font = font
-      guard let text = label.text else { continue }
-      let paragraph = NSMutableParagraphStyle()
-      paragraph.alignment = .center
-      paragraph.lineBreakMode = .byCharWrapping
-      paragraph.minimumLineHeight = metrics.scaledValue(for: lineHeight)
-      paragraph.maximumLineHeight = paragraph.minimumLineHeight
-      label.attributedText = NSAttributedString(
-        string: text,
-        attributes: [.paragraphStyle: paragraph]
-      )
-    }
+    let metrics = UIFontMetrics(forTextStyle: textStyle)
+    let font = UIFont(name: "Jua-Regular", size: size) ?? .systemFont(ofSize: size)
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = .center
+    paragraph.lineBreakMode = .byWordWrapping
+    paragraph.minimumLineHeight = metrics.scaledValue(for: lineHeight)
+    paragraph.maximumLineHeight = paragraph.minimumLineHeight
+    label.attributedText = NSAttributedString(
+      string: text,
+      attributes: [.font: metrics.scaledFont(for: font), .paragraphStyle: paragraph]
+    )
   }
 
   private static func buttonFont() -> UIFont {
