@@ -12,6 +12,9 @@ final class HomeViewController: UIViewController {
 
   private let themeStore = ThemeStore()
   private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
+  private var isWaitingForLocationSettings = false
+  private var locationService: PlanningLocationService?
+
   private lazy var taglineWidth: NSLayoutConstraint = {
     let constraint = self.tagline.widthAnchor.constraint(equalToConstant: 300)
     constraint.priority = UILayoutPriority(999)
@@ -21,8 +24,6 @@ final class HomeViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-
-    self.navigationItem.backButtonDisplayMode = .minimal
 
     self.titleLabel.font = self.displayFont(size: 40, textStyle: .largeTitle)
     self.applyTaglineAppearance()
@@ -57,6 +58,13 @@ final class HomeViewController: UIViewController {
       startConfiguration,
       title: "직접 거리/카테고리 선택 할게요"
     )
+
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(self.sceneDidActivate(_:)),
+      name: UIScene.didActivateNotification,
+      object: nil
+    )
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -67,6 +75,13 @@ final class HomeViewController: UIViewController {
     self.updateThemeMenu()
   }
 
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    if self.locationService != nil {
+      self.finishRandomLocationRequest()
+    }
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
 
@@ -74,6 +89,27 @@ final class HomeViewController: UIViewController {
     guard width > 0, self.subtitleLabel.preferredMaxLayoutWidth != width else { return }
     self.subtitleLabel.preferredMaxLayoutWidth = width
     self.accentLabel.preferredMaxLayoutWidth = width
+  }
+
+  static func homeNavigationController(in tabs: UITabBarController) -> UINavigationController? {
+    tabs.viewControllers?.compactMap { $0 as? UINavigationController }.first {
+      $0.viewControllers.first is HomeViewController
+    }
+  }
+
+  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+    super.prepare(for: segue, sender: sender)
+
+    if segue.identifier == "showRandomRecommendations",
+       let recommendations = segue.destination as? RecommendationsViewController,
+       let draft = sender as? PlanningDraft {
+      recommendations.draft = draft
+      recommendations.hidesBottomBarWhenPushed = true
+    } else if segue.identifier == "showSearchFilters",
+              let filters = segue.destination as? SearchFiltersViewController {
+      filters.draft = sender as? PlanningDraft ?? PlanningDraft()
+      filters.hidesBottomBarWhenPushed = true
+    }
   }
 
   private func displayFont(size: CGFloat, textStyle: UIFont.TextStyle) -> UIFont {
@@ -207,34 +243,108 @@ final class HomeViewController: UIViewController {
   }
 
   @IBAction private func randomButtonDidTap(_ sender: UIButton) {
+    self.requestRandomLocation()
+  }
+
+  private func requestRandomLocation() {
+    guard self.locationService == nil,
+          self.view.window != nil,
+          self.navigationController?.topViewController === self
+    else { return }
+
+    self.randomButton.isEnabled = false
+    self.randomButton.configuration?.showsActivityIndicator = true
+    let service = PlanningLocationService()
+    service.onStateChange = { [weak self] state in
+      self?.updateRandomLocation(state)
+    }
+    self.locationService = service
+    service.activate()
+  }
+
+  private func updateRandomLocation(_ state: PlanningLocationService.State) {
+    switch state {
+    case .awaitingAuthorization:
+      self.randomButton.accessibilityValue = "위치 권한을 확인하는 중이에요."
+    case .locating:
+      self.randomButton.accessibilityValue = "현재 위치를 확인하는 중이에요."
+    case .available(let coordinate):
+      self.finishRandomLocationRequest()
+      var draft = self.makeRandomDraft()
+      draft.origin = coordinate
+      self.performSegue(withIdentifier: "showRandomRecommendations", sender: draft)
+    case .denied:
+      self.finishRandomLocationRequest()
+      self.showRandomLocationPermissionAlert()
+    case .failed:
+      self.finishRandomLocationRequest()
+      self.showRandomLocationRetryAlert()
+    }
+  }
+
+  private func finishRandomLocationRequest() {
+    self.locationService?.deactivate()
+    self.locationService = nil
+    self.randomButton.isEnabled = true
+    self.randomButton.configuration?.showsActivityIndicator = false
+    self.randomButton.accessibilityValue = nil
+  }
+
+  private func showRandomLocationPermissionAlert() {
+    guard self.presentedViewController == nil,
+          let alert = SearchLocationPermissionAlert.make()
+    else { return }
+
+    alert.onSettings = { [weak self, weak alert] in
+      guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+      alert?.dismiss(animated: true) {
+        self?.isWaitingForLocationSettings = true
+        UIApplication.shared.open(url) { didOpen in
+          if !didOpen {
+            self?.isWaitingForLocationSettings = false
+          }
+        }
+      }
+    }
+    self.present(alert, animated: true)
+  }
+
+  private func showRandomLocationRetryAlert() {
+    guard self.presentedViewController == nil else { return }
+    let alert = UIAlertController(
+      title: "위치를 다시 확인해 주세요",
+      message: "아직 현재 위치를 받지 못했어요. 잠시 후 다시 시도해 주세요.",
+      preferredStyle: .alert
+    )
+    alert.addAction(UIAlertAction(title: "닫기", style: .cancel))
+    alert.addAction(UIAlertAction(title: "다시 시도", style: .default) { [weak self] _ in
+      self?.requestRandomLocation()
+    })
+    self.present(alert, animated: true)
+  }
+
+  @objc private func sceneDidActivate(_ notification: Notification) {
+    guard self.isWaitingForLocationSettings,
+          let scene = notification.object as? UIScene,
+          scene === self.viewIfLoaded?.window?.windowScene
+    else { return }
+    self.isWaitingForLocationSettings = false
+    self.requestRandomLocation()
+  }
+
+  private func makeRandomDraft() -> PlanningDraft {
     var draft = PlanningDraft()
-    guard let radius = PlanningDraft.availableRadiiMeters.randomElement() else { return }
+    guard let radius = PlanningDraft.availableRadiiMeters.randomElement() else { return draft }
 
     let categories = PlaceCategory.allCases.shuffled()
     let count = Int.random(in: 1...categories.count)
     draft.setRadius(radius)
     draft.setCategories(Array(categories.prefix(count)))
-    self.openSearchFilters(draft: draft)
+    return draft
   }
 
-  @IBAction private func startButtonDidTap(_ sender: UIButton) {
-    self.openSearchFilters(draft: PlanningDraft())
-  }
-
-  private func openSearchFilters(draft: PlanningDraft) {
-    let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
-    guard let filters = storyboard.instantiateInitialViewController()
-      as? SearchFiltersViewController
-    else { return }
-
-    filters.draft = draft
-    filters.hidesBottomBarWhenPushed = true
-    if let navigationController = self.navigationController {
-      navigationController.pushViewController(filters, animated: true)
-    } else {
-      let navigationController = UINavigationController(rootViewController: filters)
-      navigationController.modalPresentationStyle = .fullScreen
-      self.present(navigationController, animated: true)
-    }
+  func openSearchFilters(draft: PlanningDraft) {
+    guard self.navigationController?.topViewController === self else { return }
+    self.performSegue(withIdentifier: "showSearchFilters", sender: draft)
   }
 }

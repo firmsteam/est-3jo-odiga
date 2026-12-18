@@ -15,7 +15,6 @@ final class SearchFiltersViewController: UIViewController {
   private let locationService = PlanningLocationService()
   private weak var permissionAlert: SearchLocationPermissionAlert?
   private var isOpeningSettings = false
-  private var isReturningHome = false
   private var isShowingRecommendations = false
 
   override func viewDidLoad() {
@@ -60,20 +59,6 @@ final class SearchFiltersViewController: UIViewController {
   // MARK: - Layout
 
   private func configureNavigation() {
-    self.navigationItem.title = "거리 및 카테고리 선택"
-    self.navigationItem.backButtonDisplayMode = .minimal
-
-    let backImage = UIImage(named: "SearchFiltersBack") ?? UIImage(systemName: "chevron.backward")
-    let backButton = UIBarButtonItem(
-      image: backImage?.withRenderingMode(.alwaysTemplate),
-      style: .plain,
-      target: self,
-      action: #selector(self.backButtonDidTap)
-    )
-    backButton.tintColor = UIColor(named: "iconPrimary") ?? .label
-    backButton.accessibilityLabel = "뒤로"
-    self.navigationItem.leftBarButtonItem = backButton
-
     let appearance = UINavigationBarAppearance()
     appearance.configureWithTransparentBackground()
     appearance.titleTextAttributes = [
@@ -387,22 +372,16 @@ final class SearchFiltersViewController: UIViewController {
     self.presentedViewController == nil
       && self.view.window != nil
       && !self.isOpeningSettings
-      && !self.isReturningHome
       && !self.isMovingFromParent
       && !self.isShowingRecommendations
   }
 
   private func showPermissionAlert() {
-    guard self.permissionAlert == nil, self.canPresentLocationAlert else { return }
+    guard self.permissionAlert == nil,
+          self.canPresentLocationAlert,
+          let alert = SearchLocationPermissionAlert.make()
+    else { return }
 
-    let alert = SearchLocationPermissionAlert()
-    alert.onClose = { [weak self, weak alert] in
-      self?.isReturningHome = true
-      alert?.dismiss(animated: true) { [weak self] in
-        self?.permissionAlert = nil
-        self?.backButtonDidTap()
-      }
-    }
     alert.onSettings = { [weak self, weak alert] in
       self?.isOpeningSettings = true
       alert?.dismiss(animated: true) { [weak self] in
@@ -412,15 +391,6 @@ final class SearchFiltersViewController: UIViewController {
     }
     self.permissionAlert = alert
     self.present(alert, animated: true)
-
-    Task { [weak alert] in
-      let servicesEnabled = await Task.detached(priority: .userInitiated) {
-        CLLocationManager.locationServicesEnabled()
-      }.value
-      if !servicesEnabled {
-        alert?.showDeviceLocationInstructions()
-      }
-    }
   }
 
   private func showLocationRetryAlert() {
@@ -456,18 +426,6 @@ final class SearchFiltersViewController: UIViewController {
     self.locationService.refresh()
   }
 
-  @objc private func backButtonDidTap() {
-    self.isReturningHome = true
-    if let navigationController = self.navigationController,
-       navigationController.viewControllers.first !== self {
-      navigationController.popViewController(animated: true)
-    } else if self.navigationController?.presentingViewController != nil {
-      self.navigationController?.dismiss(animated: true)
-    } else {
-      self.dismiss(animated: true)
-    }
-  }
-
   @objc private func retryLocationButtonDidTap() {
     self.locationService.refresh()
   }
@@ -479,7 +437,6 @@ final class SearchFiltersViewController: UIViewController {
   private func showRecommendations() {
     guard self.nextButton.isEnabled,
           !self.isShowingRecommendations,
-          !self.isReturningHome,
           !self.isMovingFromParent,
           let navigationController = self.navigationController,
           navigationController.topViewController === self
@@ -502,23 +459,20 @@ final class SearchFiltersViewController: UIViewController {
 
 // MARK: - Location permission alert
 
-private final class SearchLocationPermissionAlert: UIViewController {
-  var onClose: (() -> Void)?
+final class SearchLocationPermissionAlert: UIViewController {
+  @IBOutlet private weak var closeButton: UIButton!
+
+  static func make() -> SearchLocationPermissionAlert? {
+    UIStoryboard(name: "SearchFilters", bundle: nil).instantiateViewController(
+      withIdentifier: "SearchLocationPermissionAlert"
+    ) as? SearchLocationPermissionAlert
+  }
+
   var onSettings: (() -> Void)?
 
   private let heading = UILabel()
   private let message = UILabel()
   private let actions = UIStackView()
-
-  init() {
-    super.init(nibName: nil, bundle: nil)
-    self.modalPresentationStyle = .overFullScreen
-    self.modalTransitionStyle = .crossDissolve
-  }
-
-  required init?(coder: NSCoder) {
-    nil
-  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -542,15 +496,24 @@ private final class SearchLocationPermissionAlert: UIViewController {
       설정 > 귤렁뚱땅 > 위치에서 위치 접근을 허용해 주세요.
       """)
 
-    let close = self.makeButton(title: "닫기", background: "backgroundSubtle", text: "textPrimary")
-    close.addTarget(self, action: #selector(self.closeDidTap), for: .touchUpInside)
-    let settings = self.makeButton(
+    self.configureButton(
+      self.closeButton,
+      title: "닫기",
+      background: "backgroundSubtle",
+      text: "textPrimary"
+    )
+    self.closeButton.addAction(UIAction { [weak self] _ in
+      self?.dismiss(animated: true)
+    }, for: .touchUpInside)
+    let settings = UIButton(type: .system)
+    self.configureButton(
+      settings,
       title: "설정으로 이동",
       background: "brandPrimary",
       text: "textOnBrand"
     )
     settings.addTarget(self, action: #selector(self.settingsDidTap), for: .touchUpInside)
-    self.actions.addArrangedSubview(close)
+    self.actions.addArrangedSubview(self.closeButton)
     self.actions.addArrangedSubview(settings)
     self.actions.distribution = .fillEqually
     self.actions.spacing = 8
@@ -620,14 +583,22 @@ private final class SearchLocationPermissionAlert: UIViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     UIAccessibility.post(notification: .screenChanged, argument: self.heading)
+    Task { [weak self] in
+      let servicesEnabled = await Task.detached(priority: .userInitiated) {
+        CLLocationManager.locationServicesEnabled()
+      }.value
+      if !servicesEnabled {
+        self?.showDeviceLocationInstructions()
+      }
+    }
   }
 
   override func accessibilityPerformEscape() -> Bool {
-    self.closeDidTap()
+    self.closeButton.sendActions(for: .touchUpInside)
     return true
   }
 
-  func showDeviceLocationInstructions() {
+  private func showDeviceLocationInstructions() {
     self.loadViewIfNeeded()
     self.setMessage("""
       현재 위치 기준으로 주변 장소를 추천하려면 위치 서비스가 필요해요.
@@ -651,7 +622,12 @@ private final class SearchLocationPermissionAlert: UIViewController {
       ? .vertical : .horizontal
   }
 
-  private func makeButton(title: String, background: String, text: String) -> UIButton {
+  private func configureButton(
+    _ button: UIButton,
+    title: String,
+    background: String,
+    text: String
+  ) {
     var configuration = UIButton.Configuration.filled()
     configuration.title = title
     configuration.titleAlignment = .center
@@ -667,14 +643,9 @@ private final class SearchLocationPermissionAlert: UIViewController {
       return attributes
     }
 
-    let button = UIButton(configuration: configuration)
+    button.configuration = configuration
     button.isExclusiveTouch = true
     button.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
-    return button
-  }
-
-  @objc private func closeDidTap() {
-    self.onClose?()
   }
 
   @objc private func settingsDidTap() {
