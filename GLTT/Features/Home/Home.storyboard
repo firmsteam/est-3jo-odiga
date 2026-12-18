@@ -95,6 +95,9 @@
                                             <constraint firstAttribute="width" priority="999" constant="300" id="hero-width"/>
                                         </constraints>
                                     </imageView>
+                                    <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="Mood=Default" translatesAutoresizingMaskIntoConstraints="NO" id="hero-mascot">
+                                        <rect key="frame" x="96.5" y="236" width="200" height="200"/>
+                                    </imageView>
                                 </subviews>
                                 <constraints>
                                     <constraint firstItem="scroll-content" firstAttribute="width" secondItem="scroll-frame" secondAttribute="width" id="content-width"/>
@@ -106,6 +109,10 @@
                                     <constraint firstItem="hero-background" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="scroll-content" secondAttribute="leading" constant="20" id="hero-leading"/>
                                     <constraint firstItem="hero-background" firstAttribute="trailing" relation="lessThanOrEqual" secondItem="scroll-content" secondAttribute="trailing" constant="-20" id="hero-trailing"/>
                                     <constraint firstItem="hero-background" firstAttribute="bottom" secondItem="scroll-content" secondAttribute="bottom" id="hero-bottom"/>
+                                    <constraint firstItem="hero-mascot" firstAttribute="centerX" secondItem="hero-background" secondAttribute="centerX" id="mascot-center-x"/>
+                                    <constraint firstItem="hero-mascot" firstAttribute="centerY" secondItem="hero-background" secondAttribute="centerY" id="mascot-center-y"/>
+                                    <constraint firstItem="hero-mascot" firstAttribute="width" secondItem="hero-background" secondAttribute="width" multiplier="2:3" id="mascot-width"/>
+                                    <constraint firstItem="hero-mascot" firstAttribute="height" secondItem="hero-mascot" secondAttribute="width" id="mascot-aspect"/>
                                 </constraints>
                                 <viewLayoutGuide key="contentLayoutGuide" id="scroll-content"/>
                                 <viewLayoutGuide key="frameLayoutGuide" id="scroll-frame"/>
@@ -195,6 +202,7 @@
     </scenes>
     <resources>
         <image name="HomeEllipse" width="300" height="300"/>
+        <image name="Mood=Default" width="132" height="140"/>
         <image name="HomeRouteTab" width="24" height="24"/>
         <image name="HomeTheme" width="24" height="24"/>
         <namedColor name="backgroundCanvas">
