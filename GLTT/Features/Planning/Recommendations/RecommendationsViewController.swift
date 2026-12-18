@@ -73,6 +73,7 @@ final class RecommendationsViewController: UIViewController {
     case reselect
   }
 
+  private let retryTitleLabel = UILabel()
   private var bottomAction = BottomAction.filters
   private var locationRequest: PlanningLocationService?
   private var searchOrigins: [PlaceCategory: Coordinate] = [:]
@@ -191,17 +192,7 @@ final class RecommendationsViewController: UIViewController {
       .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner
     ]
     self.nextButton.applyRecommendationNextStyle()
-    var retry = UIButton.Configuration.filled()
-    retry.cornerStyle = .capsule
-    retry.baseBackgroundColor = .brandPrimary
-    retry.baseForegroundColor = .textOnBrand
-    retry.contentInsets = .init(top: 11, leading: 12, bottom: 11, trailing: 12)
-    retry.titleTextAttributesTransformer = .init { attributes in
-      var title = attributes
-      title.font = .recommendationText(16, weight: "Bold")
-      return title
-    }
-    self.retryButton.configuration = retry
+    self.retryButton.applyRecommendationRetryStyle(title: self.retryTitleLabel)
   }
 
   // MARK: - Categories
@@ -305,7 +296,7 @@ final class RecommendationsViewController: UIViewController {
           self.bottomAction = .resume
           self.emptyTitleLabel.text = "지금 방문할 수 있는 장소를 더 찾아볼까요?"
           self.emptyDescriptionLabel.isHidden = true
-          self.retryButton.configuration?.title = "계속 찾기"
+          self.setRetryTitle("계속 찾기")
           self.retryButton.isHidden = false
         }
         return
@@ -348,7 +339,7 @@ final class RecommendationsViewController: UIViewController {
         self.bottomAction = .resume
         self.emptyTitleLabel.text = "장소를 불러오지 못했어요."
         self.emptyDescriptionLabel.isHidden = true
-        self.retryButton.configuration?.title = "다시 시도"
+        self.setRetryTitle("다시 시도")
         self.retryButton.isHidden = false
       }
     }
@@ -459,10 +450,15 @@ final class RecommendationsViewController: UIViewController {
 
   // MARK: - Empty State
 
+  private func setRetryTitle(_ title: String) {
+    self.retryTitleLabel.text = title
+    self.retryButton.accessibilityLabel = title
+  }
+
   private func configureEmptyState(_ state: RecommendationDeck.EmptyState) {
     let maximum = self.draft.radiusMeters == PlanningDraft.availableRadiiMeters.max()
     self.bottomAction = .filters
-    self.retryButton.configuration?.title = "거리 다시 선택"
+    self.setRetryTitle("거리 다시 선택")
     self.retryButton.isHidden = false
     self.emptyDescriptionLabel.isHidden = false
 
@@ -475,23 +471,23 @@ final class RecommendationsViewController: UIViewController {
       self.emptyDescriptionLabel.text = maximum
         ? "다른 카테고리의 장소를 만나보세요."
         : "거리를 넓혀서 새로운 장소를 만나보세요."
-      if maximum { self.retryButton.configuration?.title = "카테고리 다시 선택" }
+      if maximum { self.setRetryTitle("카테고리 다시 선택") }
     case .maximumRadius:
       self.emptyTitleLabel.text = "이 근처에는 표시할 수 있는 장소가 없어요"
       self.emptyDescriptionLabel.text = "위치를 옮겨서 다시 시도해주세요."
-      self.retryButton.configuration?.title = "새로 고침"
+      self.setRetryTitle("새로 고침")
       self.bottomAction = .refresh
     case .completed:
       self.emptyTitleLabel.text = "이 카테고리의 3가지 선택을 모두 마쳤어요!"
       self.emptyDescriptionLabel.text = "다음 카테고리의 장소를 선택해보세요."
-      self.retryButton.configuration?.title = "재선택"
+      self.setRetryTitle("재선택")
       self.bottomAction = .reselect
     case .outsideHours:
       self.emptyTitleLabel.text = "지금은 추천할 수 있는 장소가 없어요."
       self.emptyDescriptionLabel.text = maximum
         ? "다른 카테고리를 선택하거나 다른 시간에 다시 시도해주세요."
         : "탐색 범위를 넓히거나 다른 시간에 다시 시도해주세요."
-      self.retryButton.configuration?.title = maximum ? "카테고리 다시 선택" : "탐색 범위 다시 설정"
+      self.setRetryTitle(maximum ? "카테고리 다시 선택" : "탐색 범위 다시 설정")
     }
   }
 
@@ -542,7 +538,7 @@ final class RecommendationsViewController: UIViewController {
         self.emptyTitleLabel.text = "현재 위치를 확인하지 못했어요."
         self.emptyDescriptionLabel.text = "위치 권한을 확인하고 다시 시도해주세요."
         self.emptyDescriptionLabel.isHidden = false
-        self.retryButton.configuration?.title = "다시 시도"
+        self.setRetryTitle("다시 시도")
         self.retryButton.isHidden = false
       }
     }
