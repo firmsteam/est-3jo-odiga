@@ -14,6 +14,8 @@ final class RecommendationsViewController: UIViewController {
   @IBOutlet private weak var swipeGuideLabel: UILabel!
   @IBOutlet private weak var cardContentView: UIView!
   @IBOutlet private weak var nextButton: UIButton!
+  @IBOutlet private weak var completionIcon: UIImageView!
+  @IBOutlet private weak var emptyStack: UIStackView!
   @IBOutlet private weak var emptyStateView: UIView!
   @IBOutlet private weak var emptyTitleLabel: UILabel!
   @IBOutlet private weak var emptyDescriptionLabel: UILabel!
@@ -31,7 +33,7 @@ final class RecommendationsViewController: UIViewController {
 
   private enum Layout {
     static let visibleCardCount = 3
-    static let cardOffset: CGFloat = 12
+    static let cardOffset: CGFloat = 13
     static let maximumRotation: CGFloat = .pi / 18
     static let swipeThreshold: CGFloat = 0.3
     static let returnDuration: TimeInterval = 0.28
@@ -83,13 +85,12 @@ final class RecommendationsViewController: UIViewController {
     super.viewDidLoad()
 
     self.view.tintColor = .textBrand
-    self.nextButton.applyRecommendationStyle()
-    self.retryButton.applyRecommendationStyle()
+    self.configureAppearance()
     self.cardContainerView.layer.cornerRadius = 24
     self.likeCountLabel.layer.cornerRadius = 14
     self.likeCountLabel.clipsToBounds = true
     self.loadingIndicator.hidesWhenStopped = true
-    self.loadingIndicator.color = .textPrimary
+    self.loadingIndicator.color = .textOnBrandMuted
     self.loadingIndicator.accessibilityLabel = "추천 정보 불러오는 중"
     self.loadingIndicator.translatesAutoresizingMaskIntoConstraints = false
     self.cardContainerView.addSubview(self.loadingIndicator)
@@ -120,6 +121,14 @@ final class RecommendationsViewController: UIViewController {
     self.configureCategories()
   }
 
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    let border = UIColor.borderSubtle.resolvedColor(with: self.traitCollection).cgColor
+    for button in self.categoryButtons.values {
+      button.layer.borderColor = border
+    }
+  }
+
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     self.navigationController?.setNavigationBarHidden(false, animated: animated)
@@ -135,6 +144,66 @@ final class RecommendationsViewController: UIViewController {
     self.request = nil
   }
 
+  private func configureAppearance() {
+    let appearance = UINavigationBarAppearance()
+    appearance.configureWithTransparentBackground()
+    appearance.titleTextAttributes = [
+      .font: UIFont.recommendationText(17),
+      .foregroundColor: UIColor.textPrimary
+    ]
+    self.navigationItem.standardAppearance = appearance
+    self.navigationItem.scrollEdgeAppearance = appearance
+    for segment in self.progressStackView.arrangedSubviews {
+      segment.layer.cornerRadius = 2
+    }
+    self.stepLabel.font = .recommendationText(12, weight: "Bold")
+    self.stepLabel.textColor = .textTertiary
+    self.instructionLabel.font = .recommendationHeading(19)
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.minimumLineHeight = 26
+    self.instructionLabel.attributedText = NSAttributedString(
+      string: self.instructionLabel.text ?? "",
+      attributes: [.paragraphStyle: paragraph, .baselineOffset: 3]
+    )
+    self.likeCountLabel.font = .recommendationText(12, weight: "Bold")
+    self.likeCountLabel.backgroundColor = .backgroundElevated
+    self.likeCountLabel.textColor = .textOnElevated
+    self.swipeGuideLabel.font = .recommendationText(12, weight: "Bold")
+    self.swipeGuideLabel.textColor = .textOnBrandMutedSecondary
+    self.emptyStateView.backgroundColor = .backgroundElevated
+    self.emptyTitleLabel.font = .recommendationHeading(18)
+    self.emptyTitleLabel.textColor = .textOnElevated
+    self.emptyDescriptionLabel.font = .recommendationText(14)
+    self.emptyDescriptionLabel.textColor = .textOnElevatedSecondary
+    self.emptyStack.isLayoutMarginsRelativeArrangement = true
+    self.emptyStack.directionalLayoutMargins.top = 12
+    self.emptyStack.spacing = 2
+    self.emptyTitleLabel.heightAnchor.constraint(
+      greaterThanOrEqualToConstant: 22
+    ).isActive = true
+    self.emptyStack.setCustomSpacing(20, after: self.completionIcon)
+    self.emptyStack.setCustomSpacing(16, after: self.emptyDescriptionLabel)
+    self.completionIcon.image = UIImage(named: "RecommendationComplete")
+    self.completionIcon.tintColor = .textOnBrand
+    self.completionIcon.backgroundColor = .brandPrimary
+    self.completionIcon.layer.cornerRadius = 52
+    self.cardContainerView.layer.maskedCorners = [
+      .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner
+    ]
+    self.nextButton.applyRecommendationNextStyle()
+    var retry = UIButton.Configuration.filled()
+    retry.cornerStyle = .capsule
+    retry.baseBackgroundColor = .brandPrimary
+    retry.baseForegroundColor = .textOnBrand
+    retry.contentInsets = .init(top: 11, leading: 12, bottom: 11, trailing: 12)
+    retry.titleTextAttributesTransformer = .init { attributes in
+      var title = attributes
+      title.font = .recommendationText(16, weight: "Bold")
+      return title
+    }
+    self.retryButton.configuration = retry
+  }
+
   // MARK: - Categories
 
   private func configureCategories() {
@@ -146,6 +215,8 @@ final class RecommendationsViewController: UIViewController {
         },
         for: .touchUpInside
       )
+      let width: CGFloat = category == .restaurant || category == .cafe ? 62 : 92
+      button.widthAnchor.constraint(equalToConstant: width).isActive = true
       self.categoryStackView.addArrangedSubview(button)
       self.categoryButtons[category] = button
     }
@@ -163,14 +234,13 @@ final class RecommendationsViewController: UIViewController {
   private func updateCategories() {
     for (category, button) in self.categoryButtons {
       let active = category == self.deck.category
-      var configuration = UIButton.Configuration.filled()
-      configuration.title = category.displayName
-      configuration.cornerStyle = .capsule
-      configuration.baseForegroundColor = active ? .textOnBrandMuted : .textPrimary
-      configuration.baseBackgroundColor = active ? .brandPrimary : .backgroundSubtle
-      configuration.image = active ? UIImage(systemName: "checkmark") : nil
-      configuration.imagePadding = 4
-      button.configuration = configuration
+      let title: String
+      switch category {
+      case .restaurant: title = "식당"
+      case .nature: title = "자연/힐링"
+      default: title = category.displayName
+      }
+      button.applyCategoryTab(title: title, active: active)
       if active {
         button.accessibilityTraits.insert(.selected)
       } else {
@@ -323,7 +393,9 @@ final class RecommendationsViewController: UIViewController {
   private func displayCards(state: RecommendationDeck.EmptyState?) {
     let places: ArraySlice<Place> = state == nil ? self.deck.readyPlaces : []
     self.emptyStateView.isHidden = !places.isEmpty
-    self.swipeGuideLabel.isHidden = places.isEmpty
+    // 시안의 캐릭터 자리는 비워 두고 완료 상태에서만 체크를 표시한다.
+    self.completionIcon.isHidden = state == nil || state == .outsideHours
+    self.completionIcon.alpha = state == .completed ? 1 : 0
     if let state {
       self.configureEmptyState(state)
     }

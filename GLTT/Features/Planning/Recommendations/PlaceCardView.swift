@@ -33,14 +33,21 @@ final class PlaceCardView: UIView {
     super.awakeFromNib()
 
     self.placeImageView.tintColor = .iconSecondary
-    self.passButton.configuration?.baseBackgroundColor = .backgroundSubtle
-    self.likeButton.applyRecommendationStyle()
+    self.backgroundColor = .backgroundElevated
+    self.placeNameLabel.font = .recommendationHeading(22)
+    self.placeNameLabel.textColor = .textOnElevated
+    self.businessHoursTitleLabel.font = .recommendationText(12, weight: "Regular")
+    self.businessHoursTitleLabel.textColor = .textOnElevatedTertiary
+    self.businessHoursLabel.font = .recommendationText(14)
+    self.businessHoursLabel.textColor = .textOnElevatedSecondary
+    self.passButton.applyCardAction(isLike: false)
+    self.likeButton.applyCardAction(isLike: true)
     self.layer.cornerRadius = Self.cornerRadius
-    self.layer.shadowColor = UIColor.black.cgColor
-    self.layer.shadowOpacity = 0.14
+    self.layer.shadowColor = UIColor(red: 0.122, green: 0.102, blue: 0.102, alpha: 1).cgColor
+    self.layer.shadowOpacity = 0.16
     self.layer.shadowRadius = 5
     self.layer.shadowOffset = CGSize(width: 0, height: 4)
-    self.placeImageView.layer.cornerRadius = 16
+    self.placeImageView.layer.cornerRadius = 20
     self.placeImageView.setContentHuggingPriority(.defaultLow, for: .vertical)
     self.placeImageView.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
 
@@ -51,8 +58,18 @@ final class PlaceCardView: UIView {
   func configure(place: Place, image: UIImage, hours: String?) {
     self.placeImageView.contentMode = .scaleAspectFill
     self.placeImageView.image = image
-    self.placeNameLabel.text = place.name
-    self.businessHoursLabel.text = hours
+    self.placeNameLabel.attributedText = NSAttributedString(
+      string: place.name,
+      attributes: [.baselineOffset: -2]
+    )
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.minimumLineHeight = 20
+    paragraph.maximumLineHeight = 20
+    paragraph.lineBreakMode = .byTruncatingTail
+    self.businessHoursLabel.attributedText = NSAttributedString(
+      string: hours ?? "",
+      attributes: [.paragraphStyle: paragraph, .baselineOffset: 1.5]
+    )
     self.businessHoursLabel.isHidden = hours?.isEmpty != false
     self.businessHoursTitleLabel.isHidden = self.businessHoursLabel.isHidden
   }
