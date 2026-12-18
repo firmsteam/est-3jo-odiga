@@ -50,6 +50,22 @@ struct RouteGuidanceContent {
     }
     return rows
   }
+
+  nonisolated static func durationText(_ seconds: TimeInterval) -> String {
+    let minutes = Int((seconds / 60).rounded(.up))
+    if minutes >= 60 {
+      return "\(minutes / 60)시간 \(minutes % 60)분"
+    }
+    return "\(minutes)분"
+  }
+
+  static func distanceText(_ meters: Double) -> String {
+    if meters >= 1_000 {
+      let kilometers = (meters / 1_000).formatted(.number.precision(.fractionLength(0...1)))
+      return "\(kilometers)km"
+    }
+    return "\(meters.formatted(.number.precision(.fractionLength(0))))m"
+  }
 }
 
 #if DEBUG

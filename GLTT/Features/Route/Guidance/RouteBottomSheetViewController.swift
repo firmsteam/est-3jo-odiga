@@ -60,6 +60,10 @@ final class RouteBottomSheetViewController: UIViewController {
       UITableViewCell.self,
       forCellReuseIdentifier: Self.rowReuseIdentifier
     )
+    self.timelineTableView.register(
+      RouteWalkingTimelineCell.self,
+      forCellReuseIdentifier: RouteWalkingTimelineCell.reuseIdentifier
+    )
 
     let emptyLabel = UILabel()
     emptyLabel.text = "표시할 경로가 없습니다."
@@ -103,7 +107,7 @@ final class RouteBottomSheetViewController: UIViewController {
     self.etaCard.render(
       destination: nextLeg?.destination.name,
       arrivalDate: nextLeg == nil ? nil : self.content?.arrivalDate,
-      duration: nextLeg?.segment.map { Self.durationText($0.expectedTravelTime) },
+      duration: nextLeg?.segment.map { RouteGuidanceContent.durationText($0.expectedTravelTime) },
       statusMessage: self.routeStatusMessage
     )
   }
@@ -118,10 +122,10 @@ final class RouteBottomSheetViewController: UIViewController {
 
     var details = [content.transportMode.displayName, "\(content.legs.count)곳"]
     if let segment = nextLeg.segment {
-      details.append(Self.distanceText(segment.distanceMeters))
+      details.append(RouteGuidanceContent.distanceText(segment.distanceMeters))
     }
     if let totalTravelTime = content.totalTravelTime {
-      details.append("전체 이동 \(Self.durationText(totalTravelTime))")
+      details.append("전체 이동 \(RouteGuidanceContent.durationText(totalTravelTime))")
     }
     self.routeSummaryLabel.text = details.joined(separator: " · ")
   }
@@ -129,22 +133,6 @@ final class RouteBottomSheetViewController: UIViewController {
   private func updateHandleAccessibility(_ button: UIButton) {
     let label = self.isExpanded ? "경로 안내 접기" : "경로 안내 펼치기"
     button.accessibilityLabel = label
-  }
-
-  private nonisolated static func durationText(_ seconds: TimeInterval) -> String {
-    let minutes = Int((seconds / 60).rounded(.up))
-    if minutes >= 60 {
-      return "\(minutes / 60)시간 \(minutes % 60)분"
-    }
-    return "\(minutes)분"
-  }
-
-  private static func distanceText(_ meters: Double) -> String {
-    if meters >= 1_000 {
-      let kilometers = (meters / 1_000).formatted(.number.precision(.fractionLength(0...1)))
-      return "\(kilometers)km"
-    }
-    return "\(meters.formatted(.number.precision(.fractionLength(0))))m"
   }
 
   // MARK: - Sheet Interaction
@@ -208,10 +196,22 @@ final class RouteBottomSheetViewController: UIViewController {
 
 extension RouteBottomSheetViewController: UITableViewDataSource {
   func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-    self.rows.count
+    if self.content?.transportMode == .walking {
+      return self.rows.isEmpty ? 0 : 1
+    }
+    return self.rows.count
   }
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    if let content = self.content, content.transportMode == .walking {
+      let cell = tableView.dequeueReusableCell(
+        withIdentifier: RouteWalkingTimelineCell.reuseIdentifier,
+        for: indexPath
+      )
+      (cell as? RouteWalkingTimelineCell)?.configure(with: content)
+      return cell
+    }
+
     let cell = tableView.dequeueReusableCell(
       withIdentifier: Self.rowReuseIdentifier,
       for: indexPath
@@ -255,8 +255,8 @@ extension RouteBottomSheetViewController: UITableViewDataSource {
     _ configuration: inout UIListContentConfiguration,
     with step: RouteStep
   ) {
-    let duration = step.expectedTravelTime.map(Self.durationText)
-    let distance = Self.distanceText(step.distanceMeters)
+    let duration = step.expectedTravelTime.map(RouteGuidanceContent.durationText)
+    let distance = RouteGuidanceContent.distanceText(step.distanceMeters)
     configuration.text = [step.transportMode.displayName, duration, distance]
       .compactMap { $0 }
       .joined(separator: " · ")
