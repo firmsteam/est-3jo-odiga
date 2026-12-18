@@ -56,6 +56,7 @@ final class RouteGuidanceViewController: UIViewController {
   private let mapKitRouteService = MapKitRouteService()
   private lazy var kakaoTransitService = KakaoTransitService()
   private lazy var userTrackingButton = MKUserTrackingButton(mapView: self.mapView)
+  private let userTrackingGlassView = UIVisualEffectView()
   private let routeOverviewButton = UIButton(type: .system)
   private weak var bottomSheet: RouteBottomSheetViewController?
   private var collapsedPanelHeight: CGFloat = 0
@@ -181,30 +182,43 @@ final class RouteGuidanceViewController: UIViewController {
   private func configureUserTrackingButton() {
     self.mapView.showsUserTrackingButton = false
 
+    let effect = UIGlassEffect(style: .regular)
+    effect.isInteractive = true
+    let glassView = self.userTrackingGlassView
+    glassView.effect = effect
+    glassView.cornerConfiguration = .capsule()
+    glassView.translatesAutoresizingMaskIntoConstraints = false
+    glassView.isHidden = true
+    self.view.insertSubview(glassView, belowSubview: self.bottomSheetContainer)
+
     let button = self.userTrackingButton
+    button.tintColor = UIColor(named: "iconPrimary") ?? .label
     button.translatesAutoresizingMaskIntoConstraints = false
-    button.isHidden = true
-    self.view.insertSubview(button, belowSubview: self.bottomSheetContainer)
+    let contentView = glassView.contentView
+    contentView.addSubview(button)
 
     NSLayoutConstraint.activate([
-      button.leadingAnchor.constraint(
+      glassView.leadingAnchor.constraint(
         equalTo: self.view.safeAreaLayoutGuide.leadingAnchor,
         constant: MapControlLayout.horizontalInset
       ),
-      button.bottomAnchor.constraint(
+      glassView.bottomAnchor.constraint(
         equalTo: self.bottomSheetContainer.topAnchor,
         constant: -MapControlLayout.verticalSpacing
       ),
-      button.widthAnchor.constraint(equalToConstant: MapControlLayout.size),
-      button.heightAnchor.constraint(equalToConstant: MapControlLayout.size)
+      glassView.widthAnchor.constraint(equalToConstant: MapControlLayout.size),
+      glassView.heightAnchor.constraint(equalToConstant: MapControlLayout.size),
+      button.topAnchor.constraint(equalTo: contentView.topAnchor),
+      button.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+      button.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+      button.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
     ])
   }
 
   private func configureRouteOverviewButton() {
     let button = self.routeOverviewButton
-    var configuration = UIButton.Configuration.filled()
-    configuration.image = UIImage(systemName: "point.bottomleft.filled.forward.to.point.topright.scurvepath")
-    configuration.baseBackgroundColor = UIColor(named: "backgroundSurface") ?? .systemBackground
+    var configuration = UIButton.Configuration.glass()
+    configuration.image = UIImage(named: "HomeRouteTab")?.withRenderingMode(.alwaysTemplate)
     configuration.baseForegroundColor = UIColor(named: "iconPrimary") ?? .label
     configuration.cornerStyle = .capsule
     configuration.contentInsets = .zero
@@ -233,7 +247,7 @@ final class RouteGuidanceViewController: UIViewController {
     let mapHeight = self.bottomSheetContainer.frame.minY
       - self.view.safeAreaLayoutGuide.layoutFrame.minY
     let hasRoomForButton = mapHeight >= MapControlLayout.size + MapControlLayout.verticalSpacing
-    self.userTrackingButton.isHidden = !self.mapView.showsUserLocation || !hasRoomForButton
+    self.userTrackingGlassView.isHidden = !self.mapView.showsUserLocation || !hasRoomForButton
     self.routeOverviewButton.isHidden = self.routeOverlays.isEmpty || !hasRoomForButton
   }
 
