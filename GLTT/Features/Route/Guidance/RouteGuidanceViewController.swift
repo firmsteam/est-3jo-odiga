@@ -36,6 +36,7 @@ final class RouteGuidanceViewController: UIViewController {
     static let size: CGFloat = 44
     static let horizontalInset: CGFloat = 16
     static let verticalSpacing: CGFloat = 12
+    static let userTrackingRadius: CLLocationDistance = 100
   }
 
   private let locationService = PlanningLocationService()
@@ -53,6 +54,8 @@ final class RouteGuidanceViewController: UIViewController {
   private var routeTask: Task<Void, Never>?
   private var isGuidanceVisible = false
   private var didFinishRouteLoad = false
+  private var isFollowingUserLocation = false
+  private var lastFollowedCoordinate: Coordinate?
   private var lastArrivalTimestamp = Date.distantPast
 
   private var routeOrigin: Coordinate?
@@ -115,6 +118,7 @@ final class RouteGuidanceViewController: UIViewController {
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
     self.isGuidanceVisible = false
+    self.setUserTracking(false)
     self.locationService.deactivate()
     self.mapView.showsUserLocation = false
     self.updateMapControlsVisibility()
@@ -175,6 +179,11 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func configureUserTrackingButton() {
     self.mapView.showsUserTrackingButton = false
+    let mapPan = UIPanGestureRecognizer(target: self, action: #selector(self.mapDidPan(_:)))
+    mapPan.maximumNumberOfTouches = 1
+    mapPan.cancelsTouchesInView = false
+    mapPan.delegate = self
+    self.mapView.addGestureRecognizer(mapPan)
 
     let effect = UIGlassEffect(style: .regular)
     effect.isInteractive = true
@@ -213,15 +222,58 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func updateUserTrackingButton() {
-    let isFollowing = self.mapView.userTrackingMode == .follow
+    let isFollowing = self.isFollowingUserLocation
     let symbolName = isFollowing ? "location.fill" : "location"
     self.userTrackingButton.setImage(UIImage(systemName: symbolName), for: .normal)
     self.userTrackingButton.accessibilityValue = isFollowing ? "추적 중" : "추적 꺼짐"
   }
 
   @objc private func userTrackingButtonDidTap() {
-    let mode: MKUserTrackingMode = self.mapView.userTrackingMode == .follow ? .none : .follow
-    self.mapView.setUserTrackingMode(mode, animated: true)
+    self.setUserTracking(!self.isFollowingUserLocation)
+  }
+
+  @objc private func mapDidPan(_ gesture: UIPanGestureRecognizer) {
+    if gesture.state == .began && self.isFollowingUserLocation {
+      self.setUserTracking(false)
+    }
+  }
+
+  private func setUserTracking(_ enabled: Bool) {
+    self.isFollowingUserLocation = enabled
+    self.lastFollowedCoordinate = nil
+    self.updateUserTrackingButton()
+    if enabled {
+      self.followUserLocation(self.mapView.userLocation.location)
+    }
+  }
+
+  private func followUserLocation(_ location: CLLocation?) {
+    guard self.isFollowingUserLocation,
+          let location,
+          location.horizontalAccuracy >= 0,
+          CLLocationCoordinate2DIsValid(location.coordinate)
+    else {
+      return
+    }
+
+    let coordinate = location.coordinate
+    let current = Coordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+    let previous = self.lastFollowedCoordinate
+    guard current != previous else { return }
+    self.lastFollowedCoordinate = current
+
+    if previous != nil {
+      self.mapView.setCenter(coordinate, animated: true)
+      return
+    }
+
+    let diameter = MapControlLayout.userTrackingRadius * 2
+    let region = MKCoordinateRegion(
+      center: coordinate,
+      latitudinalMeters: diameter,
+      longitudinalMeters: diameter
+    )
+    self.mapView.setRegion(region, animated: true)
   }
 
   private func configureRouteOverviewButton() {
@@ -261,7 +313,7 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   @objc private func routeOverviewButtonDidTap() {
-    self.mapView.setUserTrackingMode(.none, animated: false)
+    self.setUserTracking(false)
     self.showRouteOverview(animated: true)
   }
 
@@ -272,6 +324,7 @@ final class RouteGuidanceViewController: UIViewController {
     case .locating, .available:
       self.mapView.showsUserLocation = true
     case .awaitingAuthorization, .denied:
+      self.setUserTracking(false)
       self.mapView.showsUserLocation = false
     case .failed:
       break
@@ -387,7 +440,7 @@ final class RouteGuidanceViewController: UIViewController {
       self.didFinishRouteLoad = true
       self.routeStatus = firstIssue
       self.renderBottomSheet()
-      if self.mapView.userTrackingMode == .none {
+      if !self.isFollowingUserLocation {
         self.showRouteOverview(animated: true)
       }
     }
@@ -657,23 +710,16 @@ final class RouteGuidanceViewController: UIViewController {
 // MARK: - MKMapViewDelegate
 
 extension RouteGuidanceViewController: MKMapViewDelegate {
-  func mapView(
-    _ mapView: MKMapView,
-    didChange mode: MKUserTrackingMode,
-    animated: Bool
-  ) {
-    self.updateUserTrackingButton()
-  }
-
   func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
     guard self.isGuidanceVisible,
           mapView.showsUserLocation,
-          self.routeContent?.nextLeg != nil,
           let location = userLocation.location,
           location.horizontalAccuracy >= 0
     else {
       return
     }
+    self.followUserLocation(location)
+    guard self.routeContent?.nextLeg != nil else { return }
     if self.advanceRouteIfArrived(at: location) { return }
 
     #if targetEnvironment(simulator)
@@ -745,6 +791,17 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     marker.displayPriority = .required
     marker.titleVisibility = .visible
     return marker
+  }
+}
+
+// MARK: - UIGestureRecognizerDelegate
+
+extension RouteGuidanceViewController: UIGestureRecognizerDelegate {
+  func gestureRecognizer(
+    _ gestureRecognizer: UIGestureRecognizer,
+    shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+  ) -> Bool {
+    true
   }
 }
 
