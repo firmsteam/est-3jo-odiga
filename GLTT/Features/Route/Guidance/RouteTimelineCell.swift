@@ -205,8 +205,7 @@ final class RouteTimelineCell: UITableViewCell {
 
     let details = UIStackView(arrangedSubviews: [title])
     details.axis = .vertical
-    if leg.showsPlaceDetails,
-       let hours = place.openingHours?.trimmingCharacters(in: .whitespacesAndNewlines),
+    if let hours = place.openingHours?.trimmingCharacters(in: .whitespacesAndNewlines),
        !hours.isEmpty {
       let summary = hours.hasPrefix("영업") ? hours : "영업 \(hours)"
       details.addArrangedSubview(Self.makeDetailLabel(summary))
