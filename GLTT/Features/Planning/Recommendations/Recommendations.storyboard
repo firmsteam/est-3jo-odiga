@@ -111,6 +111,19 @@
                                                                     <constraint firstAttribute="height" constant="104" priority="999" id="emp-Cn-002"/>
                                                                 </constraints>
                                                             </imageView>
+                                                            <view hidden="YES" userInteractionEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Art-001" userLabel="Empty State Mascot">
+                                                                <subviews>
+                                                                    <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="Mood=Oops" horizontalCompressionResistancePriority="250" verticalCompressionResistancePriority="250" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Art-002"/>
+                                                                </subviews>
+                                                                <constraints>
+                                                                    <constraint firstAttribute="height" constant="120" priority="749" id="emp-Art-003"/>
+                                                                    <constraint firstAttribute="width" secondItem="emp-Art-001" secondAttribute="height" id="emp-Art-004"/>
+                                                                    <constraint firstItem="emp-Art-002" firstAttribute="centerX" secondItem="emp-Art-001" secondAttribute="centerX" constant="0.5" id="emp-Art-005"/>
+                                                                    <constraint firstItem="emp-Art-002" firstAttribute="centerY" secondItem="emp-Art-001" secondAttribute="centerY" id="emp-Art-006"/>
+                                                                    <constraint firstItem="emp-Art-002" firstAttribute="width" secondItem="emp-Art-001" secondAttribute="width" multiplier="11:10" id="emp-Art-007"/>
+                                                                    <constraint firstItem="emp-Art-002" firstAttribute="height" secondItem="emp-Art-001" secondAttribute="height" multiplier="7:6" id="emp-Art-008"/>
+                                                                </constraints>
+                                                            </view>
                                                             <label opaque="NO" userInteractionEnabled="NO" text="선택한 범위 내에 추천 장소가 없어요." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="emp-Tt-001" userLabel="Message Label">
                                                                 <rect key="frame" x="37" y="106" width="152" height="20.33333333333333"/>
                                                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="17"/>
@@ -197,6 +210,7 @@
                     <navigationItem key="navigationItem" title="랜덤 추천" largeTitleDisplayMode="never" id="hKe-NI-4QU"/>
                     <connections>
                         <outlet property="completionIcon" destination="emp-Im-001" id="emp-Im-002"/>
+                        <outlet property="emptyMascot" destination="emp-Art-001" id="emp-Art-009"/>
                         <outlet property="emptyStack" destination="emp-St-001" id="emp-St-002"/>
                         <outlet property="emptyStateView" destination="emp-Vw-001" id="emp-Vw-002"/>
                         <outlet property="emptyTitleLabel" destination="emp-Tt-001" id="emp-Tt-002"/>
@@ -220,6 +234,7 @@
         </scene>
     </scenes>
     <resources>
+        <image name="Mood=Oops" width="132" height="140"/>
         <image name="photo" catalog="system" width="128" height="96"/>
         <namedColor name="backgroundBrandMuted">
             <color red="1.00000000" green="0.76078431" blue="0.53725490" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
