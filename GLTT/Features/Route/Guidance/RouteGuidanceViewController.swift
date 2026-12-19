@@ -119,6 +119,7 @@ final class RouteGuidanceViewController: UIViewController {
     self.mapView.showsCompass = false
     self.configureUserTrackingButton()
     self.configureRouteOverviewButton()
+    self.configureBottomSheetBackground()
     self.locationService.onStateChange = { [weak self] state in
       self?.locationDidChange(state)
     }
@@ -169,6 +170,28 @@ final class RouteGuidanceViewController: UIViewController {
     bottomSheet.onEndGuidance = { [weak self] in self?.endGuidance() }
 
     self.renderBottomSheet()
+  }
+
+  private func configureBottomSheetBackground() {
+    let effect = UIGlassEffect(style: .regular)
+    let surfaceColor = UIColor(named: "backgroundSurface") ?? .systemBackground
+    effect.tintColor = UIColor { traits in
+      let opacity: CGFloat = traits.userInterfaceStyle == .dark ? 0.7 : 0.35
+      return surfaceColor.resolvedColor(with: traits).withAlphaComponent(opacity)
+    }
+
+    let glassView = UIVisualEffectView(effect: effect)
+    glassView.cornerConfiguration = RouteBottomSheetViewController.sheetCorners
+    glassView.isUserInteractionEnabled = false
+    glassView.translatesAutoresizingMaskIntoConstraints = false
+    self.view.insertSubview(glassView, belowSubview: self.bottomSheetContainer)
+
+    NSLayoutConstraint.activate([
+      glassView.topAnchor.constraint(equalTo: self.bottomSheetContainer.topAnchor),
+      glassView.leadingAnchor.constraint(equalTo: self.bottomSheetContainer.leadingAnchor),
+      glassView.trailingAnchor.constraint(equalTo: self.bottomSheetContainer.trailingAnchor),
+      glassView.bottomAnchor.constraint(equalTo: self.bottomSheetContainer.bottomAnchor),
+    ])
   }
 
   // MARK: - Map Controls
