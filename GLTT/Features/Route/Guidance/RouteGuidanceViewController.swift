@@ -30,6 +30,14 @@ final class RouteGuidanceViewController: UIViewController {
   private struct RouteLine {
     let stopNumber: Int
     let isDashed: Bool
+    let section: RouteGuidancePath.Section
+  }
+
+  private enum RouteMatching {
+    static let maximumAccuracy: CLLocationAccuracy = 60
+    static let minimumTolerance: CLLocationDistance = 25
+    static let minimumSearchAdvance: CLLocationDistance = 65
+    static let maximumSpeed: CLLocationSpeed = 50
   }
 
   private enum MapControlLayout {
@@ -61,11 +69,13 @@ final class RouteGuidanceViewController: UIViewController {
     let originalOriginPinWasVisible: Bool
     let originalUserLocationWasVisible: Bool
     let originalArrivalTimestamp: Date
+    let originalRouteDistance: CLLocationDistance
+    let originalMatchedLocation: CLLocation?
   }
 
   private struct DebugRouteCursor {
     let stopIndex: Int
-    let path: DebugRoutePlaybackPath
+    let path: RouteGuidancePath
     var distance: CLLocationDistance = 0
   }
 
@@ -97,6 +107,9 @@ final class RouteGuidanceViewController: UIViewController {
   private var routeOrigin: Coordinate?
   private var routePoints: [RoutePoint] = []
   private var routeOverlays: [MKPolyline: RouteLine] = [:]
+  private var activeRoutePath: RouteGuidancePath?
+  private var activeRouteDistance: CLLocationDistance = 0
+  private var lastMatchedRouteLocation: CLLocation?
 
   private static let arrivalRadius: CLLocationDistance = 50
   private static let maximumArrivalLocationAge: TimeInterval = 30
@@ -646,41 +659,96 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func showSegment(_ segment: RouteSegment, mode: TransportMode, stopNumber: Int) {
-    if mode == .bus {
-      for step in segment.steps {
-        self.showPolyline(
-          step.polyline,
-          stopNumber: stopNumber,
-          isDashed: step.transportMode == .walking
-        )
+    guard let path = RouteGuidancePath(segment: segment, mode: mode) else { return }
+
+    let isActive = stopNumber == self.nextStopNumber
+    if isActive {
+      self.activeRoutePath = path
+    }
+    for section in path.sections {
+      let overlay = section.polyline
+      self.routeOverlays[overlay] = RouteLine(
+        stopNumber: stopNumber,
+        isDashed: mode == .bus && section.transportMode == .walking,
+        section: section
+      )
+      if isActive {
+        self.mapView.addOverlay(overlay, level: .aboveRoads)
+      } else {
+        self.mapView.insertOverlay(overlay, at: 0, level: .aboveRoads)
       }
-    } else {
-      self.showPolyline(segment.polyline, stopNumber: stopNumber)
     }
-    #if DEBUG
-    if stopNumber == self.nextStopNumber {
+    if isActive {
+      if self.mapView.showsUserLocation, let location = self.mapView.userLocation.location {
+        self.updateRouteProgress(at: location)
+      }
+      #if DEBUG
       self.prepareDebugRouteCursor()
+      #endif
     }
-    #endif
     self.updateMapControlsVisibility()
   }
 
-  private func showPolyline(
-    _ points: [Coordinate],
-    stopNumber: Int,
-    isDashed: Bool = false
+  private func canMatchRouteLocation(_ location: CLLocation) -> Bool {
+    CLLocationCoordinate2DIsValid(location.coordinate)
+      && (0...RouteMatching.maximumAccuracy).contains(location.horizontalAccuracy)
+      && abs(location.timestamp.timeIntervalSinceNow) <= Self.maximumArrivalLocationAge
+  }
+
+  @discardableResult
+  private func updateRouteProgress(at location: CLLocation) -> Bool {
+    guard let path = self.activeRoutePath, self.canMatchRouteLocation(location) else {
+      return false
+    }
+
+    let tolerance = max(RouteMatching.minimumTolerance, location.horizontalAccuracy)
+    let lowerBound = max(0, self.activeRouteDistance - tolerance)
+    var upperBound = path.length
+    if let previous = self.lastMatchedRouteLocation {
+      let elapsed = location.timestamp.timeIntervalSince(previous.timestamp)
+      guard elapsed > 0 else { return true }
+
+      let advance = max(
+        RouteMatching.minimumSearchAdvance,
+        elapsed * RouteMatching.maximumSpeed,
+        location.distance(from: previous) * 2 + tolerance
+      )
+      upperBound = min(path.length, self.activeRouteDistance + advance)
+    }
+
+    guard let distance = path.distance(
+      near: location.coordinate,
+      within: lowerBound...upperBound,
+      tolerance: tolerance
+    ) else {
+      return false
+    }
+
+    self.lastMatchedRouteLocation = location
+    self.setActiveRouteDistance(max(self.activeRouteDistance, distance))
+    return true
+  }
+
+  private func setActiveRouteDistance(_ distance: CLLocationDistance) {
+    guard let path = self.activeRoutePath else { return }
+    self.activeRouteDistance = min(max(0, distance), path.length)
+    for section in path.sections {
+      guard let renderer = self.mapView.renderer(for: section.polyline) as? MKPolylineRenderer
+      else {
+        continue
+      }
+      self.trimRouteRenderer(renderer, section: section)
+    }
+  }
+
+  private func trimRouteRenderer(
+    _ renderer: MKPolylineRenderer,
+    section: RouteGuidancePath.Section
   ) {
-    guard points.count > 1 else { return }
-    let coordinates = points.map {
-      CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
-    }
-    let overlay = MKPolyline(coordinates: coordinates, count: coordinates.count)
-    self.routeOverlays[overlay] = RouteLine(stopNumber: stopNumber, isDashed: isDashed)
-    if stopNumber == self.nextStopNumber {
-      self.mapView.addOverlay(overlay, level: .aboveRoads)
-    } else {
-      self.mapView.insertOverlay(overlay, at: 0, level: .aboveRoads)
-    }
+    let start = section.strokeStart(at: self.activeRouteDistance)
+    guard renderer.strokeStart != start else { return }
+    renderer.strokeStart = start
+    renderer.alpha = start < 1 ? 1 : 0
   }
 
   private func routeColor(for stopNumber: Int) -> UIColor {
@@ -693,6 +761,9 @@ final class RouteGuidanceViewController: UIViewController {
   private func clearRouteOverlays() {
     self.mapView.removeOverlays(Array(self.routeOverlays.keys))
     self.routeOverlays.removeAll()
+    self.activeRoutePath = nil
+    self.activeRouteDistance = 0
+    self.lastMatchedRouteLocation = nil
     self.updateMapControlsVisibility()
   }
 
@@ -818,8 +889,10 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     self.followUserLocation(location)
     guard self.routeContent?.nextLeg != nil else { return }
     if self.advanceRouteIfArrived(at: location) { return }
+    if self.updateRouteProgress(at: location) { return }
 
     #if targetEnvironment(simulator)
+    guard self.canMatchRouteLocation(location) else { return }
     let coordinate = Coordinate(
       latitude: location.coordinate.latitude,
       longitude: location.coordinate.longitude
@@ -846,6 +919,9 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     renderer.lineWidth = 5
     renderer.lineCap = .round
     renderer.lineJoin = .round
+    if line.stopNumber == self.nextStopNumber {
+      self.trimRouteRenderer(renderer, section: line.section)
+    }
     return renderer
   }
 
@@ -901,7 +977,7 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
 
 private extension RouteGuidanceViewController {
   var hasDebugPlaybackPath: Bool {
-    self.routeOverlays.values.contains { $0.stopNumber == self.nextStopNumber }
+    self.activeRoutePath != nil
   }
 
   var canPlayDebugRoute: Bool {
@@ -992,9 +1068,12 @@ private extension RouteGuidanceViewController {
       originalRouteWasLoaded: self.didFinishRouteLoad,
       originalOriginPinWasVisible: self.routePoints.contains { $0.stopNumber == nil },
       originalUserLocationWasVisible: self.mapView.showsUserLocation,
-      originalArrivalTimestamp: self.lastArrivalTimestamp
+      originalArrivalTimestamp: self.lastArrivalTimestamp,
+      originalRouteDistance: self.activeRouteDistance,
+      originalMatchedLocation: self.lastMatchedRouteLocation
     )
     self.mapView.showsUserLocation = false
+    self.setActiveRouteDistance(0)
     self.setUserTracking(true)
     self.updateMapControlsVisibility()
   }
@@ -1068,6 +1147,7 @@ private extension RouteGuidanceViewController {
       guard let distance = cursor.path.boardingDistance(after: cursor.distance) else { return }
       cursor.distance = distance
       self.debugRouteCursor = cursor
+      self.setActiveRouteDistance(distance)
       self.updateDebugLocation(cursor.path.coordinate(at: distance))
     } else {
       let location = self.updateDebugLocation(CLLocationCoordinate2D(
@@ -1081,13 +1161,11 @@ private extension RouteGuidanceViewController {
 
   func prepareDebugRouteCursor() {
     guard self.debugRouteSession != nil, self.debugRouteCursor == nil,
-          self.hasDebugPlaybackPath, let content = self.routeContent,
-          let segment = content.nextLeg?.segment,
-          let path = DebugRoutePlaybackPath(segment: segment, mode: content.transportMode)
+          let path = self.activeRoutePath
     else {
       return
     }
-    self.debugRouteCursor = DebugRouteCursor(stopIndex: content.nextStopIndex, path: path)
+    self.debugRouteCursor = DebugRouteCursor(stopIndex: self.nextStopIndex, path: path)
     self.debugPlaybackTickTime = ProcessInfo.processInfo.systemUptime
   }
 
@@ -1102,10 +1180,11 @@ private extension RouteGuidanceViewController {
     let now = ProcessInfo.processInfo.systemUptime
     let elapsed = now - self.debugPlaybackTickTime
     self.debugPlaybackTickTime = now
-    let baseSpeed = DebugRoutePlaybackPath.speedKilometersPerHour / 3.6
+    let baseSpeed = RouteGuidancePath.speedKilometersPerHour / 3.6
     let distance = cursor.distance + elapsed * baseSpeed * Double(self.debugSpeedMultiplier)
     cursor.distance = min(distance, cursor.path.length)
     self.debugRouteCursor = cursor
+    self.setActiveRouteDistance(cursor.distance)
 
     let location = self.updateDebugLocation(cursor.path.coordinate(at: cursor.distance))
     let didArrive = self.advanceDebugRoute(at: location)
@@ -1171,6 +1250,8 @@ private extension RouteGuidanceViewController {
       guard let segment = content.legs[index].segment else { continue }
       self.showSegment(segment, mode: content.transportMode, stopNumber: index + 1)
     }
+    self.lastMatchedRouteLocation = session.originalMatchedLocation
+    self.setActiveRouteDistance(session.originalRouteDistance)
     self.renderBottomSheet()
     if returnToGPS {
       self.mapView.showsUserLocation = session.originalUserLocationWasVisible
