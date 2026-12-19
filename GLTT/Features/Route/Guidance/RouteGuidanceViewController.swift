@@ -144,7 +144,7 @@ final class RouteGuidanceViewController: UIViewController {
     bottomSheet.onHeightChange = { [weak self] height, animated in
       self?.setPanelHeight(height, animated: animated)
     }
-    bottomSheet.onEndGuidance = { [weak self] in self?.endGuidance() }
+    bottomSheet.onEndGuidance = { [weak self] in self?.confirmEndGuidance() }
 
     self.renderBottomSheet()
   }
@@ -601,6 +601,25 @@ final class RouteGuidanceViewController: UIViewController {
     } else {
       self.view.layoutIfNeeded()
     }
+  }
+
+  private func confirmEndGuidance() {
+    guard self.presentedViewController == nil else { return }
+
+    let alert = UIAlertController(
+      title: String(localized: "안내를 종료할까요?"),
+      message: nil,
+      preferredStyle: .alert
+    )
+    alert.addAction(UIAlertAction(title: String(localized: "취소"), style: .cancel))
+    let end = UIAlertAction(
+      title: String(localized: "안내 종료"),
+      style: .destructive
+    ) { [weak self] _ in
+      self?.endGuidance()
+    }
+    alert.addAction(end)
+    self.present(alert, animated: true)
   }
 
   private func endGuidance() {
