@@ -13,13 +13,17 @@ final class RouteBottomSheetViewController: UIViewController {
   var onHeightChange: ((CGFloat, Bool) -> Void)?
   var onEndGuidance: (() -> Void)?
 
+  static let sheetCorners = UICornerConfiguration.uniformEdges(
+    topRadius: .fixed(38),
+    bottomRadius: .fixed(58)
+  )
+
   private var content: RouteGuidanceContent?
   private var routeStatusMessage: String?
   private var isExpanded = false
   private var dragStartHeight: CGFloat = 0
 
   private enum Metric {
-    static let cornerRadius: CGFloat = 38
     static let collapsedBottomSpacing: CGFloat = 4
     static let timelineTopSpacing: CGFloat = 24
     static let timelineBottomPadding: CGFloat = 36
@@ -49,12 +53,10 @@ final class RouteBottomSheetViewController: UIViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    let sheetLayer = self.view.layer
-    sheetLayer.cornerRadius = Metric.cornerRadius
-    sheetLayer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-    sheetLayer.masksToBounds = true
-
-    self.view.backgroundColor = UIColor(named: "backgroundSurface") ?? .systemBackground
+    self.view.backgroundColor = .clear
+    self.view.isOpaque = false
+    self.view.cornerConfiguration = Self.sheetCorners
+    self.view.clipsToBounds = true
     self.bodyStack.setCustomSpacing(Metric.timelineTopSpacing, after: self.etaCard)
     self.configureFooter()
 
@@ -100,7 +102,7 @@ final class RouteBottomSheetViewController: UIViewController {
     self.scrollFadeView.image = self.scrollFadeView.image?
       .resizableImage(withCapInsets: capInsets, resizingMode: .stretch)
       .withRenderingMode(.alwaysTemplate)
-    self.scrollFadeView.tintColor = self.view.backgroundColor
+    self.scrollFadeView.tintColor = UIColor(named: "backgroundSurface") ?? .systemBackground
     self.configureEndGuidanceButton()
   }
 
