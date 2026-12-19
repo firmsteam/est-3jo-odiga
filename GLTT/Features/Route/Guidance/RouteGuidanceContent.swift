@@ -13,9 +13,14 @@ struct RouteGuidanceContent {
   }
 
   let transportMode: TransportMode
-  let arrivalDate: Date?
-  let legs: [Leg]
+  var arrivalDate: Date?
+  var legs: [Leg]
+  var nextStopIndex = 0
   var originName = "시작 위치"
+
+  var nextLeg: Leg? { self.legs.dropFirst(self.nextStopIndex).first }
+
+  var isComplete: Bool { !self.legs.isEmpty && self.nextLeg == nil }
 
   nonisolated static func durationText(_ seconds: TimeInterval) -> String {
     let minutes = Int((seconds / 60).rounded(.up))

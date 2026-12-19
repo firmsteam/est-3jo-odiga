@@ -143,7 +143,7 @@ final class RouteBottomSheetViewController: UIViewController {
 
   // MARK: - Rendering
 
-  func render(_ content: RouteGuidanceContent?, statusMessage: String? = nil) {
+  func render(_ content: RouteGuidanceContent?, statusMessage: String?) {
     self.content = content
     self.routeStatusMessage = statusMessage
     guard self.isViewLoaded else { return }
@@ -166,12 +166,18 @@ final class RouteBottomSheetViewController: UIViewController {
   }
 
   private func updateETACard() {
-    let nextLeg = self.content?.legs.first
+    let nextLeg = self.content?.nextLeg
+    let arrivalDate = self.content?.arrivalDate
+    let duration = arrivalDate == nil ? nil : nextLeg?.segment.map {
+      RouteGuidanceContent.durationText($0.expectedTravelTime)
+    }
     self.etaCard.render(
       destination: nextLeg?.destination.name,
-      arrivalDate: nextLeg == nil ? nil : self.content?.arrivalDate,
-      duration: nextLeg?.segment.map { RouteGuidanceContent.durationText($0.expectedTravelTime) },
-      statusMessage: self.routeStatusMessage
+      stopNumber: self.content.map { $0.nextStopIndex + 1 },
+      arrivalDate: arrivalDate,
+      duration: duration,
+      statusMessage: self.routeStatusMessage,
+      isComplete: self.content?.isComplete == true
     )
   }
 

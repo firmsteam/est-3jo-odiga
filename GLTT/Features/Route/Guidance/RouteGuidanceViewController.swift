@@ -1,3 +1,4 @@
+import CoreLocation
 import MapKit
 import UIKit
 
@@ -52,12 +53,17 @@ final class RouteGuidanceViewController: UIViewController {
   private var routeTask: Task<Void, Never>?
   private var isGuidanceVisible = false
   private var didFinishRouteLoad = false
+  private var lastArrivalTimestamp = Date.distantPast
 
   private var routeOrigin: Coordinate?
   private var routePoints: [RoutePoint] = []
   private var routeOverlays: [MKPolyline: RouteLine] = [:]
 
-  private static let nextStopNumber = 1
+  private static let arrivalRadius: CLLocationDistance = 50
+  private static let maximumArrivalLocationAge: TimeInterval = 30
+
+  private var nextStopIndex: Int { self.routeContent?.nextStopIndex ?? 0 }
+  private var nextStopNumber: Int { self.nextStopIndex + 1 }
 
   private var panelHeightRange: ClosedRange<CGFloat> {
     let safeAreaHeight = self.view.safeAreaLayoutGuide.layoutFrame.height
@@ -274,7 +280,7 @@ final class RouteGuidanceViewController: UIViewController {
 
     guard self.isGuidanceVisible,
           let request = self.request,
-          !request.stops.isEmpty,
+          self.routeContent?.nextLeg != nil,
           self.routeTask == nil,
           !self.didFinishRouteLoad
     else {
@@ -283,6 +289,10 @@ final class RouteGuidanceViewController: UIViewController {
 
     switch state {
     case .available(let coordinate):
+      if let location = self.mapView.userLocation.location,
+         self.advanceRouteIfArrived(at: location) {
+        return
+      }
       self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
     case .denied, .failed:
       if let origin = request.origin {
@@ -300,40 +310,36 @@ final class RouteGuidanceViewController: UIViewController {
   private func resetRoute() {
     self.cancelRouteRequest()
     self.clearRouteOverlays()
+    self.lastArrivalTimestamp = .distantPast
     self.routeOrigin = nil
     self.didFinishRouteLoad = false
     self.routeStatus = nil
 
     self.routeContent = self.request.map { request in
-      self.initialContent(for: request, originName: "시작 위치")
+      RouteGuidanceContent(
+        transportMode: request.transportMode,
+        arrivalDate: nil,
+        legs: request.stops.map { RouteGuidanceContent.Leg(destination: $0, segment: nil) }
+      )
     }
     self.showRoutePoints(stops: self.request?.stops ?? [])
     self.renderBottomSheet()
   }
 
-  private func initialContent(
-    for request: RouteGuidanceRequest,
-    originName: String
-  ) -> RouteGuidanceContent {
-    let legs = request.stops.map { RouteGuidanceContent.Leg(destination: $0, segment: nil) }
-    return RouteGuidanceContent(
-      transportMode: request.transportMode,
-      arrivalDate: nil,
-      legs: legs,
-      originName: originName
-    )
-  }
-
   private func loadRoute(from origin: Coordinate, originName: String, showOriginPin: Bool) {
     guard let request = self.request,
-          !request.stops.isEmpty,
+          var content = self.routeContent,
+          content.nextLeg != nil,
           self.routeTask == nil,
           !self.didFinishRouteLoad
     else {
       return
     }
 
-    let content = self.initialContent(for: request, originName: originName)
+    content.arrivalDate = nil
+    if content.nextStopIndex == 0 {
+      content.originName = originName
+    }
     self.routeContent = content
     self.routeOrigin = origin
     self.clearRouteOverlays()
@@ -341,13 +347,13 @@ final class RouteGuidanceViewController: UIViewController {
     self.routeStatus = "경로를 찾는 중입니다."
     self.renderBottomSheet()
 
-    self.routeTask = Task { [weak self] in
-      var legs = content.legs
+    self.routeTask = Task { [weak self, content] in
+      var updatedContent = content
       var departure = origin
-      var arrivalDate: Date?
       var firstIssue: String?
 
-      for (index, stop) in request.stops.enumerated() {
+      for index in content.legs.indices.dropFirst(content.nextStopIndex) {
+        let stop = content.legs[index].destination
         guard !Task.isCancelled,
               let lookup = await self?.lookupSegment(
                 from: departure,
@@ -361,24 +367,18 @@ final class RouteGuidanceViewController: UIViewController {
         }
 
         if let segment = lookup.segment {
-          let stopNumber = index + 1
-          legs[index] = RouteGuidanceContent.Leg(destination: stop, segment: segment)
-          if stopNumber == Self.nextStopNumber {
-            arrivalDate = Date().addingTimeInterval(segment.expectedTravelTime)
+          updatedContent.legs[index] = RouteGuidanceContent.Leg(destination: stop, segment: segment)
+          if index == content.nextStopIndex {
+            updatedContent.arrivalDate = Date().addingTimeInterval(segment.expectedTravelTime)
           }
-          self.showSegment(segment, mode: request.transportMode, stopNumber: stopNumber)
+          self.showSegment(segment, mode: request.transportMode, stopNumber: index + 1)
         }
         departure = stop.coordinate
         if firstIssue == nil {
           firstIssue = lookup.message
         }
 
-        self.routeContent = RouteGuidanceContent(
-          transportMode: request.transportMode,
-          arrivalDate: arrivalDate,
-          legs: legs,
-          originName: originName
-        )
+        self.routeContent = updatedContent
         self.renderBottomSheet()
       }
 
@@ -391,6 +391,44 @@ final class RouteGuidanceViewController: UIViewController {
         self.showRouteOverview(animated: true)
       }
     }
+  }
+
+  private func advanceRouteIfArrived(at location: CLLocation) -> Bool {
+    guard let request = self.request,
+          var content = self.routeContent,
+          let destination = content.nextLeg?.destination.coordinate,
+          CLLocationCoordinate2DIsValid(location.coordinate),
+          (0...Self.arrivalRadius).contains(location.horizontalAccuracy),
+          abs(location.timestamp.timeIntervalSinceNow) <= Self.maximumArrivalLocationAge,
+          location.timestamp > self.lastArrivalTimestamp
+    else {
+      return false
+    }
+
+    let target = CLLocation(latitude: destination.latitude, longitude: destination.longitude)
+    guard location.distance(from: target) <= Self.arrivalRadius else { return false }
+
+    self.lastArrivalTimestamp = location.timestamp
+    content.nextStopIndex += 1
+    content.arrivalDate = nil
+    self.routeContent = content
+    self.cancelRouteRequest()
+    self.didFinishRouteLoad = content.isComplete
+
+    if content.isComplete {
+      self.routeStatus = nil
+      self.routeOrigin = nil
+      self.clearRouteOverlays()
+      self.showRoutePoints(stops: request.stops)
+      self.renderBottomSheet()
+    } else {
+      let origin = Coordinate(
+        latitude: location.coordinate.latitude,
+        longitude: location.coordinate.longitude
+      )
+      self.loadRoute(from: origin, originName: "시작 위치", showOriginPin: false)
+    }
+    return true
   }
 
   private func lookupSegment(
@@ -456,8 +494,8 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func showRoutePoints(stops: [Place], origin: Coordinate? = nil) {
     self.mapView.removeAnnotations(self.routePoints)
-    self.routePoints = stops.enumerated().map { index, place in
-      RoutePoint(place.coordinate, title: place.name, stopNumber: index + 1)
+    self.routePoints = stops.dropFirst(self.nextStopIndex).enumerated().map { offset, place in
+      RoutePoint(place.coordinate, title: place.name, stopNumber: self.nextStopNumber + offset)
     }
     if let origin {
       self.routePoints.append(RoutePoint(origin, title: "출발"))
@@ -491,7 +529,7 @@ final class RouteGuidanceViewController: UIViewController {
     }
     let overlay = MKPolyline(coordinates: coordinates, count: coordinates.count)
     self.routeOverlays[overlay] = RouteLine(stopNumber: stopNumber, isDashed: isDashed)
-    if stopNumber == Self.nextStopNumber {
+    if stopNumber == self.nextStopNumber {
       self.mapView.addOverlay(overlay, level: .aboveRoads)
     } else {
       self.mapView.insertOverlay(overlay, at: 0, level: .aboveRoads)
@@ -499,7 +537,7 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func routeColor(for stopNumber: Int) -> UIColor {
-    if stopNumber == Self.nextStopNumber {
+    if stopNumber == self.nextStopNumber {
       return UIColor(named: "brandPrimary") ?? .systemOrange
     }
     return UIColor(named: "transportWalk") ?? .systemGray
@@ -608,17 +646,18 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     self.updateUserTrackingButton()
   }
 
-  #if targetEnvironment(simulator)
   func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
     guard self.isGuidanceVisible,
           mapView.showsUserLocation,
-          self.request?.stops.isEmpty == false,
+          self.routeContent?.nextLeg != nil,
           let location = userLocation.location,
           location.horizontalAccuracy >= 0
     else {
       return
     }
+    if self.advanceRouteIfArrived(at: location) { return }
 
+    #if targetEnvironment(simulator)
     let coordinate = Coordinate(
       latitude: location.coordinate.latitude,
       longitude: location.coordinate.longitude
@@ -631,8 +670,8 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     self.cancelRouteRequest()
     self.didFinishRouteLoad = false
     self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
+    #endif
   }
-  #endif
 
   func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
     guard let route = overlay as? MKPolyline, let line = self.routeOverlays[route] else {
