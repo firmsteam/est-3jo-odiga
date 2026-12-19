@@ -45,6 +45,15 @@ final class RouteGuidanceViewController: UIViewController {
   private let userTrackingButton = UIButton(type: .system)
   private let userTrackingGlassView = UIVisualEffectView()
   private let routeOverviewButton = UIButton(type: .system)
+
+  #if DEBUG
+  private let debugRoutePlaybackButton = UIButton(type: .system)
+  private let debugLocationAnnotation = MKPointAnnotation()
+  private var debugRoutePlaybackTask: Task<Void, Never>?
+  private var debugLocation: CLLocation?
+  private var showedUserLocationBeforePlayback = false
+  #endif
+
   private weak var bottomSheet: RouteBottomSheetViewController?
   private var collapsedPanelHeight: CGFloat = 0
 
@@ -99,6 +108,9 @@ final class RouteGuidanceViewController: UIViewController {
     self.mapView.showsCompass = false
     self.configureUserTrackingButton()
     self.configureRouteOverviewButton()
+    #if DEBUG
+    self.configureDebugRoutePlaybackButton()
+    #endif
     self.configureBottomSheetBackground()
     self.locationService.onStateChange = { [weak self] state in
       self?.locationDidChange(state)
@@ -118,6 +130,9 @@ final class RouteGuidanceViewController: UIViewController {
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
     self.isGuidanceVisible = false
+    #if DEBUG
+    self.stopDebugRoutePlayback(restoreLocation: false)
+    #endif
     self.setUserTracking(false)
     self.locationService.deactivate()
     self.mapView.showsUserLocation = false
@@ -243,6 +258,12 @@ final class RouteGuidanceViewController: UIViewController {
     self.lastFollowedCoordinate = nil
     self.updateUserTrackingButton()
     if enabled {
+      #if DEBUG
+      if self.debugRoutePlaybackTask != nil {
+        self.followUserLocation(self.debugLocation)
+        return
+      }
+      #endif
       self.followUserLocation(self.mapView.userLocation.location)
     }
   }
@@ -308,7 +329,13 @@ final class RouteGuidanceViewController: UIViewController {
     let mapHeight = self.bottomSheetContainer.frame.minY
       - self.view.safeAreaLayoutGuide.layoutFrame.minY
     let hasRoomForButton = mapHeight >= MapControlLayout.size + MapControlLayout.verticalSpacing
-    self.userTrackingGlassView.isHidden = !self.mapView.showsUserLocation || !hasRoomForButton
+    #if DEBUG
+    let showsTrackingButton = self.mapView.showsUserLocation || self.debugRoutePlaybackTask != nil
+    self.updateDebugRoutePlaybackButton(hasRoom: hasRoomForButton)
+    #else
+    let showsTrackingButton = self.mapView.showsUserLocation
+    #endif
+    self.userTrackingGlassView.isHidden = !showsTrackingButton || !hasRoomForButton
     self.routeOverviewButton.isHidden = self.routeOverlays.isEmpty || !hasRoomForButton
   }
 
@@ -320,6 +347,9 @@ final class RouteGuidanceViewController: UIViewController {
   // MARK: - Route Loading
 
   private func locationDidChange(_ state: PlanningLocationService.State) {
+    #if DEBUG
+    guard self.debugRoutePlaybackTask == nil else { return }
+    #endif
     switch state {
     case .locating, .available:
       self.mapView.showsUserLocation = true
@@ -361,6 +391,9 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func resetRoute() {
+    #if DEBUG
+    self.stopDebugRoutePlayback(restoreLocation: false)
+    #endif
     self.cancelRouteRequest()
     self.clearRouteOverlays()
     self.lastArrivalTimestamp = .distantPast
@@ -711,6 +744,9 @@ final class RouteGuidanceViewController: UIViewController {
 
 extension RouteGuidanceViewController: MKMapViewDelegate {
   func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
+    #if DEBUG
+    guard self.debugRoutePlaybackTask == nil else { return }
+    #endif
     guard self.isGuidanceVisible,
           mapView.showsUserLocation,
           let location = userLocation.location,
@@ -753,7 +789,12 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
   }
 
   func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
-    if annotation is MKUserLocation {
+    #if DEBUG
+    let isUserLocation = annotation is MKUserLocation || annotation === self.debugLocationAnnotation
+    #else
+    let isUserLocation = annotation is MKUserLocation
+    #endif
+    if isUserLocation {
       guard let image = UIImage(named: "RouteGuidanceUserLocation") else { return nil }
 
       let identifier = "RouteGuidanceUserLocation"
@@ -793,6 +834,138 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     return marker
   }
 }
+
+#if DEBUG
+// MARK: - Debug route playback
+
+private extension RouteGuidanceViewController {
+  var hasDebugPlaybackPath: Bool {
+    self.routeOverlays.values.contains { $0.stopNumber == self.nextStopNumber }
+  }
+
+  func configureDebugRoutePlaybackButton() {
+    let button = self.debugRoutePlaybackButton
+    var configuration = UIButton.Configuration.glass()
+    configuration.baseForegroundColor = UIColor(named: "iconPrimary") ?? .label
+    button.configuration = configuration
+    button.translatesAutoresizingMaskIntoConstraints = false
+    button.isHidden = true
+    button.addTarget(
+      self,
+      action: #selector(self.debugRoutePlaybackButtonDidTap),
+      for: .touchUpInside
+    )
+    self.view.insertSubview(button, belowSubview: self.bottomSheetContainer)
+
+    let safeArea = self.view.safeAreaLayoutGuide
+    NSLayoutConstraint.activate([
+      button.leadingAnchor.constraint(
+        equalTo: safeArea.leadingAnchor,
+        constant: MapControlLayout.horizontalInset
+      ),
+      button.topAnchor.constraint(
+        equalTo: safeArea.topAnchor,
+        constant: MapControlLayout.verticalSpacing
+      ),
+      button.heightAnchor.constraint(equalToConstant: MapControlLayout.size),
+    ])
+  }
+
+  func updateDebugRoutePlaybackButton(hasRoom: Bool) {
+    let isPlaying = self.debugRoutePlaybackTask != nil
+    let title = isPlaying ? "모의 주행 중지" : "모의 주행"
+    let button = self.debugRoutePlaybackButton
+    if button.configuration?.title != title {
+      button.configuration?.title = title
+    }
+    button.isHidden = !hasRoom
+    button.isEnabled = isPlaying || self.hasDebugPlaybackPath
+  }
+
+  @objc func debugRoutePlaybackButtonDidTap() {
+    if self.debugRoutePlaybackTask != nil {
+      self.stopDebugRoutePlayback()
+      return
+    }
+    guard self.hasDebugPlaybackPath else { return }
+
+    self.showedUserLocationBeforePlayback = self.mapView.showsUserLocation
+    self.mapView.showsUserLocation = false
+    self.debugRoutePlaybackTask = Task { [weak self] in
+      await self?.playDebugRoute()
+    }
+    self.setUserTracking(true)
+    self.updateMapControlsVisibility()
+  }
+
+  func playDebugRoute() async {
+    let metersPerSecond = DebugRoutePlaybackPath.speedKilometersPerHour / 3.6
+    var playback: (stopIndex: Int, path: DebugRoutePlaybackPath, startTime: TimeInterval)?
+
+    while !Task.isCancelled, let content = self.routeContent, let nextLeg = content.nextLeg {
+      let now = ProcessInfo.processInfo.systemUptime
+      if let current = playback, current.stopIndex == content.nextStopIndex {
+        let distance = (now - current.startTime) * metersPerSecond
+        let coordinate = current.path.coordinate(at: distance)
+        let location = self.updateDebugLocation(coordinate)
+        if !self.advanceRouteIfArrived(at: location) && distance >= current.path.length {
+          break
+        }
+      } else if self.hasDebugPlaybackPath {
+        guard let segment = nextLeg.segment,
+              let path = DebugRoutePlaybackPath(segment: segment, mode: content.transportMode)
+        else {
+          break
+        }
+        playback = (content.nextStopIndex, path, now)
+        continue
+      } else if self.didFinishRouteLoad {
+        break
+      }
+
+      try? await Task.sleep(for: .milliseconds(100))
+    }
+
+    if !Task.isCancelled {
+      self.stopDebugRoutePlayback()
+    }
+  }
+
+  func updateDebugLocation(_ coordinate: CLLocationCoordinate2D) -> CLLocation {
+    let needsAnnotation = self.debugLocation == nil
+    let location = CLLocation(
+      coordinate: coordinate,
+      altitude: 0,
+      horizontalAccuracy: 5,
+      verticalAccuracy: -1,
+      timestamp: .now
+    )
+    self.debugLocation = location
+    self.debugLocationAnnotation.coordinate = coordinate
+    if needsAnnotation {
+      self.mapView.addAnnotation(self.debugLocationAnnotation)
+    }
+    self.followUserLocation(location)
+    return location
+  }
+
+  func stopDebugRoutePlayback(restoreLocation: Bool = true) {
+    guard let task = self.debugRoutePlaybackTask else { return }
+
+    task.cancel()
+    self.debugRoutePlaybackTask = nil
+    self.debugLocation = nil
+    self.mapView.removeAnnotation(self.debugLocationAnnotation)
+    self.lastFollowedCoordinate = nil
+    if restoreLocation {
+      self.mapView.showsUserLocation = self.showedUserLocationBeforePlayback
+      self.followUserLocation(self.mapView.userLocation.location)
+      self.locationService.refresh()
+    }
+    self.updateMapControlsVisibility()
+  }
+}
+#endif
 
 // MARK: - UIGestureRecognizerDelegate
 
