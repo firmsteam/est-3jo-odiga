@@ -21,13 +21,11 @@ final class RouteSetupViewController: UIViewController {
   private struct Stop {
     let place: Place
     let distance: Double?
-    var categoryName: String? = nil
   }
 
   private var stops: [Stop] = []
   private var mode: TransportMode = .walking
   private var origin: Coordinate?
-  private var isConfigured = false
   private var isSortedByDistance = false
   private var draggedPlaceID: String?
   private var pendingRoute: SavedRoute?
@@ -49,7 +47,6 @@ final class RouteSetupViewController: UIViewController {
 
   /// 새 일정의 방문지를 출발 위치에서 가까운 순으로 표시한다.
   func configure(places: [Place], origin: Coordinate?) {
-    self.isConfigured = true
     self.mode = .walking
     self.origin = origin.flatMap { $0.isValid ? $0 : nil }
 
@@ -74,9 +71,6 @@ final class RouteSetupViewController: UIViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    if !self.isConfigured {
-      self.showSampleStops()
-    }
     self.configureNavigationBar()
     self.configureStartButton()
     self.configureTableView()
@@ -328,7 +322,7 @@ final class RouteSetupViewController: UIViewController {
 
   private func configure(_ cell: RouteSetupStopCell, at indexPath: IndexPath) {
     let stop = self.stops[indexPath.row]
-    let category = stop.categoryName ?? stop.place.category.displayName
+    let category = stop.place.category.displayName
     let distance = stop.distance.map {
       ($0 / 1_000).formatted(.number.precision(.fractionLength(1))) + "km"
     }
@@ -355,26 +349,6 @@ final class RouteSetupViewController: UIViewController {
         )
       }
     }
-  }
-
-  /// 임시 페이지 접근 화면에서 직접 열면 Figma의 예시 장소를 보여 준다.
-  private func showSampleStops() {
-    let samples: [(String, PlaceCategory, String, Double, Double, Double)] = [
-      ("카페 하라케케", .cafe, "카페", 33.47, 126.33, 400),
-      ("본연 흑돼지 본점", .restaurant, "식당", 33.48, 126.34, 1_100),
-      ("오름", .nature, "자연/힐링", 33.49, 126.35, 2_800),
-    ]
-    self.stops = samples.enumerated().map { index, sample in
-      let (name, category, categoryName, latitude, longitude, distance) = sample
-      let place = Place(
-        id: "route-setup-sample-\(index)",
-        name: name,
-        category: category,
-        coordinate: Coordinate(latitude: latitude, longitude: longitude)
-      )
-      return Stop(place: place, distance: distance, categoryName: categoryName)
-    }
-    self.isSortedByDistance = true
   }
 }
 

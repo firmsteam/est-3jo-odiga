@@ -41,7 +41,7 @@
                                                         <rect key="frame" x="0.0" y="0.0" width="274.33333333333331" height="14.333333333333334"/>
                                                         <fontDescription key="fontDescription" type="system" pointSize="12"/>
                                                     </label>
-                                                    <label customClass="RecentRouteBadgeLabel" customModule="GLTT" customModuleProvider="target" horizontalHuggingPriority="751" horizontalCompressionResistancePriority="751" opaque="NO" contentMode="scaleToFill" text="저장된 경로 4개" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-badge">
+                                                    <label customClass="RecentRouteBadgeLabel" customModule="GLTT" customModuleProvider="target" horizontalHuggingPriority="751" horizontalCompressionResistancePriority="751" opaque="NO" contentMode="scaleToFill" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-badge">
                                                         <rect key="frame" x="282.33333333333331" y="0.66666666666665719" width="70.666666666666686" height="13.333333333333334"/>
                                                         <fontDescription key="fontDescription" type="system" pointSize="11"/>
                                                     </label>
@@ -79,7 +79,7 @@
                                                                 <stackView opaque="NO" contentMode="scaleToFill" alignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="rh-cardtop">
                                                                     <rect key="frame" x="0.0" y="0.0" width="321" height="20"/>
                                                                     <subviews>
-                                                                        <label opaque="NO" contentMode="scaleToFill" text="2026.12.11 (금)" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-date">
+                                                                        <label opaque="NO" contentMode="scaleToFill" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-date">
                                                                             <rect key="frame" x="0.0" y="3.0000000000000009" width="301" height="14.333333333333336"/>
                                                                             <fontDescription key="fontDescription" type="system" pointSize="12"/>
                                                                         </label>
@@ -92,14 +92,14 @@
                                                                         </imageView>
                                                                     </subviews>
                                                                 </stackView>
-                                                                <label opaque="NO" contentMode="scaleToFill" text="카페 → 해변 → 오름" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-route">
+                                                                <label opaque="NO" contentMode="scaleToFill" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-route">
                                                                     <rect key="frame" x="0.0" y="28" width="321" height="18"/>
                                                                     <fontDescription key="fontDescription" type="system" pointSize="15"/>
                                                                 </label>
                                                                 <stackView opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rh-meta-row">
                                                                     <rect key="frame" x="0.0" y="54" width="321" height="38"/>
                                                                     <subviews>
-                                                                        <label customClass="RecentRouteBadgeLabel" customModule="GLTT" customModuleProvider="target" horizontalHuggingPriority="751" horizontalCompressionResistancePriority="751" opaque="NO" contentMode="scaleToFill" text="  자동차 · 3곳  " lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-meta">
+                                                                        <label customClass="RecentRouteBadgeLabel" customModule="GLTT" customModuleProvider="target" horizontalHuggingPriority="751" horizontalCompressionResistancePriority="751" opaque="NO" contentMode="scaleToFill" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-meta">
                                                                             <rect key="frame" x="0.0" y="0.0" width="73" height="38"/>
                                                                             <fontDescription key="fontDescription" type="system" pointSize="12"/>
                                                                         </label>

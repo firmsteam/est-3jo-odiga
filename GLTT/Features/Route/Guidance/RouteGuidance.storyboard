@@ -114,7 +114,7 @@
                                                     <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-place" userLabel="순서와 장소명" spacing="8" alignment="center">
                                                         <rect key="frame" x="0" y="34" width="311" height="24"/>
                                                         <subviews>
-                                                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-marker" userLabel="방문 순서 배지">
+                                                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-marker" hidden="YES" userLabel="방문 순서 배지">
                                                                 <rect key="frame" x="0" y="0" width="24" height="24"/>
                                                                 <subviews>
                                                                     <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-order" opaque="NO" userInteractionEnabled="NO" text="1" textAlignment="center" numberOfLines="0">
@@ -138,7 +138,7 @@
                                                                     </userDefinedRuntimeAttribute>
                                                                 </userDefinedRuntimeAttributes>
                                                             </view>
-                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-place-name" opaque="NO" userInteractionEnabled="NO" text="카페 하라케케" textAlignment="natural" numberOfLines="0">
+                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-place-name" opaque="NO" userInteractionEnabled="NO" text="경로 정보 없음" textAlignment="natural" numberOfLines="0">
                                                                 <rect key="frame" x="32" y="0" width="279" height="24"/>
                                                                 <constraints>
                                                                     <constraint firstAttribute="height" constant="24" id="eta-place-name-height" relation="greaterThanOrEqual"/>
@@ -165,7 +165,7 @@
                                                                                 <fontDescription key="fontDescription" name="AppleSDGothicNeo-SemiBold" family="Apple SD Gothic Neo" pointSize="14"/>
                                                                                 <color key="textColor" name="routeTextSecondary"/>
                                                                             </label>
-                                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-arrival" opaque="NO" userInteractionEnabled="NO" text="14:08" textAlignment="natural" numberOfLines="0">
+                                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-arrival" opaque="NO" userInteractionEnabled="NO" text="—" textAlignment="natural" numberOfLines="0">
                                                                                 <rect key="frame" x="0" y="22" width="123" height="34"/>
                                                                                 <constraints>
                                                                                     <constraint firstAttribute="height" constant="34" id="eta-arrival-height" relation="greaterThanOrEqual"/>
@@ -194,7 +194,7 @@
                                                                                 <fontDescription key="fontDescription" name="AppleSDGothicNeo-SemiBold" family="Apple SD Gothic Neo" pointSize="14"/>
                                                                                 <color key="textColor" name="routeTextSecondary"/>
                                                                             </label>
-                                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-duration" opaque="NO" userInteractionEnabled="NO" text="8분" textAlignment="natural" numberOfLines="0">
+                                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-duration" opaque="NO" userInteractionEnabled="NO" text="—" textAlignment="natural" numberOfLines="0">
                                                                                 <rect key="frame" x="0" y="22" width="123" height="34"/>
                                                                                 <constraints>
                                                                                     <constraint firstAttribute="height" constant="34" id="eta-duration-height" relation="greaterThanOrEqual"/>
