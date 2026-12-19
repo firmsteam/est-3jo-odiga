@@ -151,8 +151,8 @@ nonisolated struct TourismPlace: Decodable, Sendable {
     case classificationCode = "lclsSystm3"
     case longitude = "mapx"
     case latitude = "mapy"
-    case thumbnail = "firstimage2"
     case image = "firstimage"
+    case thumbnail = "firstimage2"
   }
 
   init(from decoder: Decoder) throws {
@@ -165,9 +165,9 @@ nonisolated struct TourismPlace: Decodable, Sendable {
       latitude: Self.decodeCoordinate(.latitude, from: values),
       longitude: Self.decodeCoordinate(.longitude, from: values)
     )
-    let thumbnail = try values.decodeIfPresent(String.self, forKey: .thumbnail)
     let image = try values.decodeIfPresent(String.self, forKey: .image)
-    self.thumbnailURL = [thumbnail, image].compactMap { $0.flatMap(URL.init(string:)) }
+    let thumbnail = try values.decodeIfPresent(String.self, forKey: .thumbnail)
+    self.thumbnailURL = [image, thumbnail].compactMap { $0.flatMap(URL.init(string:)) }
       .first { $0.host != nil && ($0.scheme == "https" || $0.scheme == "http") }
   }
 
