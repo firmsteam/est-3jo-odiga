@@ -679,9 +679,9 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     }
 
     let renderer = MKPolylineRenderer(polyline: route)
-    renderer.strokeColor = self.routeColor(for: line.stopNumber)
+    renderer.strokeColor = self.routeColor(for: line.stopNumber).withAlphaComponent(0.75)
     renderer.lineDashPattern = line.isDashed ? [6, 9] : nil
-    renderer.lineWidth = 7
+    renderer.lineWidth = 5
     renderer.lineCap = .round
     renderer.lineJoin = .round
     return renderer
