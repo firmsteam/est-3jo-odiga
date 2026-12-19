@@ -4,11 +4,17 @@ final class RouteETACardView: UIView {
 
   @IBOutlet private weak var headingLabel: UILabel!
   @IBOutlet private weak var destinationMarker: UIView!
+  @IBOutlet private weak var destinationNumberLabel: UILabel!
   @IBOutlet private weak var destinationLabel: UILabel!
+  @IBOutlet private weak var timeBox: UIView!
   @IBOutlet private weak var arrivalLabel: UILabel!
   @IBOutlet private weak var durationLabel: UILabel!
   @IBOutlet private weak var statusLabel: UILabel!
   @IBOutlet private var timeCaptions: [UILabel]!
+
+  #if DEBUG
+  var onDebugToolbarToggle: (() -> Void)?
+  #endif
 
   private static let arrivalTimeFormat: Date.VerbatimFormatStyle = {
     let hour = Date.FormatStyle.Symbol.VerbatimHour.twoDigits(
@@ -37,6 +43,15 @@ final class RouteETACardView: UIView {
     self.statusLabel.adjustsFontForContentSizeCategory = true
 
     self.headingLabel.accessibilityTraits.insert(.header)
+    #if DEBUG
+    let toggleGesture = UITapGestureRecognizer(
+      target: self,
+      action: #selector(self.debugToolbarHeadingDidTap)
+    )
+    toggleGesture.numberOfTapsRequired = 5
+    self.headingLabel.isUserInteractionEnabled = true
+    self.headingLabel.addGestureRecognizer(toggleGesture)
+    #endif
     self.destinationMarker.accessibilityElementsHidden = true
     for caption in self.timeCaptions {
       self.scale(caption, for: .callout)
@@ -46,13 +61,26 @@ final class RouteETACardView: UIView {
 
   func render(
     destination: String?,
+    stopNumber: Int?,
     arrivalDate: Date?,
     duration: String?,
-    statusMessage: String?
+    statusMessage: String?,
+    isComplete: Bool
   ) {
+    self.headingLabel.text = isComplete ? "안내 완료" : "다음 장소"
+    #if DEBUG
+    self.headingLabel.isUserInteractionEnabled = !isComplete
+    #endif
     self.destinationMarker.isHidden = destination == nil
-    self.destinationLabel.text = destination ?? "경로 정보 없음"
-    self.destinationLabel.accessibilityLabel = destination.map { "첫 번째 방문지, \($0)" }
+    self.destinationNumberLabel.text = stopNumber.map { String($0) }
+    let emptyDestination = isComplete ? "모든 장소에 도착했어요." : "경로 정보 없음"
+    self.destinationLabel.text = destination ?? emptyDestination
+    if let stopNumber, let destination {
+      self.destinationLabel.accessibilityLabel = "\(stopNumber)번째 방문지, \(destination)"
+    } else {
+      self.destinationLabel.accessibilityLabel = nil
+    }
+    self.timeBox.isHidden = isComplete
 
     let arrival = arrivalDate?.formatted(Self.arrivalTimeFormat)
     self.arrivalLabel.text = arrival ?? "—"
@@ -62,6 +90,12 @@ final class RouteETACardView: UIView {
     self.statusLabel.text = statusMessage
     self.statusLabel.isHidden = statusMessage == nil
   }
+
+  #if DEBUG
+  @objc private func debugToolbarHeadingDidTap() {
+    self.onDebugToolbarToggle?()
+  }
+  #endif
 
   private func updateBorderColor() {
     self.layer.borderColor = UIColor(named: "brandTint")?

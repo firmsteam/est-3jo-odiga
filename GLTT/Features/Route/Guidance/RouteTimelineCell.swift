@@ -57,8 +57,10 @@ final class RouteTimelineCell: UITableViewCell {
 
     var lastMarker = self.originMarker
     for (index, leg) in content.legs.enumerated() {
+      let number = index + 1
+      let isNextStop = index == content.nextStopIndex
       if content.transportMode == .bus {
-        lastMarker = self.appendTransitLeg(leg, number: index + 1)
+        lastMarker = self.appendTransitLeg(leg, number: number, isNextStop: isNextStop)
         continue
       }
 
@@ -78,7 +80,7 @@ final class RouteTimelineCell: UITableViewCell {
           bottom: Metric.legVerticalSpacing + offset
         )
       }
-      lastMarker = self.appendDestination(leg, number: index + 1)
+      lastMarker = self.appendDestination(leg, number: number, isNextStop: isNextStop)
     }
 
     self.railConstraints = [
@@ -175,8 +177,11 @@ final class RouteTimelineCell: UITableViewCell {
     self.rows.addArrangedSubview(row)
   }
 
-  private func appendDestination(_ leg: RouteGuidanceContent.Leg, number: Int) -> UIView {
-    let isNextStop = number == 1
+  private func appendDestination(
+    _ leg: RouteGuidanceContent.Leg,
+    number: Int,
+    isNextStop: Bool
+  ) -> UIView {
     let badge = UIView()
     badge.backgroundColor = UIColor(named: isNextStop ? "brandPrimary" : "backgroundInverse")
     badge.layer.cornerRadius = Metric.markerSize / 2
@@ -351,7 +356,11 @@ final class RouteTimelineCell: UITableViewCell {
 // MARK: - Bus Timeline
 
 private extension RouteTimelineCell {
-  func appendTransitLeg(_ leg: RouteGuidanceContent.Leg, number: Int) -> UIView {
+  func appendTransitLeg(
+    _ leg: RouteGuidanceContent.Leg,
+    number: Int,
+    isNextStop: Bool
+  ) -> UIView {
     let steps = leg.segment?.steps ?? []
     var hasTakenBus = false
     var previousAlightingStop: String?
@@ -381,7 +390,7 @@ private extension RouteTimelineCell {
       }
     }
 
-    return self.appendDestination(leg, number: number)
+    return self.appendDestination(leg, number: number, isNextStop: isNextStop)
   }
 
   func addBusRail(alongside card: UIView) {

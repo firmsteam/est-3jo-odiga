@@ -213,7 +213,7 @@
                                                         <color key="backgroundColor" name="backgroundSurface"/>
                                                         <constraints>
                                                             <constraint firstItem="eta-time-columns" firstAttribute="top" secondItem="eta-time-box" secondAttribute="top" id="eta-time-columns-top" constant="12"/>
-                                                            <constraint firstItem="eta-time-columns" firstAttribute="bottom" secondItem="eta-time-box" secondAttribute="bottom" id="eta-time-columns-bottom" constant="-12"/>
+                                                            <constraint firstItem="eta-time-columns" firstAttribute="bottom" secondItem="eta-time-box" secondAttribute="bottom" priority="999" id="eta-time-columns-bottom" constant="-12"/>
                                                             <constraint firstItem="eta-time-columns" firstAttribute="leading" secondItem="eta-time-box" secondAttribute="leading" id="eta-time-columns-leading" constant="16"/>
                                                             <constraint firstItem="eta-time-columns" firstAttribute="trailing" secondItem="eta-time-box" secondAttribute="trailing" id="eta-time-columns-trailing" constant="-16"/>
                                                         </constraints>
@@ -246,7 +246,9 @@
                                         <connections>
                                             <outlet property="headingLabel" destination="eta-title" id="outlet-eta-title"/>
                                             <outlet property="destinationMarker" destination="eta-marker" id="outlet-eta-marker"/>
+                                            <outlet property="destinationNumberLabel" destination="eta-order" id="outlet-eta-order"/>
                                             <outlet property="destinationLabel" destination="eta-place-name" id="outlet-eta-place-name"/>
+                                            <outlet property="timeBox" destination="eta-time-box" id="outlet-eta-time-box"/>
                                             <outlet property="arrivalLabel" destination="eta-arrival" id="outlet-eta-arrival"/>
                                             <outlet property="durationLabel" destination="eta-duration" id="outlet-eta-duration"/>
                                             <outlet property="statusLabel" destination="eta-status" id="outlet-eta-status"/>
@@ -311,6 +313,7 @@
                         <outlet property="endGuidanceButton" destination="ZA1-Sk-JcL" id="rKo-8Y-jKK"/>
                         <outlet property="bodyStack" destination="guidance-body" id="outlet-guidance-body"/>
                         <outlet property="etaCard" destination="eta-card" id="outlet-eta-card"/>
+                        <outlet property="panelHandleButton" destination="hqn-lQ-5x1" id="outlet-panel-handle"/>
                         <outlet property="expandedBottomConstraint" destination="guidance-body-bottom" id="outlet-guidance-body-bottom"/>
                     </connections>
                 </viewController>
