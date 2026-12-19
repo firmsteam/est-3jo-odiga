@@ -70,6 +70,7 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private let debugRouteControls = DebugRoutePlaybackControls()
+  private var showsDebugRouteControls = false
   private let debugLocationAnnotation = MKPointAnnotation()
   private var debugRouteStart: DebugRouteOrigin?
   private var debugRouteSession: DebugRouteSession?
@@ -190,6 +191,16 @@ final class RouteGuidanceViewController: UIViewController {
       self?.setPanelHeight(height, animated: animated)
     }
     bottomSheet.onEndGuidance = { [weak self] in self?.confirmEndGuidance() }
+    #if DEBUG
+    bottomSheet.onDebugToolbarToggle = { [weak self] in
+      guard let self else { return }
+      self.showsDebugRouteControls = self.debugRouteControls.isHidden
+      if self.showsDebugRouteControls {
+        self.bottomSheet?.collapseForDebugToolbar()
+      }
+      self.updateMapControlsVisibility()
+    }
+    #endif
 
     self.renderBottomSheet()
   }
@@ -361,7 +372,8 @@ final class RouteGuidanceViewController: UIViewController {
     let trackingClearance = MapControlLayout.size + MapControlLayout.verticalSpacing
       + DebugRoutePlaybackControls.mapControlSpacing
     let availableHeight = mapHeight - (showsTrackingButton ? trackingClearance : 0)
-    self.debugRouteControls.isHidden = availableHeight < debugControlsHeight
+    self.debugRouteControls.isHidden = !self.showsDebugRouteControls
+      || availableHeight < debugControlsHeight
     self.updateDebugRouteControls()
     #else
     let showsTrackingButton = self.mapView.showsUserLocation
@@ -423,6 +435,7 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func resetRoute() {
     #if DEBUG
+    self.showsDebugRouteControls = false
     self.clearDebugRouteSession()
     self.debugRouteStart = nil
     #endif

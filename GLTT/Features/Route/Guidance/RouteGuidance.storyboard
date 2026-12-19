@@ -313,6 +313,7 @@
                         <outlet property="endGuidanceButton" destination="ZA1-Sk-JcL" id="rKo-8Y-jKK"/>
                         <outlet property="bodyStack" destination="guidance-body" id="outlet-guidance-body"/>
                         <outlet property="etaCard" destination="eta-card" id="outlet-eta-card"/>
+                        <outlet property="panelHandleButton" destination="hqn-lQ-5x1" id="outlet-panel-handle"/>
                         <outlet property="expandedBottomConstraint" destination="guidance-body-bottom" id="outlet-guidance-body-bottom"/>
                     </connections>
                 </viewController>

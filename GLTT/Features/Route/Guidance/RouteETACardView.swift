@@ -12,6 +12,10 @@ final class RouteETACardView: UIView {
   @IBOutlet private weak var statusLabel: UILabel!
   @IBOutlet private var timeCaptions: [UILabel]!
 
+  #if DEBUG
+  var onDebugToolbarToggle: (() -> Void)?
+  #endif
+
   private static let arrivalTimeFormat: Date.VerbatimFormatStyle = {
     let hour = Date.FormatStyle.Symbol.VerbatimHour.twoDigits(
       clock: .twentyFourHour,
@@ -39,6 +43,15 @@ final class RouteETACardView: UIView {
     self.statusLabel.adjustsFontForContentSizeCategory = true
 
     self.headingLabel.accessibilityTraits.insert(.header)
+    #if DEBUG
+    let toggleGesture = UITapGestureRecognizer(
+      target: self,
+      action: #selector(self.debugToolbarHeadingDidTap)
+    )
+    toggleGesture.numberOfTapsRequired = 5
+    self.headingLabel.isUserInteractionEnabled = true
+    self.headingLabel.addGestureRecognizer(toggleGesture)
+    #endif
     self.destinationMarker.accessibilityElementsHidden = true
     for caption in self.timeCaptions {
       self.scale(caption, for: .callout)
@@ -55,6 +68,9 @@ final class RouteETACardView: UIView {
     isComplete: Bool
   ) {
     self.headingLabel.text = isComplete ? "안내 완료" : "다음 장소"
+    #if DEBUG
+    self.headingLabel.isUserInteractionEnabled = !isComplete
+    #endif
     self.destinationMarker.isHidden = destination == nil
     self.destinationNumberLabel.text = stopNumber.map { String($0) }
     let emptyDestination = isComplete ? "모든 장소에 도착했어요." : "경로 정보 없음"
@@ -74,6 +90,12 @@ final class RouteETACardView: UIView {
     self.statusLabel.text = statusMessage
     self.statusLabel.isHidden = statusMessage == nil
   }
+
+  #if DEBUG
+  @objc private func debugToolbarHeadingDidTap() {
+    self.onDebugToolbarToggle?()
+  }
+  #endif
 
   private func updateBorderColor() {
     self.layer.borderColor = UIColor(named: "brandTint")?

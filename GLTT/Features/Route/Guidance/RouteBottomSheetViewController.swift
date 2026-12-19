@@ -4,6 +4,7 @@ final class RouteBottomSheetViewController: UIViewController {
 
   @IBOutlet private weak var bodyStack: UIStackView!
   @IBOutlet private weak var etaCard: RouteETACardView!
+  @IBOutlet private weak var panelHandleButton: UIButton!
   @IBOutlet private weak var timelineTableView: UITableView!
   @IBOutlet private weak var scrollFadeView: UIImageView!
   @IBOutlet private weak var endGuidanceButton: UIButton!
@@ -12,6 +13,10 @@ final class RouteBottomSheetViewController: UIViewController {
   var heightRange: (() -> ClosedRange<CGFloat>?)?
   var onHeightChange: ((CGFloat, Bool) -> Void)?
   var onEndGuidance: (() -> Void)?
+
+  #if DEBUG
+  var onDebugToolbarToggle: (() -> Void)?
+  #endif
 
   static let sheetCorners = UICornerConfiguration.uniformEdges(
     topRadius: .fixed(38),
@@ -59,6 +64,11 @@ final class RouteBottomSheetViewController: UIViewController {
     self.view.clipsToBounds = true
     self.bodyStack.setCustomSpacing(Metric.timelineTopSpacing, after: self.etaCard)
     self.configureFooter()
+    #if DEBUG
+    self.etaCard.onDebugToolbarToggle = { [weak self] in
+      self?.onDebugToolbarToggle?()
+    }
+    #endif
 
     self.timelineTableView.dataSource = self
     self.timelineTableView.rowHeight = UITableView.automaticDimension
@@ -181,25 +191,27 @@ final class RouteBottomSheetViewController: UIViewController {
     )
   }
 
-  private func updateHandleAccessibility(_ button: UIButton) {
-    let label = self.isExpanded ? "경로 안내 접기" : "경로 안내 펼치기"
-    button.accessibilityLabel = label
-  }
-
   // MARK: - Sheet Interaction
 
-  @IBAction private func panelHandleDidTap(_ sender: UIButton) {
+  #if DEBUG
+  func collapseForDebugToolbar() {
+    guard self.isExpanded, let heightRange = self.heightRange?() else { return }
+
+    self.setExpanded(false, heightRange: heightRange)
+  }
+  #endif
+
+  @IBAction private func panelHandleDidTap(_: UIButton) {
     guard let heightRange = self.heightRange?()
     else {
       return
     }
 
-    self.setExpanded(!self.isExpanded, heightRange: heightRange, button: sender)
+    self.setExpanded(!self.isExpanded, heightRange: heightRange)
   }
 
   @IBAction private func panelHandleDidPan(_ gesture: UIPanGestureRecognizer) {
-    guard let button = gesture.view as? UIButton,
-          let heightRange = self.heightRange?()
+    guard let heightRange = self.heightRange?()
     else {
       return
     }
@@ -215,10 +227,10 @@ final class RouteBottomSheetViewController: UIViewController {
 
     case .ended:
       let midpoint = (heightRange.lowerBound + heightRange.upperBound) / 2
-      self.setExpanded(draggedHeight >= midpoint, heightRange: heightRange, button: button)
+      self.setExpanded(draggedHeight >= midpoint, heightRange: heightRange)
 
     case .cancelled:
-      self.setExpanded(self.isExpanded, heightRange: heightRange, button: button)
+      self.setExpanded(self.isExpanded, heightRange: heightRange)
 
     default:
       break
@@ -229,13 +241,9 @@ final class RouteBottomSheetViewController: UIViewController {
     self.onEndGuidance?()
   }
 
-  private func setExpanded(
-    _ isExpanded: Bool,
-    heightRange: ClosedRange<CGFloat>,
-    button: UIButton
-  ) {
+  private func setExpanded(_ isExpanded: Bool, heightRange: ClosedRange<CGFloat>) {
     self.isExpanded = isExpanded
-    self.updateHandleAccessibility(button)
+    self.panelHandleButton.accessibilityLabel = isExpanded ? "경로 안내 접기" : "경로 안내 펼치기"
     self.updateExpandedContentVisibility()
 
     let height = isExpanded ? heightRange.upperBound : heightRange.lowerBound
