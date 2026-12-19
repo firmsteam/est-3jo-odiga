@@ -47,11 +47,37 @@ final class RouteGuidanceViewController: UIViewController {
   private let routeOverviewButton = UIButton(type: .system)
 
   #if DEBUG
-  private let debugRoutePlaybackButton = UIButton(type: .system)
+  private struct DebugRouteOrigin {
+    let coordinate: Coordinate
+    let name: String
+    let showsPin: Bool
+  }
+
+  private struct DebugRouteSession {
+    let originalContent: RouteGuidanceContent
+    let originalOrigin: Coordinate?
+    let originalStatus: String?
+    let originalRouteWasLoaded: Bool
+    let originalOriginPinWasVisible: Bool
+    let originalUserLocationWasVisible: Bool
+    let originalArrivalTimestamp: Date
+  }
+
+  private struct DebugRouteCursor {
+    let stopIndex: Int
+    let path: DebugRoutePlaybackPath
+    var distance: CLLocationDistance = 0
+  }
+
+  private let debugRouteControls = DebugRoutePlaybackControls()
   private let debugLocationAnnotation = MKPointAnnotation()
+  private var debugRouteStart: DebugRouteOrigin?
+  private var debugRouteSession: DebugRouteSession?
+  private var debugRouteCursor: DebugRouteCursor?
   private var debugRoutePlaybackTask: Task<Void, Never>?
   private var debugLocation: CLLocation?
-  private var showedUserLocationBeforePlayback = false
+  private var debugSpeedMultiplier = 1
+  private var debugPlaybackTickTime: TimeInterval = 0
   #endif
 
   private weak var bottomSheet: RouteBottomSheetViewController?
@@ -109,7 +135,7 @@ final class RouteGuidanceViewController: UIViewController {
     self.configureUserTrackingButton()
     self.configureRouteOverviewButton()
     #if DEBUG
-    self.configureDebugRoutePlaybackButton()
+    self.configureDebugRouteControls()
     #endif
     self.configureBottomSheetBackground()
     self.locationService.onStateChange = { [weak self] state in
@@ -131,7 +157,7 @@ final class RouteGuidanceViewController: UIViewController {
     super.viewWillDisappear(animated)
     self.isGuidanceVisible = false
     #if DEBUG
-    self.stopDebugRoutePlayback(restoreLocation: false)
+    self.endDebugRouteSession(returnToGPS: false)
     #endif
     self.setUserTracking(false)
     self.locationService.deactivate()
@@ -259,7 +285,7 @@ final class RouteGuidanceViewController: UIViewController {
     self.updateUserTrackingButton()
     if enabled {
       #if DEBUG
-      if self.debugRoutePlaybackTask != nil {
+      if self.debugRouteSession != nil {
         self.followUserLocation(self.debugLocation)
         return
       }
@@ -330,8 +356,13 @@ final class RouteGuidanceViewController: UIViewController {
       - self.view.safeAreaLayoutGuide.layoutFrame.minY
     let hasRoomForButton = mapHeight >= MapControlLayout.size + MapControlLayout.verticalSpacing
     #if DEBUG
-    let showsTrackingButton = self.mapView.showsUserLocation || self.debugRoutePlaybackTask != nil
-    self.updateDebugRoutePlaybackButton(hasRoom: hasRoomForButton)
+    let showsTrackingButton = self.mapView.showsUserLocation || self.debugRouteSession != nil
+    let debugControlsHeight = DebugRoutePlaybackControls.height + MapControlLayout.verticalSpacing
+    let trackingClearance = MapControlLayout.size + MapControlLayout.verticalSpacing
+      + DebugRoutePlaybackControls.mapControlSpacing
+    let availableHeight = mapHeight - (showsTrackingButton ? trackingClearance : 0)
+    self.debugRouteControls.isHidden = availableHeight < debugControlsHeight
+    self.updateDebugRouteControls()
     #else
     let showsTrackingButton = self.mapView.showsUserLocation
     #endif
@@ -348,7 +379,7 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func locationDidChange(_ state: PlanningLocationService.State) {
     #if DEBUG
-    guard self.debugRoutePlaybackTask == nil else { return }
+    guard self.debugRouteSession == nil else { return }
     #endif
     switch state {
     case .locating, .available:
@@ -392,7 +423,8 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func resetRoute() {
     #if DEBUG
-    self.stopDebugRoutePlayback(restoreLocation: false)
+    self.clearDebugRouteSession()
+    self.debugRouteStart = nil
     #endif
     self.cancelRouteRequest()
     self.clearRouteOverlays()
@@ -425,6 +457,15 @@ final class RouteGuidanceViewController: UIViewController {
     content.arrivalDate = nil
     if content.nextStopIndex == 0 {
       content.originName = originName
+      #if DEBUG
+      if self.debugRouteSession == nil {
+        self.debugRouteStart = DebugRouteOrigin(
+          coordinate: origin,
+          name: originName,
+          showsPin: showOriginPin
+        )
+      }
+      #endif
     }
     self.routeContent = content
     self.routeOrigin = origin
@@ -457,7 +498,6 @@ final class RouteGuidanceViewController: UIViewController {
           if index == content.nextStopIndex {
             updatedContent.arrivalDate = Date().addingTimeInterval(segment.expectedTravelTime)
           }
-          self.showSegment(segment, mode: request.transportMode, stopNumber: index + 1)
         }
         departure = stop.coordinate
         if firstIssue == nil {
@@ -465,6 +505,9 @@ final class RouteGuidanceViewController: UIViewController {
         }
 
         self.routeContent = updatedContent
+        if let segment = lookup.segment {
+          self.showSegment(segment, mode: request.transportMode, stopNumber: index + 1)
+        }
         self.renderBottomSheet()
       }
 
@@ -601,6 +644,11 @@ final class RouteGuidanceViewController: UIViewController {
     } else {
       self.showPolyline(segment.polyline, stopNumber: stopNumber)
     }
+    #if DEBUG
+    if stopNumber == self.nextStopNumber {
+      self.prepareDebugRouteCursor()
+    }
+    #endif
     self.updateMapControlsVisibility()
   }
 
@@ -745,7 +793,7 @@ final class RouteGuidanceViewController: UIViewController {
 extension RouteGuidanceViewController: MKMapViewDelegate {
   func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
     #if DEBUG
-    guard self.debugRoutePlaybackTask == nil else { return }
+    guard self.debugRouteSession == nil else { return }
     #endif
     guard self.isGuidanceVisible,
           mapView.showsUserLocation,
@@ -843,94 +891,225 @@ private extension RouteGuidanceViewController {
     self.routeOverlays.values.contains { $0.stopNumber == self.nextStopNumber }
   }
 
-  func configureDebugRoutePlaybackButton() {
-    let button = self.debugRoutePlaybackButton
-    var configuration = UIButton.Configuration.glass()
-    configuration.baseForegroundColor = UIColor(named: "iconPrimary") ?? .label
-    button.configuration = configuration
-    button.translatesAutoresizingMaskIntoConstraints = false
-    button.isHidden = true
-    button.addTarget(
-      self,
-      action: #selector(self.debugRoutePlaybackButtonDidTap),
-      for: .touchUpInside
-    )
-    self.view.insertSubview(button, belowSubview: self.bottomSheetContainer)
+  var canPlayDebugRoute: Bool {
+    guard self.routeContent?.nextLeg != nil else { return false }
+    if let cursor = self.debugRouteCursor, cursor.stopIndex == self.nextStopIndex {
+      return cursor.distance < cursor.path.length
+    }
+    return self.hasDebugPlaybackPath || (self.debugRouteSession != nil && !self.didFinishRouteLoad)
+  }
+
+  var canSkipDebugRoute: Bool {
+    guard let cursor = self.debugRouteCursor, cursor.stopIndex == self.nextStopIndex,
+          let content = self.routeContent, content.nextLeg != nil
+    else {
+      return false
+    }
+    if content.transportMode == .bus {
+      return cursor.path.boardingDistance(after: cursor.distance) != nil
+    }
+    return cursor.distance < cursor.path.length
+  }
+
+  func configureDebugRouteControls() {
+    let controls = self.debugRouteControls
+    for (item, action) in [
+      (controls.playPauseItem, #selector(self.debugRoutePlayPauseButtonDidTap)),
+      (controls.stopItem, #selector(self.debugRouteStopButtonDidTap)),
+      (controls.restartItem, #selector(self.restartDebugRoute)),
+      (controls.nextItem, #selector(self.skipDebugRoute)),
+    ] {
+      item.target = self
+      item.action = action
+    }
+    self.updateDebugRouteSpeedMenu()
+    self.view.insertSubview(controls, belowSubview: self.bottomSheetContainer)
 
     let safeArea = self.view.safeAreaLayoutGuide
+    let width = controls.widthAnchor.constraint(
+      equalToConstant: DebugRoutePlaybackControls.preferredWidth
+    )
+    width.priority = .defaultHigh
     NSLayoutConstraint.activate([
-      button.leadingAnchor.constraint(
+      controls.leadingAnchor.constraint(
         equalTo: safeArea.leadingAnchor,
         constant: MapControlLayout.horizontalInset
       ),
-      button.topAnchor.constraint(
+      controls.topAnchor.constraint(
         equalTo: safeArea.topAnchor,
         constant: MapControlLayout.verticalSpacing
       ),
-      button.heightAnchor.constraint(equalToConstant: MapControlLayout.size),
+      controls.trailingAnchor.constraint(
+        lessThanOrEqualTo: self.routeOverviewButton.leadingAnchor,
+        constant: -DebugRoutePlaybackControls.mapControlSpacing
+      ),
+      controls.heightAnchor.constraint(equalToConstant: DebugRoutePlaybackControls.height),
+      width,
     ])
   }
 
-  func updateDebugRoutePlaybackButton(hasRoom: Bool) {
+  func updateDebugRouteControls() {
+    let hasSession = self.debugRouteSession != nil
     let isPlaying = self.debugRoutePlaybackTask != nil
-    let title = isPlaying ? "모의 주행 중지" : "모의 주행"
-    let button = self.debugRoutePlaybackButton
-    if button.configuration?.title != title {
-      button.configuration?.title = title
-    }
-    button.isHidden = !hasRoom
-    button.isEnabled = isPlaying || self.hasDebugPlaybackPath
+    let controls = self.debugRouteControls
+    controls.updatePlayback(isPlaying: isPlaying, canPlay: self.canPlayDebugRoute)
+    controls.stopItem.isEnabled = hasSession
+    controls.restartItem.isEnabled = self.debugRouteStart != nil
+      && (hasSession || self.hasDebugPlaybackPath)
+    controls.nextItem.isEnabled = self.canSkipDebugRoute
   }
 
-  @objc func debugRoutePlaybackButtonDidTap() {
-    if self.debugRoutePlaybackTask != nil {
-      self.stopDebugRoutePlayback()
-      return
+  func updateDebugRouteSpeedMenu() {
+    self.debugRouteControls.updateSpeed(self.debugSpeedMultiplier) { [weak self] speed in
+      guard let self else { return }
+      if self.debugRoutePlaybackTask != nil {
+        self.updateDebugRoutePlayback()
+      }
+      self.debugSpeedMultiplier = speed
+      self.updateDebugRouteSpeedMenu()
     }
-    guard self.hasDebugPlaybackPath else { return }
+  }
 
-    self.showedUserLocationBeforePlayback = self.mapView.showsUserLocation
+  func beginDebugRouteSession() {
+    guard self.debugRouteSession == nil, let content = self.routeContent else { return }
+    self.debugRouteSession = DebugRouteSession(
+      originalContent: content,
+      originalOrigin: self.routeOrigin,
+      originalStatus: self.routeStatus,
+      originalRouteWasLoaded: self.didFinishRouteLoad,
+      originalOriginPinWasVisible: self.routePoints.contains { $0.stopNumber == nil },
+      originalUserLocationWasVisible: self.mapView.showsUserLocation,
+      originalArrivalTimestamp: self.lastArrivalTimestamp
+    )
     self.mapView.showsUserLocation = false
-    self.debugRoutePlaybackTask = Task { [weak self] in
-      await self?.playDebugRoute()
-    }
     self.setUserTracking(true)
     self.updateMapControlsVisibility()
   }
 
-  func playDebugRoute() async {
-    let metersPerSecond = DebugRoutePlaybackPath.speedKilometersPerHour / 3.6
-    var playback: (stopIndex: Int, path: DebugRoutePlaybackPath, startTime: TimeInterval)?
-
-    while !Task.isCancelled, let content = self.routeContent, let nextLeg = content.nextLeg {
-      let now = ProcessInfo.processInfo.systemUptime
-      if let current = playback, current.stopIndex == content.nextStopIndex {
-        let distance = (now - current.startTime) * metersPerSecond
-        let coordinate = current.path.coordinate(at: distance)
-        let location = self.updateDebugLocation(coordinate)
-        if !self.advanceRouteIfArrived(at: location) && distance >= current.path.length {
-          break
-        }
-      } else if self.hasDebugPlaybackPath {
-        guard let segment = nextLeg.segment,
-              let path = DebugRoutePlaybackPath(segment: segment, mode: content.transportMode)
-        else {
-          break
-        }
-        playback = (content.nextStopIndex, path, now)
-        continue
-      } else if self.didFinishRouteLoad {
-        break
-      }
-
-      try? await Task.sleep(for: .milliseconds(100))
-    }
-
-    if !Task.isCancelled {
-      self.stopDebugRoutePlayback()
+  @objc func debugRoutePlayPauseButtonDidTap() {
+    if self.debugRoutePlaybackTask == nil {
+      self.playDebugRoute()
+    } else {
+      self.pauseDebugRoute()
     }
   }
 
+  func playDebugRoute() {
+    guard self.debugRoutePlaybackTask == nil, self.canPlayDebugRoute else { return }
+    self.beginDebugRouteSession()
+    self.debugPlaybackTickTime = ProcessInfo.processInfo.systemUptime
+    self.debugRoutePlaybackTask = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(100))
+        guard !Task.isCancelled else { return }
+        self?.updateDebugRoutePlayback()
+      }
+    }
+    self.updateDebugRoutePlayback()
+  }
+
+  func pauseDebugRoute() {
+    self.debugRoutePlaybackTask?.cancel()
+    self.debugRoutePlaybackTask = nil
+    self.updateDebugRouteControls()
+  }
+
+  @objc func debugRouteStopButtonDidTap() {
+    self.endDebugRouteSession(returnToGPS: true)
+  }
+
+  @objc func restartDebugRoute() {
+    guard let origin = self.debugRouteStart, var content = self.routeContent else { return }
+    self.beginDebugRouteSession()
+    self.pauseDebugRoute()
+    self.debugRouteCursor = nil
+    self.cancelRouteRequest()
+    content.nextStopIndex = 0
+    self.routeContent = content
+    self.lastArrivalTimestamp = .distantPast
+    self.didFinishRouteLoad = false
+    self.setUserTracking(true)
+    self.updateDebugLocation(CLLocationCoordinate2D(
+      latitude: origin.coordinate.latitude,
+      longitude: origin.coordinate.longitude
+    ))
+    self.loadRoute(
+      from: origin.coordinate,
+      originName: origin.name,
+      showOriginPin: origin.showsPin
+    )
+    self.playDebugRoute()
+  }
+
+  @objc func skipDebugRoute() {
+    guard self.canSkipDebugRoute,
+          var cursor = self.debugRouteCursor,
+          let content = self.routeContent,
+          let destination = content.nextLeg?.destination.coordinate
+    else {
+      return
+    }
+
+    self.debugPlaybackTickTime = ProcessInfo.processInfo.systemUptime
+    if content.transportMode == .bus {
+      guard let distance = cursor.path.boardingDistance(after: cursor.distance) else { return }
+      cursor.distance = distance
+      self.debugRouteCursor = cursor
+      self.updateDebugLocation(cursor.path.coordinate(at: distance))
+    } else {
+      let location = self.updateDebugLocation(CLLocationCoordinate2D(
+        latitude: destination.latitude,
+        longitude: destination.longitude
+      ))
+      self.advanceDebugRoute(at: location)
+    }
+    self.updateDebugRouteControls()
+  }
+
+  func prepareDebugRouteCursor() {
+    guard self.debugRouteSession != nil, self.debugRouteCursor == nil,
+          self.hasDebugPlaybackPath, let content = self.routeContent,
+          let segment = content.nextLeg?.segment,
+          let path = DebugRoutePlaybackPath(segment: segment, mode: content.transportMode)
+    else {
+      return
+    }
+    self.debugRouteCursor = DebugRouteCursor(stopIndex: content.nextStopIndex, path: path)
+    self.debugPlaybackTickTime = ProcessInfo.processInfo.systemUptime
+  }
+
+  func updateDebugRoutePlayback() {
+    self.prepareDebugRouteCursor()
+    guard var cursor = self.debugRouteCursor else {
+      if self.didFinishRouteLoad { self.pauseDebugRoute() }
+      self.updateDebugRouteControls()
+      return
+    }
+
+    let now = ProcessInfo.processInfo.systemUptime
+    let elapsed = now - self.debugPlaybackTickTime
+    self.debugPlaybackTickTime = now
+    let baseSpeed = DebugRoutePlaybackPath.speedKilometersPerHour / 3.6
+    let distance = cursor.distance + elapsed * baseSpeed * Double(self.debugSpeedMultiplier)
+    cursor.distance = min(distance, cursor.path.length)
+    self.debugRouteCursor = cursor
+
+    let location = self.updateDebugLocation(cursor.path.coordinate(at: cursor.distance))
+    let didArrive = self.advanceDebugRoute(at: location)
+    if self.routeContent?.nextLeg == nil || (!didArrive && cursor.distance >= cursor.path.length) {
+      self.pauseDebugRoute()
+    }
+    self.updateDebugRouteControls()
+  }
+
+  @discardableResult
+  func advanceDebugRoute(at location: CLLocation) -> Bool {
+    guard self.advanceRouteIfArrived(at: location) else { return false }
+    self.debugRouteCursor = nil
+    return true
+  }
+
+  @discardableResult
   func updateDebugLocation(_ coordinate: CLLocationCoordinate2D) -> CLLocation {
     let needsAnnotation = self.debugLocation == nil
     let location = CLLocation(
@@ -949,17 +1128,40 @@ private extension RouteGuidanceViewController {
     return location
   }
 
-  func stopDebugRoutePlayback(restoreLocation: Bool = true) {
-    guard let task = self.debugRoutePlaybackTask else { return }
+  func clearDebugRouteSession() {
+    guard self.debugRouteSession != nil else { return }
 
-    task.cancel()
-    self.debugRoutePlaybackTask = nil
+    self.pauseDebugRoute()
+    self.debugRouteSession = nil
+    self.debugRouteCursor = nil
     self.debugLocation = nil
     self.mapView.removeAnnotation(self.debugLocationAnnotation)
     self.lastFollowedCoordinate = nil
-    if restoreLocation {
-      self.mapView.showsUserLocation = self.showedUserLocationBeforePlayback
-      self.followUserLocation(self.mapView.userLocation.location)
+  }
+
+  func endDebugRouteSession(returnToGPS: Bool) {
+    guard let session = self.debugRouteSession else { return }
+    self.clearDebugRouteSession()
+    self.cancelRouteRequest()
+    let content = session.originalContent
+    self.routeContent = content
+    self.routeOrigin = session.originalOrigin
+    self.routeStatus = session.originalStatus
+    self.lastArrivalTimestamp = session.originalArrivalTimestamp
+    self.didFinishRouteLoad = session.originalRouteWasLoaded
+    self.clearRouteOverlays()
+    self.showRoutePoints(
+      stops: self.request?.stops ?? [],
+      origin: session.originalOriginPinWasVisible ? session.originalOrigin : nil
+    )
+    for index in content.legs.indices.dropFirst(content.nextStopIndex) {
+      guard let segment = content.legs[index].segment else { continue }
+      self.showSegment(segment, mode: content.transportMode, stopNumber: index + 1)
+    }
+    self.renderBottomSheet()
+    if returnToGPS {
+      self.mapView.showsUserLocation = session.originalUserLocationWasVisible
+      self.setUserTracking(true)
       self.locationService.refresh()
     }
     self.updateMapControlsVisibility()
