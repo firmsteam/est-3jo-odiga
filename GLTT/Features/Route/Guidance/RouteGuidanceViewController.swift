@@ -20,6 +20,22 @@ final class RouteGuidanceViewController: UIViewController {
     }
   }
 
+  private final class BoardingStop: MKPointAnnotation {
+    static let reuseIdentifier = "RouteBoardingStop"
+
+    let location: Coordinate
+
+    init(location: Coordinate, name: String?) {
+      self.location = location
+      super.init()
+      self.coordinate = CLLocationCoordinate2D(
+        latitude: location.latitude,
+        longitude: location.longitude
+      )
+      self.title = name?.isEmpty == false ? name : "승차 정류장"
+    }
+  }
+
   private struct LegLookup {
     let segment: RouteSegment?
     var message: String? = nil
@@ -105,6 +121,8 @@ final class RouteGuidanceViewController: UIViewController {
 
   private var routeOrigin: Coordinate?
   private var routePoints: [RoutePoint] = []
+  private var boardingStops: [BoardingStop] = []
+  private var targetBoardingStop: BoardingStop?
   private var routeOverlays: [MKPolyline: RouteLine] = [:]
   private var activeRoutePath: RouteGuidancePath?
   private var activeRouteDistance: CLLocationDistance = 0
@@ -144,6 +162,10 @@ final class RouteGuidanceViewController: UIViewController {
     self.mapView.register(
       RouteStopAnnotationView.self,
       forAnnotationViewWithReuseIdentifier: RouteStopAnnotationView.reuseIdentifier
+    )
+    self.mapView.register(
+      MKMarkerAnnotationView.self,
+      forAnnotationViewWithReuseIdentifier: BoardingStop.reuseIdentifier
     )
     self.mapView.delegate = self
     self.mapView.showsCompass = false
@@ -599,8 +621,15 @@ final class RouteGuidanceViewController: UIViewController {
         ).first
       }
 
-      guard let segment else {
+      guard var segment else {
         return LegLookup(segment: nil, message: "\(stop.name)까지의 경로가 없습니다.")
+      }
+      if mode == .bus {
+        segment = try await self.mapKitRouteService.resolvingTransitWalkingPaths(
+          in: segment,
+          from: origin,
+          to: stop.coordinate
+        )
       }
       let hasRouteLine = mode == .bus
         ? segment.steps.contains { $0.polyline.count > 1 }
@@ -642,11 +671,18 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func showSegment(_ segment: RouteSegment, mode: TransportMode, stopNumber: Int) {
-    guard let path = RouteGuidancePath(segment: segment, mode: mode) else { return }
-
     let isActive = stopNumber == self.nextStopNumber
+    let firstBoardingStop = mode == .bus ? self.showBoardingStops(in: segment) : nil
+    guard let path = RouteGuidancePath(segment: segment, mode: mode) else {
+      if isActive {
+        self.setTargetBoardingStop(at: firstBoardingStop)
+      }
+      return
+    }
+
     if isActive {
       self.activeRoutePath = path
+      self.setTargetBoardingStop(at: path.nextBoardingStop(at: self.activeRouteDistance))
     }
     // 같은 안내 구간의 버스 경로선 위에 도보 점선을 표시한다.
     let sections = mode == .bus
@@ -675,6 +711,42 @@ final class RouteGuidanceViewController: UIViewController {
       #endif
     }
     self.updateMapControlsVisibility()
+  }
+
+  private func showBoardingStops(in segment: RouteSegment) -> Coordinate? {
+    var firstLocation: Coordinate?
+    for step in segment.steps where step.transportMode == .bus {
+      // 정류장 이름과 별도로 제공되는 버스 경로의 첫 좌표를 승차 지점으로 사용한다.
+      guard let location = step.polyline.first(where: \.isValid) else { continue }
+      firstLocation = firstLocation ?? location
+      guard !self.boardingStops.contains(where: { $0.location == location }) else { continue }
+      let name = step.busRide?.stops.first?.trimmingCharacters(in: .whitespacesAndNewlines)
+      let stop = BoardingStop(location: location, name: name)
+      self.boardingStops.append(stop)
+      self.mapView.addAnnotation(stop)
+    }
+    return firstLocation
+  }
+
+  private func setTargetBoardingStop(at location: Coordinate?) {
+    let previous = self.targetBoardingStop
+    let target = location.flatMap { location in
+      self.boardingStops.first { $0.location == location }
+    }
+    guard previous !== target else { return }
+
+    self.targetBoardingStop = target
+    for stop in [previous, target].compactMap({ $0 }) {
+      let marker = self.mapView.view(for: stop) as? MKMarkerAnnotationView
+      marker?.markerTintColor = self.boardingStopColor(for: stop)
+    }
+  }
+
+  private func boardingStopColor(for stop: BoardingStop) -> UIColor {
+    if stop === self.targetBoardingStop {
+      return UIColor(named: "brandPrimary") ?? .systemOrange
+    }
+    return UIColor(white: 0.4, alpha: 1)
   }
 
   private func canMatchRouteLocation(_ location: CLLocation) -> Bool {
@@ -720,8 +792,9 @@ final class RouteGuidanceViewController: UIViewController {
   private func setActiveRouteDistance(_ distance: CLLocationDistance) {
     guard let path = self.activeRoutePath else { return }
     self.activeRouteDistance = min(max(0, distance), path.length)
+    self.setTargetBoardingStop(at: path.nextBoardingStop(at: self.activeRouteDistance))
     for section in path.sections {
-      guard let renderer = self.mapView.renderer(for: section.polyline) as? MKPolylineRenderer
+      guard let renderer = self.mapView.renderer(for: section.polyline) as? MKOverlayPathRenderer
       else {
         continue
       }
@@ -730,13 +803,17 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func trimRouteRenderer(
-    _ renderer: MKPolylineRenderer,
+    _ renderer: MKOverlayPathRenderer,
     section: RouteGuidancePath.Section
   ) {
     let start = section.strokeStart(at: self.activeRouteDistance)
-    guard renderer.strokeStart != start else { return }
-    renderer.strokeStart = start
-    renderer.alpha = start < 1 ? 1 : 0
+    if let dottedRenderer = renderer as? DottedRouteRenderer {
+      dottedRenderer.trim(from: start)
+    } else if let polylineRenderer = renderer as? MKPolylineRenderer,
+              polylineRenderer.strokeStart != start {
+      polylineRenderer.strokeStart = start
+      polylineRenderer.alpha = start < 1 ? 1 : 0
+    }
   }
 
   private func routeColor(for stopNumber: Int) -> UIColor {
@@ -749,6 +826,9 @@ final class RouteGuidanceViewController: UIViewController {
   private func clearRouteOverlays() {
     self.mapView.removeOverlays(Array(self.routeOverlays.keys))
     self.routeOverlays.removeAll()
+    self.mapView.removeAnnotations(self.boardingStops)
+    self.boardingStops.removeAll()
+    self.targetBoardingStop = nil
     self.activeRoutePath = nil
     self.activeRouteDistance = 0
     self.lastMatchedRouteLocation = nil
@@ -759,7 +839,7 @@ final class RouteGuidanceViewController: UIViewController {
     var bounds = self.routeOverlays.keys.reduce(MKMapRect.null) {
       $0.union($1.boundingMapRect)
     }
-    var coordinates = self.routePoints.map(\.coordinate)
+    var coordinates = self.routePoints.map(\.coordinate) + self.boardingStops.map(\.coordinate)
     if let origin = self.routeOrigin {
       coordinates.append(
         CLLocationCoordinate2D(latitude: origin.latitude, longitude: origin.longitude)
@@ -878,12 +958,11 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
       return MKOverlayRenderer(overlay: overlay)
     }
 
-    let renderer = MKPolylineRenderer(polyline: route)
-    let color = line.isDashed
-      ? UIColor(named: "transportWalk") ?? .systemGray
-      : self.routeColor(for: line.stopNumber)
-    renderer.strokeColor = color.withAlphaComponent(0.75)
-    renderer.lineDashPattern = line.isDashed ? [6, 9] : nil
+    let renderer: MKOverlayPathRenderer = line.isDashed
+      ? DottedRouteRenderer(section: line.section)
+      : MKPolylineRenderer(polyline: route)
+    renderer.strokeColor = self.routeColor(for: line.stopNumber).withAlphaComponent(0.75)
+    renderer.lineDashPattern = line.isDashed ? [1, 8] : nil
     renderer.lineWidth = line.isDashed ? 3 : 5
     renderer.lineCap = .round
     renderer.lineJoin = .round
@@ -914,6 +993,20 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
       return marker
     }
 
+    if let stop = annotation as? BoardingStop {
+      let marker = mapView.dequeueReusableAnnotationView(
+        withIdentifier: BoardingStop.reuseIdentifier,
+        for: stop
+      ) as? MKMarkerAnnotationView
+      marker?.glyphImage = UIImage(systemName: "bus")
+      marker?.glyphTintColor = .white
+      marker?.markerTintColor = self.boardingStopColor(for: stop)
+      marker?.titleVisibility = .hidden
+      marker?.displayPriority = .required
+      marker?.accessibilityLabel = stop.title
+      return marker
+    }
+
     guard let point = annotation as? RoutePoint else { return nil }
 
     if let number = point.stopNumber {
@@ -937,6 +1030,47 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     marker.displayPriority = .required
     marker.titleVisibility = .visible
     return marker
+  }
+
+  func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+    guard view.annotation is BoardingStop, let marker = view as? MKMarkerAnnotationView
+    else { return }
+    marker.titleVisibility = .visible
+  }
+
+  func mapView(_ mapView: MKMapView, didDeselect view: MKAnnotationView) {
+    guard view.annotation is BoardingStop, let marker = view as? MKMarkerAnnotationView
+    else { return }
+    marker.titleVisibility = .hidden
+  }
+}
+
+private final class DottedRouteRenderer: MKOverlayPathRenderer {
+  private let section: RouteGuidancePath.Section
+  private var start: CGFloat = 0
+
+  init(section: RouteGuidancePath.Section) {
+    self.section = section
+    super.init(overlay: section.polyline)
+  }
+
+  func trim(from start: CGFloat) {
+    guard self.start != start else { return }
+    self.start = start
+    self.invalidatePath()
+  }
+
+  override func createPath() {
+    // 점선에는 strokeStart 대신 남은 좌표로 경로를 만들어 적용한다.
+    let points = self.section.remainingPoints(from: self.start)
+    let path = CGMutablePath()
+    if let first = points.first {
+      path.move(to: self.point(for: first))
+      for point in points.dropFirst() {
+        path.addLine(to: self.point(for: point))
+      }
+    }
+    self.path = path
   }
 }
 

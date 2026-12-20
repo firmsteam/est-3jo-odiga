@@ -78,3 +78,75 @@ final class MapKitRouteService {
   }
 }
 
+extension MapKitRouteService {
+  func resolvingTransitWalkingPaths(
+    in segment: RouteSegment,
+    from origin: Coordinate,
+    to destination: Coordinate
+  ) async throws -> RouteSegment {
+    var steps: [RouteStep] = []
+
+    if let first = segment.steps.first,
+       first.transportMode == .bus,
+       let walk = try await self.walkingStep(from: origin, to: first.polyline.first) {
+      steps.append(walk)
+    }
+
+    for (index, step) in segment.steps.enumerated() {
+      var resolvedStep = step
+      if step.transportMode == .walking {
+        // 출발지, 목적지, 카카오맵 버스 구간의 승하차 좌표를 우선 사용한다.
+        let start = index == 0 ? origin : segment.steps[index - 1].polyline.last
+        let end = index == segment.steps.count - 1
+          ? destination
+          : segment.steps[index + 1].polyline.first
+        if let walk = try await self.walkingStep(
+          from: start ?? step.polyline.first,
+          to: end ?? step.polyline.last
+        ) {
+          resolvedStep.polyline = walk.polyline
+        }
+      }
+      steps.append(resolvedStep)
+    }
+
+    if let last = segment.steps.last,
+       last.transportMode == .bus,
+       let walk = try await self.walkingStep(from: last.polyline.last, to: destination) {
+      steps.append(walk)
+    }
+
+    return RouteSegment(
+      distanceMeters: segment.distanceMeters,
+      expectedTravelTime: segment.expectedTravelTime,
+      polyline: steps.flatMap(\.polyline),
+      steps: steps
+    )
+  }
+
+  private func walkingStep(from start: Coordinate?, to end: Coordinate?) async throws -> RouteStep? {
+    try Task.checkCancellation()
+    guard let start, let end, start.isValid, end.isValid, start != end else { return nil }
+
+    do {
+      guard let route = try await self.route(from: start, to: end, mode: .walking)
+      else { return nil }
+      let points = route.polyline.filter(\.isValid)
+      guard let first = points.first, points.dropFirst().contains(where: { $0 != first })
+      else { return nil }
+
+      return RouteStep(
+        transportMode: .walking,
+        distanceMeters: route.distanceMeters,
+        expectedTravelTime: route.expectedTravelTime,
+        instruction: nil,
+        busRide: nil,
+        polyline: points
+      )
+    } catch {
+      try Task.checkCancellation()
+      return nil
+    }
+  }
+}
+

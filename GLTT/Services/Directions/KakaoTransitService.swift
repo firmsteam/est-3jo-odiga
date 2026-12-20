@@ -138,13 +138,12 @@ extension KakaoTransitService {
       switch self.properties.type {
       case "BUS":
         mode = .bus
-        if let vehicle = self.properties.vehicles?.first {
-          busRide = RouteStep.BusRide(
-            lineNumber: vehicle.name,
-            lineType: vehicle.type,
-            stops: self.properties.stops?.map(\.name) ?? []
-          )
-        }
+        let vehicle = self.properties.vehicles?.first
+        busRide = RouteStep.BusRide(
+          lineNumber: vehicle?.name ?? "",
+          lineType: vehicle?.type,
+          stops: self.properties.stops?.map(\.name) ?? []
+        )
       case "WALKING":
         mode = .walking
       default:
