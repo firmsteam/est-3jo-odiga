@@ -24,7 +24,7 @@ final class RouteSetupViewController: UIViewController {
   }
 
   private var stops: [Stop] = []
-  private var mode: TransportMode = .walking
+  private var mode: TransportMode?
   private var origin: Coordinate?
   private var isSortedByDistance = false
   private var draggedPlaceID: String?
@@ -36,18 +36,20 @@ final class RouteSetupViewController: UIViewController {
   private static let defaultScheduleMinutes = 240
 
   private var routePlan: RoutePlan? {
-    guard let schedule = TripSchedule(durationMinutes: Self.defaultScheduleMinutes) else {
+    guard let mode = self.mode,
+          let schedule = TripSchedule(durationMinutes: Self.defaultScheduleMinutes)
+    else {
       return nil
     }
 
-    return RoutePlan(schedule: schedule, transportMode: self.mode, stops: self.stops.map(\.place))
+    return RoutePlan(schedule: schedule, transportMode: mode, stops: self.stops.map(\.place))
   }
 
   // MARK: - Configuration
 
   /// 새 일정의 방문지를 출발 위치에서 가까운 순으로 표시한다.
   func configure(places: [Place], origin: Coordinate?) {
-    self.mode = .walking
+    self.mode = nil
     self.origin = origin.flatMap { $0.isValid ? $0 : nil }
 
     let start = self.origin.flatMap(Self.location(for:))
@@ -173,6 +175,7 @@ final class RouteSetupViewController: UIViewController {
       guard let self, !self.isSavingRoute else { return }
       self.mode = mode
       self.header.selectMode(mode)
+      self.updateSavingState()
     }
   }
 

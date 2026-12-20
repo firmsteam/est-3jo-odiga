@@ -50,7 +50,7 @@ final class RouteSetupHeader: UIView {
     self.onSelectMode?(tile.mode)
   }
 
-  func selectMode(_ mode: TransportMode) {
+  func selectMode(_ mode: TransportMode?) {
     for tile in self.tiles {
       tile.view.updateSelection(tile.mode == mode)
     }
