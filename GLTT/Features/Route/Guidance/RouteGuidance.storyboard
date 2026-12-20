@@ -27,33 +27,18 @@
                                 <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                                 <standardMapConfiguration key="preferredConfiguration"/>
                             </mapView>
-                            <containerView opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="JdN-zS-d1P" userLabel="Bottom Sheet Container">
-                                <rect key="frame" x="0.0" y="594" width="393" height="258"/>
-                                <constraints>
-                                    <constraint firstAttribute="height" priority="999" constant="258" id="ieP-2e-gp4"/>
-                                </constraints>
-                                <connections>
-                                    <segue destination="Rbs-XE-0dm" kind="embed" id="nEz-Qg-071"/>
-                                </connections>
-                            </containerView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="vDu-zF-Fre"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <constraints>
                             <constraint firstItem="F6l-7W-c2B" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" id="7Fl-rx-KuO"/>
-                            <constraint firstAttribute="bottom" secondItem="JdN-zS-d1P" secondAttribute="bottom" id="RTe-Io-wDF"/>
-                            <constraint firstItem="JdN-zS-d1P" firstAttribute="top" relation="greaterThanOrEqual" secondItem="vDu-zF-Fre" secondAttribute="top" constant="12" id="g1i-BO-Zaz"/>
                             <constraint firstItem="F6l-7W-c2B" firstAttribute="top" secondItem="5EZ-qb-Rvc" secondAttribute="top" id="jZ7-XH-5Ms"/>
-                            <constraint firstItem="JdN-zS-d1P" firstAttribute="trailing" secondItem="vDu-zF-Fre" secondAttribute="trailing" id="lsf-vT-6A6"/>
-                            <constraint firstItem="JdN-zS-d1P" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" id="r7y-EL-TIi"/>
                             <constraint firstItem="F6l-7W-c2B" firstAttribute="trailing" secondItem="vDu-zF-Fre" secondAttribute="trailing" id="rEw-xK-eSj"/>
                             <constraint firstAttribute="bottom" secondItem="F6l-7W-c2B" secondAttribute="bottom" id="s00-XU-p8t"/>
                         </constraints>
                     </view>
                     <connections>
-                        <outlet property="bottomSheetContainer" destination="JdN-zS-d1P" id="G6z-G4-Xm2"/>
                         <outlet property="mapView" destination="F6l-7W-c2B" id="EvH-ko-1cT"/>
-                        <outlet property="panelHeightConstraint" destination="ieP-2e-gp4" id="iHN-Eh-X7U"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="Ief-a0-LHa" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
@@ -63,37 +48,11 @@
         <!--Route Bottom Sheet View Controller-->
         <scene sceneID="LxU-6N-Rt8">
             <objects>
-                <viewController id="Rbs-XE-0dm" customClass="RouteBottomSheetViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController storyboardIdentifier="RouteBottomSheet" id="Rbs-XE-0dm" customClass="RouteBottomSheetViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="Zsk-v7-S7c">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="742"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Kx8-Hz-0Uk" userLabel="Grabber">
-                                <rect key="frame" x="166.66666666666666" y="6" width="60" height="4"/>
-                                <color key="backgroundColor" red="0.80000000000000004" green="0.80000000000000004" blue="0.80000000000000004" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-                                <constraints>
-                                    <constraint firstAttribute="height" constant="4" id="7BZ-h3-u1q"/>
-                                    <constraint firstAttribute="width" constant="60" id="dX4-cE-21s"/>
-                                </constraints>
-                                <userDefinedRuntimeAttributes>
-                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                        <real key="value" value="2"/>
-                                    </userDefinedRuntimeAttribute>
-                                </userDefinedRuntimeAttributes>
-                            </view>
-                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="hqn-lQ-5x1">
-                                <rect key="frame" x="0.0" y="0.0" width="393" height="16"/>
-                                <accessibility key="accessibilityConfiguration" label="경로 안내 펼치기"/>
-                                <gestureRecognizers/>
-                                <constraints>
-                                    <constraint firstAttribute="height" constant="16" id="Zv1-49-uXL"/>
-                                </constraints>
-                                <buttonConfiguration key="configuration" style="plain"/>
-                                <connections>
-                                    <action selector="panelHandleDidTap:" destination="Rbs-XE-0dm" eventType="touchUpInside" id="Gbs-a0-Teo"/>
-                                    <outletCollection property="gestureRecognizers" destination="lUA-N1-Rth" appends="YES" id="p5P-Bq-BoW"/>
-                                </connections>
-                            </button>
                             <stackView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="guidance-body" userLabel="경로 안내 콘텐츠" axis="vertical" spacing="8">
                                 <rect key="frame" x="20" y="36" width="353" height="672"/>
                                 <subviews>
@@ -287,13 +246,7 @@
                         <viewLayoutGuide key="safeArea" id="Mvf-28-FHr"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <constraints>
-                            <constraint firstAttribute="trailing" secondItem="hqn-lQ-5x1" secondAttribute="trailing" id="24l-ah-bK0"/>
-                            <constraint firstItem="hqn-lQ-5x1" firstAttribute="centerX" secondItem="Zsk-v7-S7c" secondAttribute="centerX" id="9W3-Mu-mj1"/>
-                            <constraint firstItem="hqn-lQ-5x1" firstAttribute="leading" secondItem="Zsk-v7-S7c" secondAttribute="leading" id="KCx-51-lYg"/>
-                            <constraint firstItem="Kx8-Hz-0Uk" firstAttribute="centerX" secondItem="Zsk-v7-S7c" secondAttribute="centerX" id="Z9r-jL-UhM"/>
-                            <constraint firstItem="Kx8-Hz-0Uk" firstAttribute="top" secondItem="Zsk-v7-S7c" secondAttribute="top" constant="6" id="bMt-9d-MJ5"/>
-                            <constraint firstItem="hqn-lQ-5x1" firstAttribute="top" secondItem="Zsk-v7-S7c" secondAttribute="top" id="wBd-06-PFc"/>
-                            <constraint firstItem="guidance-body" firstAttribute="top" secondItem="hqn-lQ-5x1" secondAttribute="bottom" id="guidance-body-top" constant="20"/>
+                            <constraint firstItem="guidance-body" firstAttribute="top" secondItem="Zsk-v7-S7c" secondAttribute="top" id="guidance-body-top" constant="36"/>
                             <constraint firstItem="guidance-body" firstAttribute="leading" secondItem="Mvf-28-FHr" secondAttribute="leading" id="guidance-body-leading" constant="20"/>
                             <constraint firstItem="guidance-body" firstAttribute="trailing" secondItem="Mvf-28-FHr" secondAttribute="trailing" id="guidance-body-trailing" constant="-20"/>
                             <constraint firstItem="guidance-body" firstAttribute="bottom" secondItem="ZA1-Sk-JcL" secondAttribute="bottom" priority="749" id="guidance-body-bottom"/>
@@ -313,16 +266,10 @@
                         <outlet property="endGuidanceButton" destination="ZA1-Sk-JcL" id="rKo-8Y-jKK"/>
                         <outlet property="bodyStack" destination="guidance-body" id="outlet-guidance-body"/>
                         <outlet property="etaCard" destination="eta-card" id="outlet-eta-card"/>
-                        <outlet property="panelHandleButton" destination="hqn-lQ-5x1" id="outlet-panel-handle"/>
                         <outlet property="expandedBottomConstraint" destination="guidance-body-bottom" id="outlet-guidance-body-bottom"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="RAy-oP-Rqj" userLabel="First Responder" sceneMemberID="firstResponder"/>
-                <panGestureRecognizer minimumNumberOfTouches="1" id="lUA-N1-Rth">
-                    <connections>
-                        <action selector="panelHandleDidPan:" destination="Rbs-XE-0dm" id="nT6-2x-r8Q"/>
-                    </connections>
-                </panGestureRecognizer>
             </objects>
             <point key="canvasLocation" x="989" y="170"/>
         </scene>

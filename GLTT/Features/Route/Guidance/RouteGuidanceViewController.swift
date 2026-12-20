@@ -5,8 +5,6 @@ import UIKit
 final class RouteGuidanceViewController: UIViewController {
 
   @IBOutlet weak var mapView: MKMapView!
-  @IBOutlet private weak var bottomSheetContainer: UIView!
-  @IBOutlet private weak var panelHeightConstraint: NSLayoutConstraint!
 
   private final class RoutePoint: MKPointAnnotation {
     let stopNumber: Int?
@@ -92,7 +90,8 @@ final class RouteGuidanceViewController: UIViewController {
   #endif
 
   private weak var bottomSheet: RouteBottomSheetViewController?
-  private var collapsedPanelHeight: CGFloat = 0
+  private var userTrackingBottomConstraint: NSLayoutConstraint?
+  private var isEndingGuidance = false
 
   private var request: RouteGuidanceRequest?
   private var routeContent: RouteGuidanceContent?
@@ -117,17 +116,20 @@ final class RouteGuidanceViewController: UIViewController {
   private var nextStopIndex: Int { self.routeContent?.nextStopIndex ?? 0 }
   private var nextStopNumber: Int { self.nextStopIndex + 1 }
 
-  private var panelHeightRange: ClosedRange<CGFloat> {
-    let safeAreaHeight = self.view.safeAreaLayoutGuide.layoutFrame.height
-    let expandedHeight = max(self.collapsedPanelHeight, safeAreaHeight)
-    let minimumHeight = self.bottomSheet?.minimumSheetHeight ?? 0
-    let collapsedHeight = min(max(self.collapsedPanelHeight, minimumHeight), expandedHeight)
-    return collapsedHeight...expandedHeight
+  private var sheetTop: CGFloat {
+    guard let window = self.view.window,
+          let sheetView = self.bottomSheet?.sheetPresentationController?.presentedView,
+          sheetView.window === window
+    else {
+      return self.view.safeAreaLayoutGuide.layoutFrame.maxY
+    }
+    return sheetView.convert(sheetView.bounds, to: self.view).minY
   }
 
   /// 경로 설정에서 확정한 이동 수단과 방문 순서로 경로를 조회한다.
   func configure(with request: RouteGuidanceRequest) {
     self.request = request
+    self.isEndingGuidance = false
     guard self.isViewLoaded else { return }
 
     self.resetRoute()
@@ -139,7 +141,6 @@ final class RouteGuidanceViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    self.collapsedPanelHeight = self.panelHeightConstraint.constant
     self.mapView.register(
       RouteStopAnnotationView.self,
       forAnnotationViewWithReuseIdentifier: RouteStopAnnotationView.reuseIdentifier
@@ -151,7 +152,6 @@ final class RouteGuidanceViewController: UIViewController {
     #if DEBUG
     self.configureDebugRouteControls()
     #endif
-    self.configureBottomSheetBackground()
     self.locationService.onStateChange = { [weak self] state in
       self?.locationDidChange(state)
     }
@@ -160,7 +160,10 @@ final class RouteGuidanceViewController: UIViewController {
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    guard !self.isEndingGuidance else { return }
+
     self.isGuidanceVisible = true
+    self.presentBottomSheet()
     if !self.didFinishRouteLoad {
       self.showRouteOverview(animated: false)
     }
@@ -182,28 +185,24 @@ final class RouteGuidanceViewController: UIViewController {
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-
-    let minimumHeight = self.panelHeightRange.lowerBound
-    if self.panelHeightConstraint.constant < minimumHeight {
-      self.panelHeightConstraint.constant = minimumHeight
-    }
     self.updateMapControlsVisibility()
   }
 
-  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
-    super.prepare(for: segue, sender: sender)
-
-    guard let bottomSheet = segue.destination as? RouteBottomSheetViewController
+  private func presentBottomSheet() {
+    guard self.presentedViewController == nil,
+          let bottomSheet = self.storyboard?.instantiateViewController(
+            withIdentifier: RouteBottomSheetViewController.storyboardIdentifier
+          ) as? RouteBottomSheetViewController
     else {
       return
     }
 
+    bottomSheet.configurePresentation()
     self.bottomSheet = bottomSheet
-    bottomSheet.heightRange = { [weak self] in self?.panelHeightRange }
-    bottomSheet.onHeightChange = { [weak self] height, animated in
-      self?.setPanelHeight(height, animated: animated)
+    bottomSheet.onLayoutChange = { [weak self] in
+      self?.updateMapControlsVisibility()
     }
-    bottomSheet.onEndGuidance = { [weak self] in self?.confirmEndGuidance() }
+    bottomSheet.onEndGuidance = { [weak self] in self?.endGuidance() }
     #if DEBUG
     bottomSheet.onDebugToolbarToggle = { [weak self] in
       guard let self else { return }
@@ -216,28 +215,9 @@ final class RouteGuidanceViewController: UIViewController {
     #endif
 
     self.renderBottomSheet()
-  }
-
-  private func configureBottomSheetBackground() {
-    let effect = UIGlassEffect(style: .regular)
-    let surfaceColor = UIColor(named: "backgroundSurface") ?? .systemBackground
-    effect.tintColor = UIColor { traits in
-      let opacity: CGFloat = traits.userInterfaceStyle == .dark ? 0.7 : 0.35
-      return surfaceColor.resolvedColor(with: traits).withAlphaComponent(opacity)
+    self.present(bottomSheet, animated: false) { [weak self] in
+      self?.updateMapControlsVisibility()
     }
-
-    let glassView = UIVisualEffectView(effect: effect)
-    glassView.cornerConfiguration = RouteBottomSheetViewController.sheetCorners
-    glassView.isUserInteractionEnabled = false
-    glassView.translatesAutoresizingMaskIntoConstraints = false
-    self.view.insertSubview(glassView, belowSubview: self.bottomSheetContainer)
-
-    NSLayoutConstraint.activate([
-      glassView.topAnchor.constraint(equalTo: self.bottomSheetContainer.topAnchor),
-      glassView.leadingAnchor.constraint(equalTo: self.bottomSheetContainer.leadingAnchor),
-      glassView.trailingAnchor.constraint(equalTo: self.bottomSheetContainer.trailingAnchor),
-      glassView.bottomAnchor.constraint(equalTo: self.bottomSheetContainer.bottomAnchor),
-    ])
   }
 
   // MARK: - Map Controls
@@ -257,7 +237,7 @@ final class RouteGuidanceViewController: UIViewController {
     glassView.cornerConfiguration = .capsule()
     glassView.translatesAutoresizingMaskIntoConstraints = false
     glassView.isHidden = true
-    self.view.insertSubview(glassView, belowSubview: self.bottomSheetContainer)
+    self.view.addSubview(glassView)
 
     let button = self.userTrackingButton
     button.tintColor = UIColor(named: "iconPrimary") ?? .label
@@ -267,16 +247,15 @@ final class RouteGuidanceViewController: UIViewController {
     button.translatesAutoresizingMaskIntoConstraints = false
     let contentView = glassView.contentView
     contentView.addSubview(button)
+    let bottomConstraint = glassView.bottomAnchor.constraint(equalTo: self.view.bottomAnchor)
+    self.userTrackingBottomConstraint = bottomConstraint
 
     NSLayoutConstraint.activate([
       glassView.leadingAnchor.constraint(
         equalTo: self.view.safeAreaLayoutGuide.leadingAnchor,
         constant: MapControlLayout.horizontalInset
       ),
-      glassView.bottomAnchor.constraint(
-        equalTo: self.bottomSheetContainer.topAnchor,
-        constant: -MapControlLayout.verticalSpacing
-      ),
+      bottomConstraint,
       glassView.widthAnchor.constraint(equalToConstant: MapControlLayout.size),
       glassView.heightAnchor.constraint(equalToConstant: MapControlLayout.size),
       button.topAnchor.constraint(equalTo: contentView.topAnchor),
@@ -359,7 +338,7 @@ final class RouteGuidanceViewController: UIViewController {
     button.translatesAutoresizingMaskIntoConstraints = false
     button.isHidden = true
     button.addTarget(self, action: #selector(self.routeOverviewButtonDidTap), for: .touchUpInside)
-    self.view.insertSubview(button, belowSubview: self.bottomSheetContainer)
+    self.view.addSubview(button)
 
     NSLayoutConstraint.activate([
       button.topAnchor.constraint(
@@ -376,8 +355,12 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func updateMapControlsVisibility() {
-    let mapHeight = self.bottomSheetContainer.frame.minY
-      - self.view.safeAreaLayoutGuide.layoutFrame.minY
+    let sheetTop = self.sheetTop
+    let bottomOffset = sheetTop - self.view.bounds.maxY - MapControlLayout.verticalSpacing
+    if self.userTrackingBottomConstraint?.constant != bottomOffset {
+      self.userTrackingBottomConstraint?.constant = bottomOffset
+    }
+    let mapHeight = sheetTop - self.view.safeAreaLayoutGuide.layoutFrame.minY
     let hasRoomForButton = mapHeight >= MapControlLayout.size + MapControlLayout.verticalSpacing
     #if DEBUG
     let showsTrackingButton = self.mapView.showsUserLocation || self.debugRouteSession != nil
@@ -794,7 +777,7 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func fitMap(to rect: MKMapRect, animated: Bool) {
     let mapBounds = self.mapView.bounds
-    let sheetTop = self.bottomSheetContainer.convert(CGPoint.zero, to: self.mapView).y
+    let sheetTop = self.mapView.convert(CGPoint(x: 0, y: self.sheetTop), from: self.view).y
     let top = self.view.safeAreaInsets.top + 24
     let bottom = min(mapBounds.maxY - sheetTop + 24, max(0, mapBounds.height - top - 24))
     let padding = UIEdgeInsets(
@@ -808,39 +791,16 @@ final class RouteGuidanceViewController: UIViewController {
 
   // MARK: - Bottom Sheet
 
-  private func setPanelHeight(_ height: CGFloat, animated: Bool) {
-    self.view.layoutIfNeeded()
-    self.panelHeightConstraint.constant = height
-
-    if animated {
-      UIView.animate(withDuration: 0.25) {
-        self.view.layoutIfNeeded()
-      }
-    } else {
-      self.view.layoutIfNeeded()
-    }
-  }
-
-  private func confirmEndGuidance() {
-    guard self.presentedViewController == nil else { return }
-
-    let alert = UIAlertController(
-      title: String(localized: "안내를 종료할까요?"),
-      message: nil,
-      preferredStyle: .alert
-    )
-    alert.addAction(UIAlertAction(title: String(localized: "취소"), style: .cancel))
-    let end = UIAlertAction(
-      title: String(localized: "안내 종료"),
-      style: .destructive
-    ) { [weak self] _ in
-      self?.endGuidance()
-    }
-    alert.addAction(end)
-    self.present(alert, animated: true)
-  }
-
   private func endGuidance() {
+    guard !self.isEndingGuidance else { return }
+
+    self.isEndingGuidance = true
+    self.dismiss(animated: true) { [weak self] in
+      self?.showHomeAfterGuidance()
+    }
+  }
+
+  private func showHomeAfterGuidance() {
     if let tabBarController = self.tabBarController, self.selectHome(in: tabBarController) {
       return
     }
@@ -1012,7 +972,7 @@ private extension RouteGuidanceViewController {
       item.action = action
     }
     self.updateDebugRouteSpeedMenu()
-    self.view.insertSubview(controls, belowSubview: self.bottomSheetContainer)
+    self.view.addSubview(controls)
 
     let safeArea = self.view.safeAreaLayoutGuide
     let width = controls.widthAnchor.constraint(
