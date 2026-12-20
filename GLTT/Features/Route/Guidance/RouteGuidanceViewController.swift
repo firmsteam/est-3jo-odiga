@@ -884,7 +884,7 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
       : self.routeColor(for: line.stopNumber)
     renderer.strokeColor = color.withAlphaComponent(0.75)
     renderer.lineDashPattern = line.isDashed ? [6, 9] : nil
-    renderer.lineWidth = 5
+    renderer.lineWidth = line.isDashed ? 3 : 5
     renderer.lineCap = .round
     renderer.lineJoin = .round
     if line.stopNumber == self.nextStopNumber {
