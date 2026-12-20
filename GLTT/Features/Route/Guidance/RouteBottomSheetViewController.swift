@@ -91,6 +91,7 @@ final class RouteBottomSheetViewController: UIViewController {
 
     self.timelineTableView.dataSource = self
     self.timelineTableView.rowHeight = UITableView.automaticDimension
+    self.timelineTableView.showsVerticalScrollIndicator = false
     self.timelineTableView.contentInsetAdjustmentBehavior = .never
     self.timelineTableView.register(
       RouteTimelineCell.self,
@@ -120,7 +121,6 @@ final class RouteBottomSheetViewController: UIViewController {
     guard self.timelineTableView.contentInset.bottom != bottomInset else { return }
 
     self.timelineTableView.contentInset.bottom = bottomInset
-    self.timelineTableView.verticalScrollIndicatorInsets.bottom = bottomInset
   }
 
   private func configureFooter() {
