@@ -157,7 +157,8 @@ extension KakaoTransitService {
         expectedTravelTime: TimeInterval(self.properties.time),
         instruction: self.properties.guidance,
         busRide: busRide,
-        polyline: self.coordinates
+        polyline: self.coordinates,
+        walkingStops: mode == .walking ? self.properties.stops?.map(\.name) ?? [] : []
       )
     }
   }

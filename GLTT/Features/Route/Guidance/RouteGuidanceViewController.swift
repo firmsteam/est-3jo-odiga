@@ -648,7 +648,12 @@ final class RouteGuidanceViewController: UIViewController {
     if isActive {
       self.activeRoutePath = path
     }
-    for section in path.sections {
+    // 같은 안내 구간의 버스 경로선 위에 도보 점선을 표시한다.
+    let sections = mode == .bus
+      ? path.sections.filter { $0.transportMode != .walking }
+        + path.sections.filter { $0.transportMode == .walking }
+      : path.sections
+    for (index, section) in sections.enumerated() {
       let overlay = section.polyline
       self.routeOverlays[overlay] = RouteLine(
         stopNumber: stopNumber,
@@ -658,7 +663,7 @@ final class RouteGuidanceViewController: UIViewController {
       if isActive {
         self.mapView.addOverlay(overlay, level: .aboveRoads)
       } else {
-        self.mapView.insertOverlay(overlay, at: 0, level: .aboveRoads)
+        self.mapView.insertOverlay(overlay, at: index, level: .aboveRoads)
       }
     }
     if isActive {
@@ -874,7 +879,10 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     }
 
     let renderer = MKPolylineRenderer(polyline: route)
-    renderer.strokeColor = self.routeColor(for: line.stopNumber).withAlphaComponent(0.75)
+    let color = line.isDashed
+      ? UIColor(named: "transportWalk") ?? .systemGray
+      : self.routeColor(for: line.stopNumber)
+    renderer.strokeColor = color.withAlphaComponent(0.75)
     renderer.lineDashPattern = line.isDashed ? [6, 9] : nil
     renderer.lineWidth = 5
     renderer.lineCap = .round

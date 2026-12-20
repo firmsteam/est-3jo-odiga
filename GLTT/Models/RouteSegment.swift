@@ -28,5 +28,8 @@ nonisolated struct RouteStep: Equatable, Sendable {
 
   /// 버스 경로는 도보와 탑승 구간의 좌표를 각각 표시한다.
   var polyline: [Coordinate] = []
+
+  /// 도보 구간의 출발 및 도착 정류장이다.
+  var walkingStops: [String] = []
 }
 
