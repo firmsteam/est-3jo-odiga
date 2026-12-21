@@ -194,6 +194,10 @@ final class HomeViewController: UIViewController {
     bubble.backgroundColor = .clear
     bubble.isOpaque = false
     bubble.contentMode = .redraw
+    bubble.layer.shadowColor = UIColor.black.cgColor
+    bubble.layer.shadowOpacity = 0.14
+    bubble.layer.shadowOffset = CGSize(width: 0, height: 4)
+    bubble.layer.shadowRadius = 5
     bubble.alpha = 0
     bubble.isHidden = true
     bubble.isUserInteractionEnabled = false
@@ -728,10 +732,30 @@ private final class MascotSpeechBubbleView: UIView {
   static let tailHeight: CGFloat = 11
   static let fillColor = UIColor(white: 1, alpha: 0.88)
   static let outlineColor = UIColor(white: 0.78, alpha: 1)
+  private static let outlineWidth: CGFloat = 1
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    self.layer.shadowPath = self.makeOutline().cgPath
+    CATransaction.commit()
+  }
 
   override func draw(_ rect: CGRect) {
-    let outlineWidth: CGFloat = 1
-    let area = self.bounds.insetBy(dx: outlineWidth / 2, dy: outlineWidth / 2)
+    let outline = self.makeOutline()
+    Self.fillColor.setFill()
+    outline.fill()
+    Self.outlineColor.setStroke()
+    outline.lineWidth = Self.outlineWidth
+    outline.lineJoinStyle = .round
+    outline.stroke()
+  }
+
+  private func makeOutline() -> UIBezierPath {
+    let inset = Self.outlineWidth / 2
+    let area = self.bounds.insetBy(dx: inset, dy: inset)
     let top = area.minY
     let bottom = area.maxY - Self.tailHeight
     let left = area.minX
@@ -767,11 +791,6 @@ private final class MascotSpeechBubbleView: UIView {
     )
     outline.close()
 
-    Self.fillColor.setFill()
-    outline.fill()
-    Self.outlineColor.setStroke()
-    outline.lineWidth = outlineWidth
-    outline.lineJoinStyle = .round
-    outline.stroke()
+    return outline
   }
 }
