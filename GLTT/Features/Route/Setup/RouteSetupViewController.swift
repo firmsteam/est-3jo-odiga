@@ -267,13 +267,7 @@ final class RouteSetupViewController: UIViewController {
       return
     }
 
-    guidance.configure(
-      with: RouteGuidanceRequest(
-        transportMode: plan.transportMode,
-        stops: plan.stops,
-        origin: self.origin
-      )
-    )
+    guidance.configure(plan: plan, origin: self.origin)
     guidance.hidesBottomBarWhenPushed = true
     guidance.modalPresentationStyle = .fullScreen
   }
