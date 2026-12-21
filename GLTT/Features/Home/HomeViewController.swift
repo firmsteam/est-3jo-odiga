@@ -49,7 +49,7 @@ final class HomeViewController: UIViewController {
     "놀멍 쉬멍 가게!",
     "바당 바람이 산도롱하다!",
     "제주도 오난 어떵허우꽈?",
-    "그디 가 보게마씀.\n(거기 가 봐요.)",
+    "제주에 혼저 옵서!",
   ]
   private static let mascotSpeechFadeDuration: TimeInterval = 0.25
 
@@ -276,7 +276,7 @@ final class HomeViewController: UIViewController {
     self.animateMascotSpeechVisibility(isVisible: true)
     UIAccessibility.post(notification: .announcement, argument: message)
     self.mascotSpeechDismissal = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(5))
+      try? await Task.sleep(for: .seconds(3))
       guard !Task.isCancelled else { return }
       self?.mascotSpeechDismissal = nil
       self?.animateMascotSpeechVisibility(isVisible: false)
