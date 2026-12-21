@@ -125,7 +125,7 @@
                                         <constraints>
                                             <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="54" id="random-min-height"/>
                                         </constraints>
-                                        <state key="normal" title="다 랜덤으로 할래요!"/>
+                                        <state key="normal" title="어디든 다 좋아요"/>
                                         <connections>
                                             <action selector="randomButtonDidTap:" destination="screen" eventType="touchUpInside" id="home-random-location-action"/>
                                         </connections>
@@ -135,7 +135,7 @@
                                         <constraints>
                                             <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="54" id="manual-min-height"/>
                                         </constraints>
-                                        <state key="normal" title="직접 거리/카테고리 선택 할게요"/>
+                                        <state key="normal" title="원하는 거리와 카테고리를 고를래요"/>
                                         <connections>
                                             <segue destination="search-filters-reference" kind="show" identifier="showSearchFilters" id="home-show-search-filters"/>
                                         </connections>
