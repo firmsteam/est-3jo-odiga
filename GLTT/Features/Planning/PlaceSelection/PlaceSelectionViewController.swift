@@ -88,24 +88,18 @@ final class PlaceSelectionViewController: UIViewController {
   }
 
   private func configureHeaderTypography() {
-    let textStyles: [(UILabel, UIFont, UIFont.TextStyle)] = [
-      (self.titleLabel, .recommendationText(17), .headline),
-      (self.stepLabel, .recommendationText(12, weight: "Bold"), .caption1),
-      (self.promptLabel, .recommendationHeading(22), .title2),
-      (self.hintLabel, .recommendationText(14), .callout),
-    ]
-    for (label, font, style) in textStyles {
-      label.font = UIFontMetrics(forTextStyle: style).scaledFont(for: font)
-      label.adjustsFontForContentSizeCategory = true
-    }
+    GLTextStyle.headline.apply(to: self.titleLabel)
+    GLTextStyle.captionStrong.apply(to: self.stepLabel)
+    GLTextStyle.title1.apply(to: self.promptLabel)
+    GLTextStyle.callout.apply(to: self.hintLabel)
     self.titleLabel.accessibilityTraits.insert(.header)
     self.introStack.setCustomSpacing(2, after: self.promptLabel)
 
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.minimumLineHeight = 30
+    var promptAttributes = GLTextStyle.title1.attributes(for: self.promptLabel)
+    promptAttributes[.baselineOffset] = 4
     self.promptLabel.attributedText = NSAttributedString(
       string: self.promptLabel.text ?? "",
-      attributes: [.paragraphStyle: paragraph, .baselineOffset: 4]
+      attributes: promptAttributes
     )
 
     let hint = NSMutableAttributedString(string: self.hintLabel.text ?? "")
@@ -138,7 +132,7 @@ final class PlaceSelectionViewController: UIViewController {
     configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
       attributes in
       var result = attributes
-      result.font = UIFontMetrics(forTextStyle: .callout).scaledFont(for: .recommendationText(14))
+      result.font = GLTextStyle.callout.scaledFont()
       return result
     }
     button.configuration = configuration
@@ -270,12 +264,8 @@ final class PlaceSelectionCell: UITableViewCell {
     self.backgroundView = self.cardView
     self.radioView.layer.cornerRadius = 11
     self.rowStack.isLayoutMarginsRelativeArrangement = true
-    self.nameLabel.font = UIFontMetrics(forTextStyle: .headline)
-      .scaledFont(for: .recommendationText(17))
-    self.hoursLabel.font = UIFontMetrics(forTextStyle: .caption1)
-      .scaledFont(for: .recommendationText(12, weight: "Regular"))
-    self.nameLabel.adjustsFontForContentSizeCategory = true
-    self.hoursLabel.adjustsFontForContentSizeCategory = true
+    GLTextStyle.headline.apply(to: self.nameLabel)
+    GLTextStyle.caption.apply(to: self.hoursLabel)
     self.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
       (cell: PlaceSelectionCell, _) in cell.updateBorderColors()
     }

@@ -48,10 +48,8 @@ final class RouteTimelineCell: UITableViewCell {
 
     let originName = Self.makeLabel(
       content.originName,
-      font: Self.gothic("SemiBold", size: 17, fallback: .semibold),
-      style: .headline,
-      color: "textPrimary",
-      lineHeight: 24
+      textStyle: .headline,
+      color: "textPrimary"
     )
     self.appendStop(marker: self.originMarker, content: originName)
 
@@ -69,7 +67,6 @@ final class RouteTimelineCell: UITableViewCell {
           mode: leg.transportMode,
           distance: segment.distanceMeters,
           duration: segment.expectedTravelTime,
-          isFirstDrivingCard: isDriving && index == 0,
           durationLineHeight: isDriving ? 22 : 24
         )
         let isLastDrivingCard = isDriving && index == content.legs.count - 1
@@ -191,17 +188,16 @@ final class RouteTimelineCell: UITableViewCell {
     )
     numberLabel.text = String(number)
     numberLabel.textAlignment = .center
-    numberLabel.font = Self.gothic("ExtraBold", size: 16, fallback: .heavy)
+    numberLabel.font = UIFont(name: "AppleSDGothicNeo-ExtraBold", size: 16)
+      ?? .systemFont(ofSize: 16, weight: .heavy)
     numberLabel.textColor = UIColor(named: isNextStop ? "textOnBrand" : "textOnInverse")
     badge.addSubview(numberLabel)
 
     let place = leg.destination
     let title = Self.makeLabel(
       place.name,
-      font: UIFont(name: "Jua-Regular", size: 19) ?? .systemFont(ofSize: 19, weight: .bold),
-      style: .title3,
-      color: "textPrimary",
-      lineHeight: 26
+      textStyle: .title2,
+      color: "textPrimary"
     )
     title.accessibilityLabel = "\(number)번째 방문지, \(place.name)"
     if isNextStop {
@@ -225,25 +221,22 @@ final class RouteTimelineCell: UITableViewCell {
     mode: TransportMode,
     distance: Double,
     duration: TimeInterval?,
-    isFirstDrivingCard: Bool = false,
     durationLineHeight: CGFloat = 22,
     walkingDetail: String? = nil
   ) -> UIStackView {
     let typeLabel = Self.makeLabel(
       mode.displayName,
-      font: Self.gothic("ExtraBold", size: 15, fallback: .heavy),
-      style: .body,
-      color: "routeTextSecondary",
-      lineHeight: 22
+      textStyle: .bodyStrong,
+      color: "routeTextSecondary"
     )
     let heading = Self.makeHeading(typeLabel, duration: duration, lineHeight: durationLineHeight)
     let distanceLabel = Self.makeDetailLabel(RouteGuidanceContent.distanceText(distance))
-    let icon = mode == .automobile ? "🚙" : "🚶🏻"
+    let icon = mode == .automobile ? "TransportCar" : "TransportWalk"
     var rows: [UIView] = [heading, distanceLabel]
     if let walkingDetail {
       rows.append(Self.makeDetailLabel(walkingDetail))
     }
-    let main = Self.makeCardMain(icon: icon, enlarged: isFirstDrivingCard, rows: rows)
+    let main = Self.makeCardMain(icon: icon, rows: rows)
     return Self.makeCard(rows: [main])
   }
 
@@ -259,10 +252,9 @@ final class RouteTimelineCell: UITableViewCell {
 
     let durationLabel = Self.makeLabel(
       RouteGuidanceContent.durationText(duration),
-      font: Self.gothic("Bold", size: 16, fallback: .bold),
-      style: .body,
+      textStyle: .button,
       color: "textPrimary",
-      lineHeight: lineHeight
+      minimumHeight: lineHeight
     )
     durationLabel.textAlignment = .right
     durationLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
@@ -272,22 +264,19 @@ final class RouteTimelineCell: UITableViewCell {
 
   private static func makeCardMain(
     icon: String,
-    enlarged: Bool = false,
     rows: [UIView]
   ) -> UIStackView {
     let details = UIStackView(arrangedSubviews: rows)
     details.axis = .vertical
 
-    let iconLabel = UILabel()
-    iconLabel.text = icon
-    iconLabel.font = .systemFont(ofSize: enlarged ? 34.5 : 31.5)
-    iconLabel.textAlignment = .center
-    iconLabel.isAccessibilityElement = false
+    let iconView = UIImageView(image: UIImage(named: icon))
+    iconView.contentMode = .center
+    iconView.isAccessibilityElement = false
     NSLayoutConstraint.activate([
-      iconLabel.widthAnchor.constraint(equalToConstant: Metric.transportIconSize),
-      iconLabel.heightAnchor.constraint(equalToConstant: Metric.transportIconSize),
+      iconView.widthAnchor.constraint(equalToConstant: Metric.transportIconSize),
+      iconView.heightAnchor.constraint(equalToConstant: Metric.transportIconSize),
     ])
-    let main = UIStackView(arrangedSubviews: [iconLabel, details])
+    let main = UIStackView(arrangedSubviews: [iconView, details])
     main.spacing = Metric.cardContentSpacing
     main.alignment = .center
     return main
@@ -325,33 +314,25 @@ final class RouteTimelineCell: UITableViewCell {
   private static func makeDetailLabel(_ text: String) -> UILabel {
     Self.makeLabel(
       text,
-      font: Self.gothic("SemiBold", size: 14, fallback: .semibold),
-      style: .callout,
-      color: "routeTextTertiary",
-      lineHeight: 20
+      textStyle: .callout,
+      color: "routeTextTertiary"
     )
   }
 
   private static func makeLabel(
     _ text: String,
-    font: UIFont,
-    style: UIFont.TextStyle,
+    textStyle: GLTextStyle,
     color: String,
-    lineHeight: CGFloat
+    minimumHeight: CGFloat? = nil
   ) -> UILabel {
     let label = UILabel()
     label.text = text
     label.textColor = UIColor(named: color)
-    label.font = UIFontMetrics(forTextStyle: style).scaledFont(for: font)
-    label.adjustsFontForContentSizeCategory = true
+    textStyle.apply(to: label)
     label.numberOfLines = 0
-    label.heightAnchor.constraint(greaterThanOrEqualToConstant: lineHeight).isActive = true
+    let height = max(textStyle.lineHeight, minimumHeight ?? 0)
+    label.heightAnchor.constraint(greaterThanOrEqualToConstant: height).isActive = true
     return label
-  }
-
-  private static func gothic(_ weight: String, size: CGFloat, fallback: UIFont.Weight) -> UIFont {
-    UIFont(name: "AppleSDGothicNeo-\(weight)", size: size)
-      ?? .systemFont(ofSize: size, weight: fallback)
   }
 }
 
@@ -427,10 +408,8 @@ private extension RouteTimelineCell {
 
     let title = Self.makeLabel(
       "환승",
-      font: Self.gothic("ExtraBold", size: 15, fallback: .heavy),
-      style: .body,
-      color: "routeTextSecondary",
-      lineHeight: 20
+      textStyle: .bodyStrong,
+      color: "routeTextSecondary"
     )
     title.numberOfLines = 1
     title.setContentHuggingPriority(.required, for: .horizontal)
@@ -457,10 +436,8 @@ private extension RouteTimelineCell {
       let displayNumber = number.last?.isNumber == true ? "\(number)번" : number
       title.addArrangedSubview(Self.makeLabel(
         displayNumber,
-        font: Self.gothic("ExtraBold", size: 15, fallback: .heavy),
-        style: .body,
-        color: "textPrimary",
-        lineHeight: 22
+        textStyle: .bodyStrong,
+        color: "textPrimary"
       ))
     } else {
       title.addArrangedSubview(UIView())
@@ -472,7 +449,7 @@ private extension RouteTimelineCell {
     if stops.count > 1 {
       details.append(Self.makeDetailLabel("\(stops.count - 1)개 정류장"))
     }
-    var rows: [UIView] = [Self.makeCardMain(icon: "🚌", rows: details)]
+    var rows: [UIView] = [Self.makeCardMain(icon: "TransportBus", rows: details)]
     if let boarding = stops.first {
       let stopRows = UIStackView(arrangedSubviews: [Self.makeBusStop("승차", stop: boarding)])
       stopRows.axis = .vertical
@@ -504,10 +481,8 @@ private extension RouteTimelineCell {
   static func makeStopName(_ stop: String) -> UILabel {
     Self.makeLabel(
       stop,
-      font: Self.gothic("Regular", size: 15, fallback: .regular),
-      style: .body,
-      color: "textPrimary",
-      lineHeight: 22
+      textStyle: .body,
+      color: "textPrimary"
     )
   }
 
@@ -519,10 +494,8 @@ private extension RouteTimelineCell {
   ) -> UIView {
     let label = Self.makeLabel(
       text,
-      font: Self.gothic("Bold", size: 12, fallback: .bold),
-      style: .caption1,
-      color: "textOnInverse",
-      lineHeight: 16
+      textStyle: .captionStrong,
+      color: "textOnInverse"
     )
     label.textColor = foreground
     label.numberOfLines = 1

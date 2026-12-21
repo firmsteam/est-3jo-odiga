@@ -87,7 +87,7 @@ final class SearchFiltersViewController: UIViewController {
     let appearance = UINavigationBarAppearance()
     appearance.configureWithTransparentBackground()
     appearance.titleTextAttributes = [
-      .font: searchFont("SemiBold", size: 17, style: .headline),
+      .font: GLTextStyle.headline.scaledFont(),
       .foregroundColor: UIColor(named: "textPrimary") ?? .label,
     ]
     self.navigationItem.standardAppearance = appearance
@@ -167,9 +167,8 @@ final class SearchFiltersViewController: UIViewController {
   private func makeBody() -> UIStackView {
     let step = UILabel()
     step.text = "STEP 1 / 4"
-    step.font = searchFont("Bold", size: 12, style: .caption1)
+    GLTextStyle.captionStrong.apply(to: step)
     step.textColor = UIColor(named: "textTertiary")
-    step.adjustsFontForContentSizeCategory = true
     step.accessibilityLabel = "전체 4단계 중 1단계"
 
     let radiusHeader = self.makeSectionHeader(
@@ -209,23 +208,20 @@ final class SearchFiltersViewController: UIViewController {
     let heading = UILabel()
     heading.text = title
     heading.textColor = UIColor(named: "textPrimary")
-    let font = UIFont(name: "Jua-Regular", size: 22)
-      ?? .systemFont(ofSize: 22, weight: .bold)
-    heading.font = UIFontMetrics(forTextStyle: .title2).scaledFont(for: font)
-    heading.adjustsFontForContentSizeCategory = true
+    GLTextStyle.title1.apply(to: heading)
     heading.numberOfLines = 0
     heading.accessibilityTraits.insert(.header)
-    heading.heightAnchor.constraint(greaterThanOrEqualToConstant: 30).isActive = true
+    heading.heightAnchor.constraint(
+      greaterThanOrEqualToConstant: GLTextStyle.title1.lineHeight
+    ).isActive = true
 
     let description = UILabel()
     description.text = hint
-    description.font = searchFont("Medium", size: 14, style: .subheadline)
-    description.adjustsFontForContentSizeCategory = true
+    GLTextStyle.callout.apply(to: description)
     description.textColor = UIColor(named: "textSecondary")
     description.numberOfLines = 0
 
-    badgeLabel.font = searchFont("Bold", size: 12, style: .caption1)
-    badgeLabel.adjustsFontForContentSizeCategory = true
+    GLTextStyle.captionStrong.apply(to: badgeLabel)
     badgeLabel.textColor = UIColor(named: "textBrand")
     badgeLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -280,8 +276,7 @@ final class SearchFiltersViewController: UIViewController {
   }
 
   private func configureFooter() {
-    self.locationStatusLabel.font = searchFont("Medium", size: 14, style: .subheadline)
-    self.locationStatusLabel.adjustsFontForContentSizeCategory = true
+    GLTextStyle.callout.apply(to: self.locationStatusLabel)
     self.locationStatusLabel.textColor = UIColor(named: "textSecondary")
     self.locationStatusLabel.textAlignment = .center
     self.locationStatusLabel.numberOfLines = 0
@@ -298,8 +293,7 @@ final class SearchFiltersViewController: UIViewController {
 
     let nextTitle = UILabel()
     nextTitle.text = "다음"
-    nextTitle.font = searchFont("Bold", size: 16, style: .body)
-    nextTitle.adjustsFontForContentSizeCategory = true
+    GLTextStyle.button.apply(to: nextTitle)
     nextTitle.isAccessibilityElement = false
     nextTitle.translatesAutoresizingMaskIntoConstraints = false
     self.nextButton.addSubview(nextTitle)
@@ -504,15 +498,13 @@ final class SearchLocationPermissionAlert: UIViewController {
     self.view.accessibilityViewIsModal = true
 
     self.heading.text = "위치 권한이 필요해요"
-    self.heading.font = searchFont("Bold", size: 17, style: .headline)
-    self.heading.adjustsFontForContentSizeCategory = true
+    GLTextStyle.title2.apply(to: self.heading)
     self.heading.textAlignment = .center
     self.heading.numberOfLines = 0
     self.heading.textColor = UIColor(named: "textPrimary")
     self.heading.accessibilityTraits.insert(.header)
 
-    self.message.font = searchFont("Medium", size: 14, style: .footnote)
-    self.message.adjustsFontForContentSizeCategory = true
+    GLTextStyle.body.apply(to: self.message)
     self.message.numberOfLines = 0
     self.message.textColor = UIColor(named: "textPrimary")
     self.setMessage("""
@@ -663,7 +655,7 @@ final class SearchLocationPermissionAlert: UIViewController {
     configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
       attributes in
       var attributes = attributes
-      attributes.font = searchFont("Bold", size: 15, style: .subheadline)
+      attributes.font = GLTextStyle.button.scaledFont()
       return attributes
     }
 
@@ -708,8 +700,7 @@ private final class SearchCategoryTile: UIButton {
     icon.heightAnchor.constraint(equalToConstant: 40).isActive = true
     self.nameLabel.text = name
     self.nameLabel.textAlignment = .center
-    self.nameLabel.font = searchFont("ExtraBold", size: 15, style: .subheadline)
-    self.nameLabel.adjustsFontForContentSizeCategory = true
+    GLTextStyle.bodyStrong.apply(to: self.nameLabel)
     self.nameLabel.adjustsFontSizeToFitWidth = true
     self.nameLabel.minimumScaleFactor = 0.6
 
@@ -869,21 +860,12 @@ private final class SearchRadiusSlider: UIControl {
     self.accessibilityValue = "\(self.radius / 1_000)킬로미터"
     for index in self.labels.indices {
       let isSelected = index == self.index
-      self.labels[index].font = searchFont(
-        isSelected ? "ExtraBold" : "Medium",
-        size: isSelected ? 15 : 14,
-        style: .subheadline
-      )
+      let textStyle: GLTextStyle = isSelected ? .bodyStrong : .callout
+      textStyle.apply(to: self.labels[index])
       self.labels[index].textColor = UIColor(named: isSelected ? "brandPrimary" : "textSecondary")
       self.ticks[index].image = index <= self.index ? self.activeTick : self.inactiveTick
       self.ticks[index].tintColor = UIColor(named: "iconPrimary")
     }
     self.setNeedsLayout()
   }
-}
-
-private func searchFont(_ weight: String, size: CGFloat, style: UIFont.TextStyle) -> UIFont {
-  let font = UIFont(name: "AppleSDGothicNeo-\(weight)", size: size)
-    ?? UIFont.systemFont(ofSize: size, weight: weight == "ExtraBold" ? .heavy : .regular)
-  return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
 }

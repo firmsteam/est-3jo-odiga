@@ -151,36 +151,17 @@ final class HomeViewController: UIViewController {
   }
 
   private func applyIntroTypography() {
-    self.applyDisplayStyle(to: self.titleLabel, size: 40, lineHeight: 48, textStyle: .largeTitle)
-    self.applyDisplayStyle(to: self.subtitleLabel, size: 24, lineHeight: 30, textStyle: .title2)
-    self.applyDisplayStyle(to: self.accentLabel, size: 24, lineHeight: 30, textStyle: .title2)
+    self.applyDisplayStyle(.display, to: self.titleLabel)
+    self.applyDisplayStyle(.titleHome, to: self.subtitleLabel)
+    self.applyDisplayStyle(.titleHome, to: self.accentLabel)
   }
 
-  private func applyDisplayStyle(
-    to label: UILabel,
-    size: CGFloat,
-    lineHeight: CGFloat,
-    textStyle: UIFont.TextStyle
-  ) {
+  private func applyDisplayStyle(_ style: GLTextStyle, to label: UILabel) {
     guard let text = label.text else { return }
 
-    let metrics = UIFontMetrics(forTextStyle: textStyle)
-    let font = UIFont(name: "Jua-Regular", size: size) ?? .systemFont(ofSize: size)
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.alignment = .center
-    paragraph.lineBreakMode = .byWordWrapping
-    paragraph.minimumLineHeight = metrics.scaledValue(for: lineHeight)
-    paragraph.maximumLineHeight = paragraph.minimumLineHeight
-    label.attributedText = NSAttributedString(
-      string: text,
-      attributes: [.font: metrics.scaledFont(for: font), .paragraphStyle: paragraph]
-    )
-  }
-
-  private static func buttonFont() -> UIFont {
-    let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 16)
-      ?? .systemFont(ofSize: 16, weight: .bold)
-    return UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+    label.textAlignment = .center
+    label.lineBreakMode = .byWordWrapping
+    label.attributedText = NSAttributedString(string: text, attributes: style.attributes(for: label))
   }
 
   private func configureMascotInteraction() {
@@ -335,8 +316,7 @@ final class HomeViewController: UIViewController {
   private func configureRandomButtonTitle() {
     let label = UILabel()
     label.text = "어디든 다 좋아요"
-    label.font = Self.buttonFont()
-    label.adjustsFontForContentSizeCategory = true
+    GLTextStyle.button.apply(to: label)
     label.textColor = UIColor(named: "textOnBrand")
     label.numberOfLines = 0
     label.textAlignment = .center
@@ -365,7 +345,7 @@ final class HomeViewController: UIViewController {
     configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
       attributes in
       var attributes = attributes
-      attributes.font = Self.buttonFont()
+      attributes.font = GLTextStyle.button.scaledFont()
       return attributes
     }
     return configuration

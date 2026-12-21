@@ -1,18 +1,5 @@
 import UIKit
 
-enum RouteSetupTypography {
-  static func font(_ weight: String, size: CGFloat, style: UIFont.TextStyle) -> UIFont {
-    let name = "AppleSDGothicNeo-\(weight)"
-    let font = UIFont(name: name, size: size) ?? .systemFont(ofSize: size)
-    return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
-  }
-
-  static func scale(_ label: UILabel, for style: UIFont.TextStyle) {
-    label.font = UIFontMetrics(forTextStyle: style).scaledFont(for: label.font)
-    label.adjustsFontForContentSizeCategory = true
-  }
-}
-
 private let cardShadowColor = UIColor(red: 31 / 255, green: 26 / 255, blue: 26 / 255, alpha: 1)
 
 final class RouteSetupHeader: UIView {
@@ -34,13 +21,13 @@ final class RouteSetupHeader: UIView {
 
   override func awakeFromNib() {
     super.awakeFromNib()
-    RouteSetupTypography.scale(self.stepLabel, for: .caption1)
-    RouteSetupTypography.scale(self.transportHintLabel, for: .callout)
-    RouteSetupTypography.scale(self.orderHintLabel, for: .callout)
+    GLTextStyle.captionStrong.apply(to: self.stepLabel)
+    GLTextStyle.callout.apply(to: self.transportHintLabel)
+    GLTextStyle.callout.apply(to: self.orderHintLabel)
 
     let titles: [UILabel] = [self.transportTitleLabel, self.orderTitleLabel]
     for title in titles {
-      RouteSetupTypography.scale(title, for: .title2)
+      GLTextStyle.title1.apply(to: title)
       title.accessibilityTraits.insert(.header)
     }
   }
@@ -90,7 +77,7 @@ final class RouteSetupTransportTile: UIView {
 
   override func awakeFromNib() {
     super.awakeFromNib()
-    RouteSetupTypography.scale(self.nameLabel, for: .body)
+    GLTextStyle.bodyStrong.apply(to: self.nameLabel)
     self.accessibilityElements = [self.button] as [UIButton]
     self.layer.shadowColor = cardShadowColor.cgColor
     self.layer.shadowOffset = CGSize(width: 0, height: 4)
@@ -125,8 +112,8 @@ final class RouteSetupStopCell: UITableViewCell {
 
   override func awakeFromNib() {
     super.awakeFromNib()
-    RouteSetupTypography.scale(self.nameLabel, for: .headline)
-    RouteSetupTypography.scale(self.detailLabel, for: .caption1)
+    GLTextStyle.headline.apply(to: self.nameLabel)
+    GLTextStyle.caption.apply(to: self.detailLabel)
     self.isAccessibilityElement = true
     self.dragHandle.image = self.dragHandle.image?.withRenderingMode(.alwaysTemplate)
 

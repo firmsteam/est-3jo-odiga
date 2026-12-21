@@ -34,11 +34,11 @@ final class PlaceCardView: UIView {
 
     self.placeImageView.tintColor = .iconSecondary
     self.backgroundColor = .backgroundElevated
-    self.placeNameLabel.font = .recommendationHeading(22)
+    GLTextStyle.title1.apply(to: self.placeNameLabel)
     self.placeNameLabel.textColor = .textOnElevated
-    self.businessHoursTitleLabel.font = .recommendationText(12, weight: "Regular")
+    GLTextStyle.caption.apply(to: self.businessHoursTitleLabel)
     self.businessHoursTitleLabel.textColor = .textOnElevatedTertiary
-    self.businessHoursLabel.font = .recommendationText(14)
+    GLTextStyle.callout.apply(to: self.businessHoursLabel)
     self.businessHoursLabel.textColor = .textOnElevatedSecondary
     self.passButton.applyCardAction(isLike: false)
     self.likeButton.applyCardAction(isLike: true)
@@ -58,17 +58,18 @@ final class PlaceCardView: UIView {
   func configure(place: Place, image: UIImage, hours: String?) {
     self.placeImageView.contentMode = .scaleAspectFill
     self.placeImageView.image = image
+    var nameAttributes = GLTextStyle.title1.attributes(for: self.placeNameLabel)
+    nameAttributes[.baselineOffset] = -2
     self.placeNameLabel.attributedText = NSAttributedString(
       string: place.name,
-      attributes: [.baselineOffset: -2]
+      attributes: nameAttributes
     )
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.minimumLineHeight = 20
-    paragraph.maximumLineHeight = 20
-    paragraph.lineBreakMode = .byTruncatingTail
+    self.businessHoursLabel.lineBreakMode = .byTruncatingTail
+    var hoursAttributes = GLTextStyle.callout.attributes(for: self.businessHoursLabel)
+    hoursAttributes[.baselineOffset] = 1.5
     self.businessHoursLabel.attributedText = NSAttributedString(
       string: hours ?? "",
-      attributes: [.paragraphStyle: paragraph, .baselineOffset: 1.5]
+      attributes: hoursAttributes
     )
     self.businessHoursLabel.isHidden = hours?.isEmpty != false
     self.businessHoursTitleLabel.isHidden = self.businessHoursLabel.isHidden

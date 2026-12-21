@@ -122,7 +122,7 @@ final class RecentRoutesViewController: UIViewController {
     style.contentInsets = .init(top: 8, leading: 12, bottom: 8, trailing: 12)
     style.titleTextAttributesTransformer = .init { attributes in
       var result = attributes
-      result.font = UIFontMetrics.default.scaledFont(for: RecentRouteFont.button)
+      result.font = RecentRouteFont.button.scaledFont()
       return result
     }
     self.editButton.configuration = style
@@ -386,28 +386,25 @@ extension RecentRoutesViewController: UITableViewDelegate {
 // MARK: - 최근 경로 카드
 
 enum RecentRouteFont {
-  static let title = UIFont(name: "Jua-Regular", size: 22) ?? .boldSystemFont(ofSize: 22)
-  static let emptyTitle = UIFont(name: "Jua-Regular", size: 18) ?? .boldSystemFont(ofSize: 18)
-  static let body = gothic("SemiBold", size: 14)
-  static let route = gothic("SemiBold", size: 17)
-  static let date = gothic("Regular", size: 12)
-  static let badge = gothic("Bold", size: 12)
-  static let button = gothic("Bold", size: 16)
-  static let alertTitle = gothic("Bold", size: 17)
-
-  private static func gothic(_ weight: String, size: CGFloat) -> UIFont {
-    UIFont(name: "AppleSDGothicNeo-\(weight)", size: size) ?? .systemFont(ofSize: size)
-  }
+  static let title = GLTextStyle.title1
+  static let emptyTitle = GLTextStyle.title3
+  static let body = GLTextStyle.callout
+  static let route = GLTextStyle.headline
+  static let date = GLTextStyle.caption
+  static let badge = GLTextStyle.captionStrong
+  static let button = GLTextStyle.button
+  static let alertTitle = GLTextStyle.title2
 }
 
 private extension UILabel {
-  func applyRouteFont(_ font: UIFont, color: UIColor, minimumHeight: CGFloat? = nil) {
-    self.font = UIFontMetrics.default.scaledFont(for: font)
+  func applyRouteFont(_ style: GLTextStyle, color: UIColor, minimumHeight: CGFloat? = nil) {
+    style.apply(to: self)
     self.adjustsFontSizeToFitWidth = false
-    self.adjustsFontForContentSizeCategory = true
     self.textColor = color
     if let minimumHeight {
-      let height = self.heightAnchor.constraint(greaterThanOrEqualToConstant: minimumHeight)
+      let height = self.heightAnchor.constraint(
+        greaterThanOrEqualToConstant: max(minimumHeight, style.lineHeight)
+      )
       height.priority = .init(999)
       height.isActive = true
     }

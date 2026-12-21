@@ -107,9 +107,8 @@ final class RecentRouteDeleteAlert: UIViewController {
     )
     label.textColor = .textPrimary
     label.numberOfLines = 0
-    let font = title ? RecentRouteFont.alertTitle : RecentRouteFont.body
-    label.font = UIFontMetrics.default.scaledFont(for: font)
-    label.adjustsFontForContentSizeCategory = true
+    let style = title ? RecentRouteFont.alertTitle : RecentRouteFont.body
+    style.apply(to: label)
     label.setContentCompressionResistancePriority(.required, for: .vertical)
     label.heightAnchor.constraint(greaterThanOrEqualToConstant: title ? 22 : 40).isActive = true
     return label
@@ -123,7 +122,7 @@ final class RecentRouteDeleteAlert: UIViewController {
     style.baseForegroundColor = color
     style.titleTextAttributesTransformer = .init { attributes in
       var result = attributes
-      result.font = UIFontMetrics.default.scaledFont(for: RecentRouteFont.button)
+      result.font = RecentRouteFont.button.scaledFont()
       return result
     }
     let button = UIButton(configuration: style)

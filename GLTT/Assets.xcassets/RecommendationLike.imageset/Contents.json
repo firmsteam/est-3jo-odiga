@@ -3,16 +3,6 @@
     {
       "filename": "RecommendationLike.svg",
       "idiom": "universal"
-    },
-    {
-      "filename": "RecommendationLikeDark.svg",
-      "idiom": "universal",
-      "appearances": [
-        {
-          "appearance": "luminosity",
-          "value": "dark"
-        }
-      ]
     }
   ],
   "info": {
