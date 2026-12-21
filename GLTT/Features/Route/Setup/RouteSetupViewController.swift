@@ -25,6 +25,7 @@ final class RouteSetupViewController: UIViewController {
 
   private var stops: [Stop] = []
   private var mode: TransportMode?
+  private var schedule = RouteSetupViewController.defaultSchedule
   private var origin: Coordinate?
   private var searchFilters: RouteSearchFilters?
   private var wasInitiallySortedByDistance = false
@@ -34,12 +35,10 @@ final class RouteSetupViewController: UIViewController {
   private var isVisible = false
 
   private static let routeGuidanceSegue = "showRouteGuidance"
-  private static let defaultScheduleMinutes = 240
+  private static let defaultSchedule = TripSchedule(durationMinutes: 240)
 
   private var routePlan: RoutePlan? {
-    guard let mode = self.mode,
-          let schedule = TripSchedule(durationMinutes: Self.defaultScheduleMinutes)
-    else {
+    guard let mode = self.mode, let schedule = self.schedule else {
       return nil
     }
 
@@ -56,6 +55,7 @@ final class RouteSetupViewController: UIViewController {
   /// 새 일정의 방문지를 출발 위치에서 가까운 순으로 표시한다.
   func configure(draft: PlanningDraft) {
     self.mode = nil
+    self.schedule = Self.defaultSchedule
     self.origin = draft.origin.flatMap { $0.isValid ? $0 : nil }
     self.searchFilters = draft.searchFilters
 
@@ -66,6 +66,19 @@ final class RouteSetupViewController: UIViewController {
     }
     self.wasInitiallySortedByDistance = start != nil
     self.stops = stops.sorted { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+
+    if self.isViewLoaded {
+      self.refresh()
+    }
+  }
+
+  func configure(savedPlan: RoutePlan) {
+    self.mode = savedPlan.transportMode
+    self.schedule = savedPlan.schedule
+    self.origin = nil
+    self.searchFilters = savedPlan.searchFilters
+    self.wasInitiallySortedByDistance = false
+    self.stops = savedPlan.stops.map { Stop(place: $0, distance: nil) }
 
     if self.isViewLoaded {
       self.refresh()
@@ -283,6 +296,9 @@ final class RouteSetupViewController: UIViewController {
     if let navigation = self.navigationController,
        navigation.viewControllers.first !== self {
       navigation.popViewController(animated: true)
+    } else if let navigation = self.navigationController,
+              navigation.presentingViewController != nil {
+      navigation.dismiss(animated: true)
     } else if self.presentingViewController != nil {
       self.dismiss(animated: true)
     } else if let main = UIStoryboard(name: "Main", bundle: nil)

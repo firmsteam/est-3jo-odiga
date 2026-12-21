@@ -260,31 +260,28 @@ final class RecentRoutesViewController: UIViewController {
     self.tableView.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
   }
 
-  private func openSavedSearchFilters(plan: RoutePlan) {
+  private func openSavedRouteSetup(plan: RoutePlan) {
     guard self.presentedViewController == nil else { return }
     if let navigation = self.navigationController, navigation.topViewController !== self {
       return
     }
 
-    let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
-    guard let filters = storyboard.instantiateInitialViewController()
-            as? SearchFiltersViewController
+    let storyboard = UIStoryboard(name: "RouteSetup", bundle: nil)
+    guard let setup = storyboard.instantiateInitialViewController() as? RouteSetupViewController
     else {
-      self.showError(String(localized: "저장한 탐색 조건을 열 수 없습니다."))
+      self.showError(String(localized: "저장한 경로를 열 수 없습니다."))
       return
     }
 
-    filters.configure(savedPlan: plan)
-    filters.hidesBottomBarWhenPushed = true
+    setup.configure(savedPlan: plan)
+    setup.hidesBottomBarWhenPushed = true
     if let navigation = self.navigationController {
       self.previousNavigationBarHidden = navigation.isNavigationBarHidden
-      navigation.pushViewController(filters, animated: true)
+      navigation.setNavigationBarHidden(true, animated: true)
+      navigation.pushViewController(setup, animated: true)
     } else {
-      let navigation = UINavigationController(rootViewController: filters)
-      filters.navigationItem.leftBarButtonItem = UIBarButtonItem(
-        systemItem: .close,
-        primaryAction: UIAction { [weak navigation] _ in navigation?.dismiss(animated: true) }
-      )
+      let navigation = UINavigationController(rootViewController: setup)
+      navigation.setNavigationBarHidden(true, animated: false)
       navigation.modalPresentationStyle = .fullScreen
       self.present(navigation, animated: true)
     }
@@ -438,7 +435,7 @@ extension RecentRoutesViewController: UITableViewDelegate {
       }
       self.updateState()
     } else {
-      self.openSavedSearchFilters(plan: route.plan)
+      self.openSavedRouteSetup(plan: route.plan)
     }
   }
 }
