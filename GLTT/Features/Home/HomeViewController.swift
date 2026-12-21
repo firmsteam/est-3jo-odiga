@@ -1,6 +1,14 @@
+import CoreLocation
+import Darwin
+import MapKit
 import UIKit
 
 final class HomeViewController: UIViewController {
+  private enum LocationPermissionSource {
+    case launch
+    case randomRecommendation
+  }
+
   @IBOutlet private weak var themeButton: UIButton!
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
@@ -10,8 +18,15 @@ final class HomeViewController: UIViewController {
 
   private let themeStore = ThemeStore()
   private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
-  private var isWaitingForLocationSettings = false
+  private var locationPermissionSourceAwaitingSettings: LocationPermissionSource?
   private var locationService: PlanningLocationService?
+  private var launchLocationService: PlanningLocationService?
+  private var launchGeocodingRequest: MKReverseGeocodingRequest?
+  private var didFinishLaunchRegionCheck = false
+  private var isLaunchLocationDenied = false
+  private var didShowLaunchLocationPermissionAlert = false
+  private var isOutsideJeju = false
+  private var didShowOutsideJejuAlert = false
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -53,6 +68,12 @@ final class HomeViewController: UIViewController {
       name: UIScene.didActivateNotification,
       object: nil
     )
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(self.sceneDidEnterBackground(_:)),
+      name: UIScene.didEnterBackgroundNotification,
+      object: nil
+    )
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -62,8 +83,15 @@ final class HomeViewController: UIViewController {
     self.updateThemeMenu()
   }
 
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    self.checkLaunchRegion()
+    self.showLaunchAlertsIfNeeded()
+  }
+
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
+    self.cancelLaunchRegionCheck()
     if self.locationService != nil {
       self.finishRandomLocationRequest()
     }
@@ -214,6 +242,137 @@ final class HomeViewController: UIViewController {
     }
   }
 
+  private func checkLaunchRegion() {
+    guard self.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+          self.navigationController?.topViewController === self,
+          !self.didFinishLaunchRegionCheck,
+          self.launchLocationService == nil,
+          self.launchGeocodingRequest == nil,
+          self.locationService == nil
+    else { return }
+
+    let service = PlanningLocationService()
+    service.onStateChange = { [weak self] state in
+      self?.handleLaunchLocation(state)
+    }
+    self.launchLocationService = service
+    service.activate()
+  }
+
+  private func handleLaunchLocation(_ state: PlanningLocationService.State) {
+    switch state {
+    case .awaitingAuthorization, .locating:
+      return
+    case .denied:
+      self.isLaunchLocationDenied = true
+      self.didFinishLaunchRegionCheck = true
+      self.cancelLaunchRegionCheck()
+      self.showLaunchAlertsIfNeeded()
+    case .failed:
+      self.didFinishLaunchRegionCheck = true
+      self.cancelLaunchRegionCheck()
+    case .available(let coordinate):
+      self.launchLocationService?.deactivate()
+      self.launchLocationService = nil
+      self.lookupLaunchRegion(at: coordinate)
+    }
+  }
+
+  private func lookupLaunchRegion(at coordinate: Coordinate) {
+    // 제주권 주변 섬을 포함한 넓은 범위 안에서만 행정구역 조회가 필요하다.
+    guard (32.5...34.5).contains(coordinate.latitude),
+          (125...128).contains(coordinate.longitude)
+    else {
+      self.didFinishLaunchRegionCheck = true
+      self.applyLaunchRegion(isOutside: true)
+      return
+    }
+
+    let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+    guard let request = MKReverseGeocodingRequest(location: location) else {
+      self.didFinishLaunchRegionCheck = true
+      return
+    }
+    request.preferredLocale = Locale(identifier: "ko_KR")
+    self.launchGeocodingRequest = request
+
+    Task { [weak self] in
+      let address = try? await request.mapItems.first?.addressRepresentations
+      guard let self, self.launchGeocodingRequest === request else { return }
+      self.launchGeocodingRequest = nil
+      self.didFinishLaunchRegionCheck = true
+
+      guard let address else { return }
+      self.applyLaunchRegion(isOutside: Self.isOutsideJeju(
+        countryCode: address.region?.identifier,
+        city: address.cityName,
+        fullAddress: address.fullAddress(includingRegion: false, singleLine: true)
+      ))
+    }
+  }
+
+  private static func isOutsideJeju(
+    countryCode: String?,
+    city: String?,
+    fullAddress: String?
+  ) -> Bool {
+    if let countryCode, countryCode != "KR" { return true }
+
+    let addressParts = (fullAddress ?? "").split(whereSeparator: { $0.isWhitespace })
+    let administrativeArea = addressParts.first { $0 != "대한민국" && $0 != "한국" }
+    let jejuNames: Set<String> = ["제주특별자치도", "제주도", "제주", "제주시", "서귀포", "서귀포시"]
+    if let administrativeArea, jejuNames.contains(String(administrativeArea)) { return false }
+    if let city, !city.isEmpty { return !jejuNames.contains(city) }
+    return false
+  }
+
+  private func cancelLaunchRegionCheck() {
+    self.launchLocationService?.deactivate()
+    self.launchLocationService = nil
+    self.launchGeocodingRequest?.cancel()
+    self.launchGeocodingRequest = nil
+  }
+
+  private func applyLaunchRegion(isOutside: Bool) {
+    self.isOutsideJeju = isOutside
+    if !isOutside {
+      self.didShowOutsideJejuAlert = false
+    }
+    self.showOutsideJejuAlertIfNeeded()
+  }
+
+  private func showLaunchAlertsIfNeeded() {
+    if self.isLaunchLocationDenied,
+       !self.didShowLaunchLocationPermissionAlert,
+       self.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+       self.navigationController?.topViewController === self {
+      self.showLocationPermissionAlert(for: .launch)
+      return
+    }
+
+    self.showOutsideJejuAlertIfNeeded()
+  }
+
+  private func showOutsideJejuAlertIfNeeded() {
+    guard self.isOutsideJeju,
+          !self.didShowOutsideJejuAlert,
+          self.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+          self.navigationController?.topViewController === self,
+          self.presentedViewController == nil
+    else { return }
+
+    let alert = UIAlertController(
+      title: "제주도에서만 사용 가능해요",
+      message: "제주도에서 다시 만나요",
+      preferredStyle: .alert
+    )
+    alert.addAction(UIAlertAction(title: "확인", style: .default) { _ in
+      exit(EXIT_SUCCESS)
+    })
+    self.didShowOutsideJejuAlert = true
+    self.present(alert, animated: true)
+  }
+
   @IBAction private func randomButtonDidTap(_ sender: UIButton) {
     self.requestRandomLocation()
   }
@@ -224,6 +383,7 @@ final class HomeViewController: UIViewController {
           self.navigationController?.topViewController === self
     else { return }
 
+    self.cancelLaunchRegionCheck()
     self.randomButton.isEnabled = false
     self.randomButton.configuration?.showsActivityIndicator = true
     let service = PlanningLocationService()
@@ -247,7 +407,7 @@ final class HomeViewController: UIViewController {
       self.performSegue(withIdentifier: "showRandomRecommendations", sender: draft)
     case .denied:
       self.finishRandomLocationRequest()
-      self.showRandomLocationPermissionAlert()
+      self.showLocationPermissionAlert(for: .randomRecommendation)
     case .failed:
       self.finishRandomLocationRequest()
       self.showRandomLocationRetryAlert()
@@ -262,18 +422,21 @@ final class HomeViewController: UIViewController {
     self.randomButton.accessibilityValue = nil
   }
 
-  private func showRandomLocationPermissionAlert() {
+  private func showLocationPermissionAlert(for source: LocationPermissionSource) {
     guard self.presentedViewController == nil,
           let alert = SearchLocationPermissionAlert.make()
     else { return }
 
+    if source == .launch {
+      self.didShowLaunchLocationPermissionAlert = true
+    }
     alert.onSettings = { [weak self, weak alert] in
       guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
       alert?.dismiss(animated: true) {
-        self?.isWaitingForLocationSettings = true
+        self?.locationPermissionSourceAwaitingSettings = source
         UIApplication.shared.open(url) { didOpen in
           if !didOpen {
-            self?.isWaitingForLocationSettings = false
+            self?.locationPermissionSourceAwaitingSettings = nil
           }
         }
       }
@@ -296,12 +459,34 @@ final class HomeViewController: UIViewController {
   }
 
   @objc private func sceneDidActivate(_ notification: Notification) {
-    guard self.isWaitingForLocationSettings,
-          let scene = notification.object as? UIScene,
+    guard let scene = notification.object as? UIScene,
           scene === self.viewIfLoaded?.window?.windowScene
     else { return }
-    self.isWaitingForLocationSettings = false
-    self.requestRandomLocation()
+
+    let source = self.locationPermissionSourceAwaitingSettings
+    self.locationPermissionSourceAwaitingSettings = nil
+    if source == .randomRecommendation {
+      self.requestRandomLocation()
+      return
+    }
+
+    if source == .launch {
+      self.didFinishLaunchRegionCheck = false
+      self.isLaunchLocationDenied = false
+    }
+    self.checkLaunchRegion()
+    self.showLaunchAlertsIfNeeded()
+  }
+
+  @objc private func sceneDidEnterBackground(_ notification: Notification) {
+    guard let scene = notification.object as? UIScene,
+          scene === self.viewIfLoaded?.window?.windowScene
+    else { return }
+
+    self.cancelLaunchRegionCheck()
+    self.didFinishLaunchRegionCheck = false
+    self.isLaunchLocationDenied = false
+    self.isOutsideJeju = false
   }
 
   private func makeRandomDraft() -> PlanningDraft {
