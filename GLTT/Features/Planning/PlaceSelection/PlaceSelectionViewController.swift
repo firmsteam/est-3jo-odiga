@@ -219,7 +219,7 @@ final class PlaceSelectionViewController: UIViewController {
   override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
     super.prepare(for: segue, sender: sender)
     guard let setup = segue.destination as? RouteSetupViewController else { return }
-    setup.configure(places: self.draft.confirmedPlaces, origin: self.draft.origin)
+    setup.configure(draft: self.draft)
     setup.hidesBottomBarWhenPushed = true
     setup.modalPresentationStyle = .fullScreen
   }

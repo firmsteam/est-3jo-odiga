@@ -26,6 +26,7 @@ final class RouteSetupViewController: UIViewController {
   private var stops: [Stop] = []
   private var mode: TransportMode?
   private var origin: Coordinate?
+  private var searchFilters: RouteSearchFilters?
   private var wasInitiallySortedByDistance = false
   private var draggedPlaceID: String?
   private var pendingRoute: SavedRoute?
@@ -42,18 +43,24 @@ final class RouteSetupViewController: UIViewController {
       return nil
     }
 
-    return RoutePlan(schedule: schedule, transportMode: mode, stops: self.stops.map(\.place))
+    return RoutePlan(
+      schedule: schedule,
+      transportMode: mode,
+      stops: self.stops.map(\.place),
+      searchFilters: self.searchFilters
+    )
   }
 
   // MARK: - Configuration
 
   /// 새 일정의 방문지를 출발 위치에서 가까운 순으로 표시한다.
-  func configure(places: [Place], origin: Coordinate?) {
+  func configure(draft: PlanningDraft) {
     self.mode = nil
-    self.origin = origin.flatMap { $0.isValid ? $0 : nil }
+    self.origin = draft.origin.flatMap { $0.isValid ? $0 : nil }
+    self.searchFilters = draft.searchFilters
 
     let start = self.origin.flatMap(Self.location(for:))
-    let stops = places.map { place in
+    let stops = draft.confirmedPlaces.map { place in
       let distance = Self.location(for: place.coordinate).flatMap { start?.distance(from: $0) }
       return Stop(place: place, distance: distance)
     }

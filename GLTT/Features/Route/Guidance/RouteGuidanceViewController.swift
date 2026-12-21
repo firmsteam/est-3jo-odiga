@@ -112,6 +112,7 @@ final class RouteGuidanceViewController: UIViewController {
   private var request: RouteGuidanceRequest?
   private var routeContent: RouteGuidanceContent?
   private var routeStatus: String?
+  private var isWaitingForLocation = false
   private var isLocationPermissionDenied = false
   private var routeTask: Task<Void, Never>?
   private var isGuidanceVisible = false
@@ -441,16 +442,21 @@ final class RouteGuidanceViewController: UIViewController {
     #endif
     self.isLocationPermissionDenied = false
     switch state {
-    case .locating, .available:
+    case .locating:
+      self.isWaitingForLocation = true
+      self.mapView.showsUserLocation = true
+    case .available:
+      self.isWaitingForLocation = false
       self.mapView.showsUserLocation = true
     case .awaitingAuthorization, .denied:
+      self.isWaitingForLocation = false
       self.setUserTracking(false)
       self.mapView.showsUserLocation = false
       if case .denied = state, self.routeContent?.nextLeg != nil {
         self.isLocationPermissionDenied = true
       }
     case .failed:
-      break
+      self.isWaitingForLocation = false
     }
     self.updateUserTrackingButton()
     self.updateMapControlsVisibility()
@@ -472,7 +478,10 @@ final class RouteGuidanceViewController: UIViewController {
       }
       self.loadRouteFromCurrentLocation(coordinate)
     case .denied, .failed:
-      guard self.routeTask == nil, !self.didFinishRouteLoad else { return }
+      guard self.routeTask == nil, !self.didFinishRouteLoad else {
+        self.renderBottomSheet()
+        return
+      }
       self.loadRoute(from: request.origin, originName: "출발 위치", showOriginPin: true)
     case .awaitingAuthorization, .locating:
       guard self.routeOrigin == nil else { return }
@@ -482,6 +491,7 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func loadRouteFromCurrentLocation(_ coordinate: Coordinate) {
+    self.isWaitingForLocation = false
     self.cancelRouteRequest()
     self.didFinishRouteLoad = false
     self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
@@ -499,6 +509,7 @@ final class RouteGuidanceViewController: UIViewController {
     self.routeOrigin = nil
     self.didFinishRouteLoad = false
     self.routeStatus = nil
+    self.isWaitingForLocation = false
 
     self.routeContent = self.request.map { request in
       RouteGuidanceContent(
@@ -545,8 +556,9 @@ final class RouteGuidanceViewController: UIViewController {
     } else {
       "현재 위치가 확인되면 첫 방문지까지 자동으로 안내합니다."
     }
-    self.routeStatus = missingOriginMessage ?? "경로를 찾는 중입니다."
-    self.renderBottomSheet()
+    self.routeStatus = origin == nil && content.nextStopIndex + 1 < content.legs.count
+      ? "방문지 사이 경로를 불러오는 중입니다."
+      : missingOriginMessage ?? "경로를 찾는 중입니다."
 
     self.routeTask = Task { [weak self, content] in
       var updatedContent = content
@@ -597,6 +609,7 @@ final class RouteGuidanceViewController: UIViewController {
         self.showRouteOverview(animated: true)
       }
     }
+    self.renderBottomSheet()
   }
 
   private func advanceRouteIfArrived(at location: CLLocation) -> Bool {
@@ -700,7 +713,12 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func renderBottomSheet() {
-    self.bottomSheet?.render(self.routeContent, statusMessage: self.routeStatus)
+    let isLoading = self.routeTask != nil || (self.routeOrigin == nil && self.isWaitingForLocation)
+    self.bottomSheet?.render(
+      self.routeContent,
+      statusMessage: self.routeStatus,
+      isLoading: isLoading && self.routeContent?.nextLeg != nil
+    )
   }
 
   // MARK: - Route Map
@@ -937,6 +955,14 @@ final class RouteGuidanceViewController: UIViewController {
          navigation.viewControllers.first is RecentRoutesViewController {
         navigation.popToRootViewController(animated: false)
       }
+      return
+    }
+
+    if let navigation = self.navigationController,
+       let presenter = navigation.presentingViewController,
+       let tabs = (presenter as? UITabBarController) ?? presenter.tabBarController,
+       self.selectHome(in: tabs) {
+      navigation.dismiss(animated: true)
       return
     }
 

@@ -10,6 +10,8 @@ final class RouteETACardView: UIView {
   @IBOutlet private weak var arrivalLabel: UILabel!
   @IBOutlet private weak var durationLabel: UILabel!
   @IBOutlet private weak var statusLabel: UILabel!
+  @IBOutlet private weak var statusRow: UIStackView!
+  @IBOutlet private weak var loadingIndicator: UIActivityIndicatorView!
   @IBOutlet private var timeCaptions: [UILabel]!
 
   #if DEBUG
@@ -41,6 +43,7 @@ final class RouteETACardView: UIView {
     self.scale(self.arrivalLabel, for: .title1)
     self.scale(self.durationLabel, for: .title1)
     self.statusLabel.adjustsFontForContentSizeCategory = true
+    self.loadingIndicator.isAccessibilityElement = false
 
     self.headingLabel.accessibilityTraits.insert(.header)
     #if DEBUG
@@ -65,6 +68,7 @@ final class RouteETACardView: UIView {
     arrivalDate: Date?,
     duration: String?,
     statusMessage: String?,
+    isLoading: Bool,
     isComplete: Bool
   ) {
     self.headingLabel.text = isComplete ? "안내 완료" : "다음 장소"
@@ -87,8 +91,14 @@ final class RouteETACardView: UIView {
     self.arrivalLabel.accessibilityLabel = "도착 예정 시각, \(arrival ?? "정보 없음")"
     self.durationLabel.text = duration ?? "—"
     self.durationLabel.accessibilityLabel = "예상 소요 시간, \(duration ?? "정보 없음")"
-    self.statusLabel.text = statusMessage
-    self.statusLabel.isHidden = statusMessage == nil
+    let message = statusMessage ?? (isLoading ? "경로를 찾는 중입니다." : nil)
+    self.statusLabel.text = message
+    self.statusRow.isHidden = message == nil
+    if isLoading {
+      self.loadingIndicator.startAnimating()
+    } else {
+      self.loadingIndicator.stopAnimating()
+    }
   }
 
   #if DEBUG
