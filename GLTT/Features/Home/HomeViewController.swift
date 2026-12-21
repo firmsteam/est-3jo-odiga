@@ -22,6 +22,7 @@ final class HomeViewController: UIViewController {
   private let themeStore = ThemeStore()
   private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
   private let mascotSpeechBubble = MascotSpeechBubbleView()
+  private let mascotSpeechLabel = UILabel()
   private let mascotSpeechDot = UIView()
   private var mascotSpeechDismissal: Task<Void, Never>?
   private var locationPermissionSourceAwaitingSettings: LocationPermissionSource?
@@ -38,7 +39,13 @@ final class HomeViewController: UIViewController {
     self.launchLocationService != nil || self.launchGeocodingRequest != nil
   }
 
-  private static let mascotSpeech = "오늘은 어디로 가볼까?"
+  private static let mascotSpeechMessages = [
+    "오널은 어디 가코?",
+    "제주 바당 보레 가게.",
+    "오름에 강 바람 쐬게.",
+    "돌담질 따라 천천이 걸어 보게.",
+    "귤 먹엉 상큼하게 하루 시작허게!",
+  ]
   private static let mascotSpeechFadeDuration: TimeInterval = 0.25
 
   override func viewDidLoad() {
@@ -204,13 +211,16 @@ final class HomeViewController: UIViewController {
     dot.translatesAutoresizingMaskIntoConstraints = false
     contentView.addSubview(dot)
 
-    let label = UILabel()
-    label.text = Self.mascotSpeech
+    let verticalPadding: CGFloat = 10
+    let horizontalPadding: CGFloat = 18
+    let label = self.mascotSpeechLabel
     label.font = .preferredFont(forTextStyle: .headline)
     label.adjustsFontForContentSizeCategory = true
     label.textColor = .black
     label.textAlignment = .center
     label.numberOfLines = 0
+    label.lineBreakMode = .byWordWrapping
+    label.setContentHuggingPriority(.required, for: .horizontal)
     label.translatesAutoresizingMaskIntoConstraints = false
     bubble.addSubview(label)
 
@@ -222,7 +232,7 @@ final class HomeViewController: UIViewController {
       bubble.centerXAnchor.constraint(equalTo: self.mascotImageView.centerXAnchor),
       bubble.bottomAnchor.constraint(
         equalTo: self.mascotImageView.topAnchor,
-        constant: 12 + MascotSpeechBubbleView.tailHeight
+        constant: 4 + MascotSpeechBubbleView.tailHeight
       ),
       bubble.leadingAnchor.constraint(
         greaterThanOrEqualTo: contentView.leadingAnchor,
@@ -236,20 +246,25 @@ final class HomeViewController: UIViewController {
       dot.centerYAnchor.constraint(equalTo: bubble.centerYAnchor),
       dot.widthAnchor.constraint(equalToConstant: dotSize),
       dot.heightAnchor.constraint(equalTo: dot.widthAnchor),
-      label.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 16),
-      label.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 24),
-      label.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -24),
+      label.topAnchor.constraint(equalTo: bubble.topAnchor, constant: verticalPadding),
+      label.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: horizontalPadding),
+      label.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -horizontalPadding),
       label.bottomAnchor.constraint(
         equalTo: bubble.bottomAnchor,
-        constant: -(16 + MascotSpeechBubbleView.tailHeight)
+        constant: -(verticalPadding + MascotSpeechBubbleView.tailHeight)
       ),
     ])
   }
 
   @objc private func mascotButtonDidTap() {
+    let previousMessage = self.mascotSpeechLabel.text
+    let messages = Self.mascotSpeechMessages.filter { $0 != previousMessage }
+    guard let message = messages.randomElement() else { return }
+
     self.mascotSpeechDismissal?.cancel()
+    self.mascotSpeechLabel.text = message
     self.animateMascotSpeechVisibility(isVisible: true)
-    UIAccessibility.post(notification: .announcement, argument: Self.mascotSpeech)
+    UIAccessibility.post(notification: .announcement, argument: message)
     self.mascotSpeechDismissal = Task { [weak self] in
       try? await Task.sleep(for: .seconds(5))
       guard !Task.isCancelled else { return }
@@ -710,7 +725,7 @@ final class HomeRegionAlertViewController: UIViewController {
 }
 
 private final class MascotSpeechBubbleView: UIView {
-  static let tailHeight: CGFloat = 9
+  static let tailHeight: CGFloat = 11
   static let fillColor = UIColor(white: 1, alpha: 0.88)
   static let outlineColor = UIColor(white: 0.78, alpha: 1)
 
@@ -722,8 +737,8 @@ private final class MascotSpeechBubbleView: UIView {
     let left = area.minX
     let right = area.maxX
     let center = area.midX
-    let radius: CGFloat = 20
-    let tailHalfWidth: CGFloat = 10
+    let tailHalfWidth: CGFloat = 7.5
+    let radius = min(20, (bottom - top) / 2, area.width / 2 - tailHalfWidth)
 
     let outline = UIBezierPath()
     outline.move(to: CGPoint(x: left + radius, y: top))
