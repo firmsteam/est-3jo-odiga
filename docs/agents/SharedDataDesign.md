@@ -25,7 +25,7 @@ PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 
 | `TripSchedule` | `init?(durationMinutes:)`는 0 이하를 거부한다. 일정 시간은 분 단위 양의 정수 하나로 표현하며, 화면의 하루·반일·사용자 지정 옵션은 시간으로 변환해 전달한다. | RT-01, RCN-01에서 복원 |
 | `TransportMode` | `walking`, `bus`, `automobile`. 화면 표시명은 도보·버스·자동차다. | RT-01~02, RCN-01, 경로 서비스 |
 | `RoutePlan` | `schedule: TripSchedule`, `transportMode: TransportMode`, `stops: [Place]`. 배열 순서가 곧 방문 순서다. 방문지가 없거나 하나라도 좌표가 유효하지 않으면 `init?(schedule:transportMode:stops:)`가 `nil`을 반환한다. | RT-01~02, RCN-01 |
-| `SavedRoute` | `id: UUID`, `createdAt: Date`, `plan: RoutePlan`. 저장 ID로 목록 행을 식별하고 선택 삭제한다. | RT-01, RCN-01, 저장소 |
+| `SavedRoute` | `id: String`, `createdAt: Date`, `plan: RoutePlan`. 이동 수단과 방문 순서대로 나열한 장소 이름의 SHA-256 해시를 저장 ID로 사용한다. | RT-01, RCN-01, 저장소 |
 | `RouteSegment` | 한 출발지와 목적지 사이의 `distanceMeters: Double`, `expectedTravelTime: TimeInterval`(초), `polyline: [Coordinate]`, `steps: [RouteStep]`. `RouteStep`은 이동 수단·거리·시간과 선택값인 안내 문구 및 `busRide`를 담는다. `RouteStep.BusRide`는 노선 번호, 선택값인 노선 유형, 이동 순서대로 정렬된 정류장 이름을 담는다. | `Services/Directions`, RT-02 |
 
 - PLN-01은 `PlanningDraft.availableRadiiMeters`에서 선택지를 가져와 `setRadius(_:)`로 반영하고, `setCategories(_:)`로 선택 카테고리를 갱신한다. 반경을 바꾸면 선택을 보존하며, 카테고리를 해제하면 해당 카테고리의 Like와 확정 장소를 제거한다.
@@ -40,15 +40,15 @@ PLN-01~03의 장소 선택, RT-01~02의 경로 설정·안내, RCN-01의 최근 
 nonisolated protocol RecentRouteStore {
   func fetchRecentRoutes() async throws -> [SavedRoute]
   func save(_ route: SavedRoute) async throws -> SavedRoute
-  func deleteRoutes(ids: Set<UUID>) async throws
+  func deleteRoutes(ids: Set<SavedRoute.ID>) async throws
 }
 ```
 
 | 호출 | 동작 |
 | --- | --- |
-| `fetchRecentRoutes()` | 생성일 내림차순으로 최대 10개를 반환한다. 생성일이 같으면 UUID 문자열 내림차순을 사용한다. 조회 성공 시 빈 배열은 저장된 경로가 없음을 뜻하며, 잘못된 경로 데이터를 읽으면 `RecentRouteStoreError.invalidSavedRoute`를 전달한다. |
-| `save(_:)` | RT-01에서 `안내 시작`을 한 번 실행할 때 `SavedRoute(plan:)`을 만들고, 같은 요청을 재시도할 때 해당 값을 재사용한다. 보관 중인 동일 UUID의 같은 값은 기존 결과를 반환하고, 값이 다르면 `RecentRouteStoreError.conflictingRouteID`를 전달한다. 성공한 `SavedRoute`의 `plan`으로 RT-02를 연다. |
-| `deleteRoutes(ids:)` | RCN-01에서 확인한 UUID만 삭제한다. 이미 사라진 ID 또는 빈 집합은 삭제할 항목이 없는 것으로 처리한다. 성공 후 RCN-01에서 목록을 다시 조회한다. |
+| `fetchRecentRoutes()` | 저장 시각 내림차순으로 최대 10개를 반환한다. 시각이 같으면 저장 ID 문자열 내림차순을 사용한다. 조회 성공 시 빈 배열은 저장된 경로가 없음을 뜻하며, 잘못된 경로 데이터를 읽으면 `RecentRouteStoreError.invalidSavedRoute`를 전달한다. |
+| `save(_:)` | RT-01에서 `안내 시작`을 누를 때 `SavedRoute(plan:)`을 만들고, 같은 요청을 재시도할 때 해당 값을 재사용한다. 이동 수단과 장소 이름, 방문 순서가 같은 경로를 다시 저장하면 기존 항목을 최신 일정과 저장 시각으로 갱신한다. 성공한 `SavedRoute`의 `plan`으로 RT-02를 연다. |
+| `deleteRoutes(ids:)` | RCN-01에서 확인한 저장 ID에 해당하는 경로를 삭제한다. 이미 사라진 ID 또는 빈 집합은 삭제할 항목이 없는 것으로 처리한다. 성공 후 RCN-01에서 목록을 다시 조회한다. |
 
 RT-01과 RCN-01은 `try await appDelegate.loadRecentRouteStore()`가 돌려주는 같은 저장소를 사용하도록 연결한다. 처음 요청할 때 저장소를 로드하며, 로드에 실패하면 다음 호출에서 다시 시도할 수 있다. 저장에 실패하면 RT-01은 편집값을 유지하고, RCN-01은 마지막 목록을 유지한 채 오류와 재시도를 표시한다. 최근 경로에서 다시 연 `RoutePlan`의 편집은 다음 `안내 시작`에서 새 최근 경로로 기록한다.
 
@@ -56,12 +56,14 @@ RT-01과 RCN-01은 `try await appDelegate.loadRecentRouteStore()`가 돌려주�
 
 | 엔티티 | 속성 | 관계 |
 | --- | --- | --- |
-| `SavedRouteEntity` | `id: String`(UUID 문자열, 고유 제약), `createdAt: Date`, `durationMinutes: Integer 64`, `transportMode: String` | `stops`는 방문 항목과의 일대다 관계. 최소 한 곳을 저장한다. |
+| `SavedRouteEntity` | `id: String`(SHA-256 해시 문자열, 고유 제약), `createdAt: Date`, `durationMinutes: Integer 64`, `transportMode: String` | `stops`는 방문 항목과의 일대다 관계. 최소 한 곳을 저장한다. |
 | `SavedRouteStopEntity` | `position: Integer 32`, `placeID: String`, `name: String`, `category: String`, `latitude: Double`, `longitude: Double`, `openingHours: String?`, `thumbnailURL: String?` | `route`는 역관계다. Core Data 모델에서는 선택값으로 정의하고, 저장소는 방문 항목을 만들 때 한 경로에 연결한다. |
 
 `stops`의 삭제 규칙은 `Cascade`로 설정해 경로 삭제 시 방문 항목도 정리한다. `position`은 저장 시 0부터 연속으로 부여하고, 복원할 때 이 값으로 정렬한다. 같은 장소가 다른 경로에 들어가도 경로별로 장소 이름과 좌표를 보관해 최근 경로를 앱 실행 후 즉시 열 수 있다. [Apple Core Data 연관 데이터 삭제 규칙](https://developer.apple.com/documentation/coredata/nsdeleterule/cascadedeleterule)
 
-`AppDelegate.loadRecentRouteStore()`는 기존 `NSPersistentContainer(name: "GLTT")` 구성으로 저장소를 로드하고, 앱에서 공유할 `RecentRouteStore`를 반환한다. 현재 모델 버전은 `GLTTV3`다. 이전 버전의 저장소를 자동 변환하며, `GLTTV2`의 경로에서는 일정 시간, 이동 수단, 방문 장소와 순서를 복원한다. 최근 경로의 조회·쓰기·삭제는 전용 백그라운드 컨텍스트의 `perform`에서 순서대로 처리한다. 이 컨텍스트는 부모 컨텍스트 없이 컨테이너의 영구 저장소에 연결한다. [Apple Core Data 백그라운드 처리](https://developer.apple.com/documentation/coredata/using-core-data-in-the-background), [Apple Core Data 저장 동작](https://developer.apple.com/documentation/coredata/nsmanagedobjectcontext/save())
+`AppDelegate.loadRecentRouteStore()`는 기존 `NSPersistentContainer(name: "GLTT")` 구성으로 저장소를 로드하고, 앱에서 공유할 `RecentRouteStore`를 반환한다. 현재 모델 버전은 `GLTTV4`다. 이전 버전의 저장소를 자동 변환하며, `GLTTV2`의 경로에서는 일정 시간, 이동 수단, 방문 장소와 순서를 복원한다. 최근 경로의 조회·쓰기·삭제는 전용 백그라운드 컨텍스트의 `perform`에서 순서대로 처리한다. 이 컨텍스트는 부모 컨텍스트 없이 컨테이너의 영구 저장소에 연결한다. [Apple Core Data 백그라운드 처리](https://developer.apple.com/documentation/coredata/using-core-data-in-the-background), [Apple Core Data 저장 동작](https://developer.apple.com/documentation/coredata/nsmanagedobjectcontext/save())
+
+기존 UUID 기록은 저장소가 처음 접근할 때 해시 ID로 변환한다. 같은 경로로 판정되는 기록이 여러 개면 가장 최근 항목을 남긴다.
 
 새 경로를 추가할 때 10개를 초과하는 만큼 가장 오래된 기존 항목을 같은 저장 작업에서 제거한다. 추가와 삭제를 모두 준비한 뒤 한 번 저장하고, 실패하면 컨텍스트의 변경을 되돌린 뒤 오류를 반환한다. 저장 가능한 경로가 10개인 경우에는 새 1개가 추가되고 가장 오래된 기존 경로 1개가 제거된다.
 

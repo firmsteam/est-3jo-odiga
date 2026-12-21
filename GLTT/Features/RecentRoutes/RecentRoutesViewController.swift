@@ -28,7 +28,7 @@ final class RecentRoutesViewController: UIViewController {
   private var hasLoadedRoutes = false
   private var hasLoadError = false
   private var routes: [SavedRoute] = []
-  private var selectedIDs: Set<UUID> = []
+  private var selectedIDs: Set<SavedRoute.ID> = []
   private var isEditingRoutes = false
   private var loadTask: Task<Void, Never>?
   private var previousNavigationBarHidden: Bool?

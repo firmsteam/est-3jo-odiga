@@ -15,25 +15,25 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
 
   func fetchRecentRoutes() async throws -> [SavedRoute] {
     try await self.context.perform {
-      let request = Self.recentRoutesRequest()
-      request.fetchLimit = Self.maximumRecentRoutes
-      return try self.context.fetch(request).map(Self.savedRoute(from:))
+      let storedRoutes = try self.fetchStoredRoutes()
+      return try storedRoutes.prefix(Self.maximumRecentRoutes).map(Self.savedRoute(from:))
     }
   }
 
   func save(_ route: SavedRoute) async throws -> SavedRoute {
     try await self.context.perform {
-      let storedRoutes = try self.context.fetch(Self.recentRoutesRequest())
-      // 동일 요청이 재시도돼도 기록을 중복 추가하지 않도록 저장 ID와 내용을 확인한다.
-      if let existing = storedRoutes.first(where: { $0.id == route.id.uuidString }) {
+      let storedRoutes = try self.fetchStoredRoutes()
+      if let existing = storedRoutes.first(where: { $0.id == route.id }) {
         let savedRoute = try Self.savedRoute(from: existing)
-        guard route == savedRoute else {
-          throw RecentRouteStoreError.conflictingRouteID(route.id)
+        if route != savedRoute {
+          self.write(route, to: existing, replacingStops: route.plan.stops != savedRoute.plan.stops)
+          try self.saveChanges()
         }
-        return savedRoute
+        return route
       }
 
-      self.insert(route)
+      let entity = SavedRouteEntity(context: self.context)
+      self.write(route, to: entity, replacingStops: true)
       // 새 경로를 포함해 열 개를 남긴다. 추가와 오래된 경로 삭제를 함께 저장한다.
       for oldestRoute in storedRoutes.dropFirst(Self.maximumRecentRoutes - 1) {
         self.context.delete(oldestRoute)
@@ -43,40 +43,56 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
     }
   }
 
-  func deleteRoutes(ids: Set<UUID>) async throws {
+  func deleteRoutes(ids: Set<SavedRoute.ID>) async throws {
     guard !ids.isEmpty else { return }
 
     try await self.context.perform {
-      let request = NSFetchRequest<SavedRouteEntity>(entityName: "SavedRouteEntity")
-      request.predicate = NSPredicate(format: "id IN %@", ids.map(\.uuidString))
-      for route in try self.context.fetch(request) {
+      for route in try self.fetchStoredRoutes() where ids.contains(route.id) {
         self.context.delete(route)
       }
       try self.saveChanges()
     }
   }
 
-  private static func recentRoutesRequest() -> NSFetchRequest<SavedRouteEntity> {
+  private func fetchStoredRoutes() throws -> [SavedRouteEntity] {
     let request = NSFetchRequest<SavedRouteEntity>(entityName: "SavedRouteEntity")
     // 생성 시각이 같은 경로도 조회나 삭제 때마다 순서가 같도록 ID를 보조 기준으로 쓴다.
     request.sortDescriptors = [
       NSSortDescriptor(keyPath: \SavedRouteEntity.createdAt, ascending: false),
       NSSortDescriptor(keyPath: \SavedRouteEntity.id, ascending: false),
     ]
-    return request
+    let storedRoutes = try self.context.fetch(request)
+    guard storedRoutes.contains(where: { UUID(uuidString: $0.id) != nil }) else {
+      return storedRoutes
+    }
+
+    // UUID로 저장된 기록을 새 ID로 변환하고, 같은 경로는 가장 최신 기록을 남긴다.
+    let routeIDs = try storedRoutes.map { try Self.savedRoute(from: $0).id }
+    var seenIDs: Set<SavedRoute.ID> = []
+    for (entity, id) in zip(storedRoutes, routeIDs) {
+      if !seenIDs.insert(id).inserted {
+        self.context.delete(entity)
+      } else if entity.id != id {
+        entity.id = id
+      }
+    }
+    try self.saveChanges()
+    return try self.context.fetch(request)
   }
 
-  private func insert(_ route: SavedRoute) {
-    let entity = SavedRouteEntity(context: self.context)
-    entity.id = route.id.uuidString
+  private func write(_ route: SavedRoute, to entity: SavedRouteEntity, replacingStops: Bool) {
+    entity.id = route.id
     entity.createdAt = route.createdAt
     entity.durationMinutes = Int64(route.plan.schedule.durationMinutes)
     entity.transportMode = route.plan.transportMode.rawValue
-    if let filters = route.plan.searchFilters {
-      entity.searchRadiusMeters = NSNumber(value: filters.radiusMeters)
-      entity.searchCategories = filters.categories.map(\.rawValue).joined(separator: ",")
-    }
+    let filters = route.plan.searchFilters
+    entity.searchRadiusMeters = filters.map { NSNumber(value: $0.radiusMeters) }
+    entity.searchCategories = filters?.categories.map(\.rawValue).joined(separator: ",")
 
+    guard replacingStops else { return }
+    for stop in entity.stops {
+      self.context.delete(stop)
+    }
     // 저장 경로에서 장소를 다시 조회할 필요가 없도록 방문지 정보와 순서를 함께 보존한다.
     for (index, place) in route.plan.stops.enumerated() {
       let stop = SavedRouteStopEntity(context: self.context)
@@ -94,8 +110,7 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
 
   private static func savedRoute(from entity: SavedRouteEntity) throws -> SavedRoute {
     let invalidRoute = RecentRouteStoreError.invalidSavedRoute(entity.id)
-    guard let id = UUID(uuidString: entity.id),
-          let schedule = TripSchedule(durationMinutes: Int(entity.durationMinutes)),
+    guard let schedule = TripSchedule(durationMinutes: Int(entity.durationMinutes)),
           let transportMode = TransportMode(rawValue: entity.transportMode)
     else {
       throw invalidRoute
@@ -127,7 +142,11 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
     else {
       throw invalidRoute
     }
-    return SavedRoute(id: id, createdAt: entity.createdAt, plan: plan)
+    let route = SavedRoute(createdAt: entity.createdAt, plan: plan)
+    guard entity.id == route.id || UUID(uuidString: entity.id) != nil else {
+      throw invalidRoute
+    }
+    return route
   }
 
   private static func searchFilters(from entity: SavedRouteEntity) -> RouteSearchFilters? {
