@@ -9,8 +9,6 @@ final class HomeViewController: UIViewController {
     case randomRecommendation
   }
 
-  static let recommendationTabTitle = String(localized: "장소 추천")
-
   @IBOutlet private weak var themeButton: UIButton!
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
@@ -105,7 +103,6 @@ final class HomeViewController: UIViewController {
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     self.navigationController?.setNavigationBarHidden(true, animated: animated)
-    self.applyTabBarStyle()
     self.updateThemeMenu()
   }
 
@@ -372,41 +369,6 @@ final class HomeViewController: UIViewController {
       return attributes
     }
     return configuration
-  }
-
-  private func applyTabBarStyle() {
-    guard let controller = self.tabBarController else { return }
-
-    controller.tabBar.tintColor = self.brandColor
-    controller.tabBar.unselectedItemTintColor = UIColor(named: "textPrimary")
-    if let home = Self.homeNavigationController(in: controller) {
-      let icon = UIImage.homeRouteTab.withRenderingMode(.alwaysTemplate)
-      home.tabBarItem.title = Self.recommendationTabTitle
-      home.tabBarItem.image = icon
-      home.tabBarItem.selectedImage = icon
-    }
-    if let recentRoutes = controller.viewControllers?.first(where: { child in
-      let root = (child as? UINavigationController)?.viewControllers.first ?? child
-      return root is RecentRoutesViewController
-    }) {
-      recentRoutes.tabBarItem.title = "최근 경로"
-      recentRoutes.tabBarItem.image = UIImage(named: "HomeRecentTab")
-    }
-
-    let appearance = controller.tabBar.standardAppearance
-    appearance.selectionIndicatorTintColor = UIColor(named: "backgroundSubtle")
-    let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 12)
-      ?? .systemFont(ofSize: 12, weight: .bold)
-    for item in [
-      appearance.stackedLayoutAppearance,
-      appearance.inlineLayoutAppearance,
-      appearance.compactInlineLayoutAppearance,
-    ] {
-      item.normal.titleTextAttributes[.font] = font
-      item.selected.titleTextAttributes[.font] = font
-    }
-    controller.tabBar.standardAppearance = appearance
-    controller.tabBar.scrollEdgeAppearance = appearance
   }
 
   private func updateThemeMenu() {
