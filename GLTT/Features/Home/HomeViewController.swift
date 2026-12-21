@@ -45,6 +45,11 @@ final class HomeViewController: UIViewController {
     "오름에 강 바람 쐬게.",
     "돌담질 따라 천천이 걸어 보게.",
     "귤 먹엉 상큼하게 하루 시작허게!",
+    "무신 걸 먹으코?",
+    "놀멍 쉬멍 가게!",
+    "바당 바람이 산도롱하다!",
+    "제주도 오난 어떵허우꽈?",
+    "그디 가 보게마씀.\n(거기 가 봐요.)",
   ]
   private static let mascotSpeechFadeDuration: TimeInterval = 0.25
 
@@ -261,11 +266,12 @@ final class HomeViewController: UIViewController {
   }
 
   @objc private func mascotButtonDidTap() {
+    guard self.mascotSpeechBubble.isHidden else { return }
+
     let previousMessage = self.mascotSpeechLabel.text
     let messages = Self.mascotSpeechMessages.filter { $0 != previousMessage }
     guard let message = messages.randomElement() else { return }
 
-    self.mascotSpeechDismissal?.cancel()
     self.mascotSpeechLabel.text = message
     self.animateMascotSpeechVisibility(isVisible: true)
     UIAccessibility.post(notification: .announcement, argument: message)
