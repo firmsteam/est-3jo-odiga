@@ -26,7 +26,7 @@ final class RouteSetupViewController: UIViewController {
   private var stops: [Stop] = []
   private var mode: TransportMode?
   private var origin: Coordinate?
-  private var isSortedByDistance = false
+  private var wasInitiallySortedByDistance = false
   private var draggedPlaceID: String?
   private var pendingRoute: SavedRoute?
   private var isSavingRoute = false
@@ -57,7 +57,7 @@ final class RouteSetupViewController: UIViewController {
       let distance = Self.location(for: place.coordinate).flatMap { start?.distance(from: $0) }
       return Stop(place: place, distance: distance)
     }
-    self.isSortedByDistance = start != nil
+    self.wasInitiallySortedByDistance = start != nil
     self.stops = stops.sorted { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
 
     if self.isViewLoaded {
@@ -184,7 +184,7 @@ final class RouteSetupViewController: UIViewController {
     self.header.updateOrderHint(
       isEmpty: self.stops.isEmpty,
       canReorder: self.stops.count > 1,
-      isSortedByDistance: self.isSortedByDistance
+      isSortedByDistance: self.wasInitiallySortedByDistance
     )
     self.tableView.reloadData()
     self.updateSavingState()
@@ -309,9 +309,6 @@ final class RouteSetupViewController: UIViewController {
     } completion: { [weak self] _ in
       self?.updateVisibleStopNumbers()
     }
-    self.isSortedByDistance = false
-    self.header.updateOrderHint(isEmpty: false, canReorder: true, isSortedByDistance: false)
-    self.view.setNeedsLayout()
     return true
   }
 
