@@ -1,9 +1,6 @@
 import UIKit
 
 final class RecentRoutesViewController: UIViewController {
-  /// 경로 설정 화면에서 저장된 일정을 받을 준비가 되면 연결한다.
-  var onSelectRoute: ((RoutePlan) -> Void)?
-
   @IBOutlet private weak var editButton: UIButton!
   @IBOutlet private weak var countBadge: UILabel!
   @IBOutlet private weak var headingLabel: UILabel!
@@ -258,6 +255,26 @@ final class RecentRoutesViewController: UIViewController {
     self.tableView.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
   }
 
+  private func startGuidance(plan: RoutePlan) {
+    guard self.presentedViewController == nil else { return }
+    if let navigation = self.navigationController, navigation.topViewController !== self {
+      return
+    }
+
+    let storyboard = UIStoryboard(name: "RouteGuidance", bundle: nil)
+    guard let guidance = storyboard.instantiateInitialViewController()
+            as? RouteGuidanceViewController
+    else {
+      self.showError(String(localized: "경로 안내 화면을 열 수 없습니다."))
+      return
+    }
+
+    guidance.configure(plan: plan)
+    guidance.hidesBottomBarWhenPushed = true
+    guidance.modalPresentationStyle = .fullScreen
+    self.show(guidance, sender: self)
+  }
+
   @objc private func deleteDidTap() {
     guard self.canDeleteRoutes, self.presentedViewController == nil else { return }
     let selection = self.selectedIDs
@@ -401,10 +418,8 @@ extension RecentRoutesViewController: UITableViewDelegate {
         self.selectedIDs.remove(route.id)
       }
       self.updateState()
-    } else if let onSelectRoute = self.onSelectRoute {
-      onSelectRoute(route.plan)
     } else {
-      self.showError(String(localized: "경로 설정 화면을 아직 사용할 수 없습니다."))
+      self.startGuidance(plan: route.plan)
     }
   }
 }
