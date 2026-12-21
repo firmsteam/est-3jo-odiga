@@ -5,17 +5,14 @@ nonisolated protocol RecentRouteStore {
   /// 최근 경로를 생성일 기준 최신순으로 최대 10개 반환한다.
   func fetchRecentRoutes() async throws -> [SavedRoute]
 
-  /// 최근 경로를 기록한다. 같은 값의 재시도는 기존 저장 결과를 반환한다.
+  /// 이동 수단과 순서가 같은 장소 이름 목록은 한 건으로 유지하고 최근 저장 내용으로 갱신한다.
   func save(_ route: SavedRoute) async throws -> SavedRoute
 
   /// 지정한 ID의 경로를 삭제한다. 이미 삭제된 ID는 건너뛴다.
-  func deleteRoutes(ids: Set<UUID>) async throws
+  func deleteRoutes(ids: Set<SavedRoute.ID>) async throws
 }
 
 nonisolated enum RecentRouteStoreError: Error, Equatable {
-  /// 이미 사용한 저장 ID에 다른 경로 정보가 들어왔다.
-  case conflictingRouteID(UUID)
-
   /// 저장한 속성이나 방문 순서로 유효한 경로를 복원할 수 없다.
   case invalidSavedRoute(String)
 }

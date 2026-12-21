@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// 사용자가 이동과 방문에 쓸 수 있는 확정 시간을 담는다.
@@ -57,13 +58,19 @@ nonisolated struct RoutePlan: Equatable, Sendable {
 
 /// 확정 일정에 최근 경로의 식별자와 생성 시각을 붙인 값이다.
 nonisolated struct SavedRoute: Identifiable, Equatable, Sendable {
-  let id: UUID
+  let id: String
   let createdAt: Date
   let plan: RoutePlan
 
-  /// 같은 저장 요청을 재시도할 때는 처음 만든 값의 ID와 생성 시각을 재사용한다.
-  init(id: UUID = UUID(), createdAt: Date = Date(), plan: RoutePlan) {
-    self.id = id
+  init(createdAt: Date = Date(), plan: RoutePlan) {
+    let fields = [plan.transportMode.rawValue] + plan.stops.map {
+      $0.name.precomposedStringWithCanonicalMapping
+    }
+    // 필드마다 UTF-8 길이를 붙여 이름에 구분 문자가 들어 있어도 경계를 구별한다.
+    let key = fields.map { "\($0.utf8.count):\($0)" }.joined()
+    self.id = SHA256.hash(data: Data(key.utf8))
+      .map { String(format: "%02x", Int($0)) }
+      .joined()
     self.createdAt = createdAt
     self.plan = plan
   }
