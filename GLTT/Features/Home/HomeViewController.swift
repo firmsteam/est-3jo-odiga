@@ -15,11 +15,15 @@ final class HomeViewController: UIViewController {
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
   @IBOutlet private weak var accentLabel: UILabel!
+  @IBOutlet private weak var mascotImageView: UIImageView!
   @IBOutlet private weak var startButton: UIButton!
   @IBOutlet private weak var randomButton: UIButton!
 
   private let themeStore = ThemeStore()
   private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
+  private let mascotSpeechBubble = MascotSpeechBubbleView()
+  private let mascotSpeechDot = UIView()
+  private var mascotSpeechDismissal: Task<Void, Never>?
   private var locationPermissionSourceAwaitingSettings: LocationPermissionSource?
   private var locationService: PlanningLocationService?
   private var launchLocationService: PlanningLocationService?
@@ -34,10 +38,14 @@ final class HomeViewController: UIViewController {
     self.launchLocationService != nil || self.launchGeocodingRequest != nil
   }
 
+  private static let mascotSpeech = "오늘은 어디로 가볼까?"
+  private static let mascotSpeechFadeDuration: TimeInterval = 0.25
+
   override func viewDidLoad() {
     super.viewDidLoad()
 
     self.applyIntroTypography()
+    self.configureMascotInteraction()
     self.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
       (home: HomeViewController, _: UITraitCollection) in
       home.applyIntroTypography()
@@ -98,6 +106,13 @@ final class HomeViewController: UIViewController {
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
     self.cancelLaunchRegionCheck()
+    self.mascotSpeechDismissal?.cancel()
+    self.mascotSpeechDismissal = nil
+    self.mascotSpeechBubble.layer.removeAllAnimations()
+    self.mascotSpeechBubble.alpha = 0
+    self.mascotSpeechBubble.isHidden = true
+    self.mascotSpeechDot.layer.removeAllAnimations()
+    self.mascotSpeechDot.alpha = 0
     if self.locationService != nil {
       self.finishRandomLocationRequest()
     }
@@ -155,6 +170,120 @@ final class HomeViewController: UIViewController {
     let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 16)
       ?? .systemFont(ofSize: 16, weight: .bold)
     return UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+  }
+
+  private func configureMascotInteraction() {
+    guard let contentView = self.mascotImageView.superview else { return }
+
+    let button = UIButton(type: .custom)
+    button.accessibilityLabel = "캐릭터"
+    button.accessibilityHint = "말풍선을 보여줘요."
+    button.addTarget(self, action: #selector(self.mascotButtonDidTap), for: .touchUpInside)
+    button.translatesAutoresizingMaskIntoConstraints = false
+    self.mascotImageView.isUserInteractionEnabled = true
+    self.mascotImageView.addSubview(button)
+
+    let bubble = self.mascotSpeechBubble
+    bubble.backgroundColor = .clear
+    bubble.isOpaque = false
+    bubble.contentMode = .redraw
+    bubble.alpha = 0
+    bubble.isHidden = true
+    bubble.isUserInteractionEnabled = false
+    bubble.translatesAutoresizingMaskIntoConstraints = false
+    contentView.addSubview(bubble)
+
+    let dot = self.mascotSpeechDot
+    let dotSize: CGFloat = 16
+    dot.backgroundColor = MascotSpeechBubbleView.fillColor
+    dot.layer.cornerRadius = dotSize / 2
+    dot.layer.borderWidth = 1
+    dot.layer.borderColor = MascotSpeechBubbleView.outlineColor.cgColor
+    dot.alpha = 0
+    dot.isUserInteractionEnabled = false
+    dot.translatesAutoresizingMaskIntoConstraints = false
+    contentView.addSubview(dot)
+
+    let label = UILabel()
+    label.text = Self.mascotSpeech
+    label.font = .preferredFont(forTextStyle: .headline)
+    label.adjustsFontForContentSizeCategory = true
+    label.textColor = .black
+    label.textAlignment = .center
+    label.numberOfLines = 0
+    label.translatesAutoresizingMaskIntoConstraints = false
+    bubble.addSubview(label)
+
+    NSLayoutConstraint.activate([
+      button.topAnchor.constraint(equalTo: self.mascotImageView.topAnchor),
+      button.leadingAnchor.constraint(equalTo: self.mascotImageView.leadingAnchor),
+      button.trailingAnchor.constraint(equalTo: self.mascotImageView.trailingAnchor),
+      button.bottomAnchor.constraint(equalTo: self.mascotImageView.bottomAnchor),
+      bubble.centerXAnchor.constraint(equalTo: self.mascotImageView.centerXAnchor),
+      bubble.bottomAnchor.constraint(
+        equalTo: self.mascotImageView.topAnchor,
+        constant: 12 + MascotSpeechBubbleView.tailHeight
+      ),
+      bubble.leadingAnchor.constraint(
+        greaterThanOrEqualTo: contentView.leadingAnchor,
+        constant: 24
+      ),
+      bubble.trailingAnchor.constraint(
+        lessThanOrEqualTo: contentView.trailingAnchor,
+        constant: -24
+      ),
+      dot.centerXAnchor.constraint(equalTo: bubble.centerXAnchor),
+      dot.centerYAnchor.constraint(equalTo: bubble.centerYAnchor),
+      dot.widthAnchor.constraint(equalToConstant: dotSize),
+      dot.heightAnchor.constraint(equalTo: dot.widthAnchor),
+      label.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 16),
+      label.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 24),
+      label.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -24),
+      label.bottomAnchor.constraint(
+        equalTo: bubble.bottomAnchor,
+        constant: -(16 + MascotSpeechBubbleView.tailHeight)
+      ),
+    ])
+  }
+
+  @objc private func mascotButtonDidTap() {
+    self.mascotSpeechDismissal?.cancel()
+    self.animateMascotSpeechVisibility(isVisible: true)
+    UIAccessibility.post(notification: .announcement, argument: Self.mascotSpeech)
+    self.mascotSpeechDismissal = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(5))
+      guard !Task.isCancelled else { return }
+      self?.mascotSpeechDismissal = nil
+      self?.animateMascotSpeechVisibility(isVisible: false)
+    }
+  }
+
+  private func animateMascotSpeechVisibility(isVisible: Bool) {
+    let bubble = self.mascotSpeechBubble
+    let dot = self.mascotSpeechDot
+    if isVisible {
+      if bubble.isHidden && !UIAccessibility.isReduceMotionEnabled {
+        bubble.transform = CGAffineTransform(scaleX: 0.25, y: 0.25)
+        dot.alpha = 1
+      }
+      bubble.isHidden = false
+    }
+
+    UIView.animate(
+      withDuration: Self.mascotSpeechFadeDuration,
+      delay: 0,
+      options: [.beginFromCurrentState, .curveEaseInOut],
+      animations: {
+        bubble.alpha = isVisible ? 1 : 0
+        bubble.transform = .identity
+        dot.alpha = 0
+      },
+      completion: { finished in
+        if finished && !isVisible && bubble.alpha == 0 {
+          bubble.isHidden = true
+        }
+      }
+    )
   }
 
   private func configureRandomButtonTitle() {
@@ -577,5 +706,57 @@ final class HomeRegionAlertViewController: UIViewController {
 
   @IBAction private func confirmButtonDidTap(_ sender: UIButton) {
     exit(EXIT_SUCCESS)
+  }
+}
+
+private final class MascotSpeechBubbleView: UIView {
+  static let tailHeight: CGFloat = 9
+  static let fillColor = UIColor(white: 1, alpha: 0.88)
+  static let outlineColor = UIColor(white: 0.78, alpha: 1)
+
+  override func draw(_ rect: CGRect) {
+    let outlineWidth: CGFloat = 1
+    let area = self.bounds.insetBy(dx: outlineWidth / 2, dy: outlineWidth / 2)
+    let top = area.minY
+    let bottom = area.maxY - Self.tailHeight
+    let left = area.minX
+    let right = area.maxX
+    let center = area.midX
+    let radius: CGFloat = 20
+    let tailHalfWidth: CGFloat = 10
+
+    let outline = UIBezierPath()
+    outline.move(to: CGPoint(x: left + radius, y: top))
+    outline.addLine(to: CGPoint(x: right - radius, y: top))
+    outline.addQuadCurve(
+      to: CGPoint(x: right, y: top + radius),
+      controlPoint: CGPoint(x: right, y: top)
+    )
+    outline.addLine(to: CGPoint(x: right, y: bottom - radius))
+    outline.addQuadCurve(
+      to: CGPoint(x: right - radius, y: bottom),
+      controlPoint: CGPoint(x: right, y: bottom)
+    )
+    outline.addLine(to: CGPoint(x: center + tailHalfWidth, y: bottom))
+    outline.addLine(to: CGPoint(x: center, y: area.maxY))
+    outline.addLine(to: CGPoint(x: center - tailHalfWidth, y: bottom))
+    outline.addLine(to: CGPoint(x: left + radius, y: bottom))
+    outline.addQuadCurve(
+      to: CGPoint(x: left, y: bottom - radius),
+      controlPoint: CGPoint(x: left, y: bottom)
+    )
+    outline.addLine(to: CGPoint(x: left, y: top + radius))
+    outline.addQuadCurve(
+      to: CGPoint(x: left + radius, y: top),
+      controlPoint: CGPoint(x: left, y: top)
+    )
+    outline.close()
+
+    Self.fillColor.setFill()
+    outline.fill()
+    Self.outlineColor.setStroke()
+    outline.lineWidth = outlineWidth
+    outline.lineJoinStyle = .round
+    outline.stroke()
   }
 }

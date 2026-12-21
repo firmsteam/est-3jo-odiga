@@ -167,6 +167,7 @@
                     <simulatedTabBarMetrics key="simulatedBottomBarMetrics"/>
                     <connections>
                         <outlet property="accentLabel" destination="accent" id="out-accent"/>
+                        <outlet property="mascotImageView" destination="hero-mascot" id="out-mascot"/>
                         <outlet property="randomButton" destination="random" id="out-random"/>
                         <outlet property="startButton" destination="manual" id="out-start"/>
                         <outlet property="subtitleLabel" destination="subtitle" id="out-subtitle"/>
