@@ -226,7 +226,8 @@ final class RouteTimelineCell: UITableViewCell {
     distance: Double,
     duration: TimeInterval?,
     isFirstDrivingCard: Bool = false,
-    durationLineHeight: CGFloat = 22
+    durationLineHeight: CGFloat = 22,
+    walkingDetail: String? = nil
   ) -> UIStackView {
     let typeLabel = Self.makeLabel(
       mode.displayName,
@@ -238,10 +239,11 @@ final class RouteTimelineCell: UITableViewCell {
     let heading = Self.makeHeading(typeLabel, duration: duration, lineHeight: durationLineHeight)
     let distanceLabel = Self.makeDetailLabel(RouteGuidanceContent.distanceText(distance))
     let icon = mode == .automobile ? "🚙" : "🚶🏻"
-    let main = Self.makeCardMain(icon: icon, enlarged: isFirstDrivingCard, rows: [
-      heading,
-      distanceLabel,
-    ])
+    var rows: [UIView] = [heading, distanceLabel]
+    if let walkingDetail {
+      rows.append(Self.makeDetailLabel(walkingDetail))
+    }
+    let main = Self.makeCardMain(icon: icon, enlarged: isFirstDrivingCard, rows: rows)
     return Self.makeCard(rows: [main])
   }
 
@@ -384,13 +386,24 @@ private extension RouteTimelineCell {
         let card = Self.makeTravelCard(
           mode: step.transportMode,
           distance: step.distanceMeters,
-          duration: step.expectedTravelTime
+          duration: step.expectedTravelTime,
+          walkingDetail: Self.walkingDetail(for: step)
         )
         self.appendCard(card, top: top, bottom: bottom)
       }
     }
 
     return self.appendDestination(leg, number: number, isNextStop: isNextStop)
+  }
+
+  static func walkingDetail(for step: RouteStep) -> String? {
+    let stops = step.walkingStops.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }
+    if let first = stops.first, let last = stops.last {
+      return first == last ? first : "\(first) → \(last)"
+    }
+    let guidance = step.instruction?.trimmingCharacters(in: .whitespacesAndNewlines)
+    return guidance?.isEmpty == false ? guidance : nil
   }
 
   func addBusRail(alongside card: UIView) {

@@ -4,31 +4,28 @@ final class RouteBottomSheetViewController: UIViewController {
 
   @IBOutlet private weak var bodyStack: UIStackView!
   @IBOutlet private weak var etaCard: RouteETACardView!
-  @IBOutlet private weak var panelHandleButton: UIButton!
   @IBOutlet private weak var timelineTableView: UITableView!
   @IBOutlet private weak var scrollFadeView: UIImageView!
   @IBOutlet private weak var endGuidanceButton: UIButton!
   @IBOutlet private var expandedBottomConstraint: NSLayoutConstraint!
 
-  var heightRange: (() -> ClosedRange<CGFloat>?)?
-  var onHeightChange: ((CGFloat, Bool) -> Void)?
+  var onLayoutChange: (() -> Void)?
   var onEndGuidance: (() -> Void)?
 
   #if DEBUG
   var onDebugToolbarToggle: (() -> Void)?
   #endif
 
-  static let sheetCorners = UICornerConfiguration.uniformEdges(
-    topRadius: .fixed(38),
-    bottomRadius: .fixed(58)
-  )
+  static let storyboardIdentifier = "RouteBottomSheet"
+  static let collapsedDetent = UISheetPresentationController.Detent.Identifier("routeCollapsed")
 
   private var content: RouteGuidanceContent?
   private var routeStatusMessage: String?
   private var isExpanded = false
-  private var dragStartHeight: CGFloat = 0
+  private var collapsedHeight = Metric.minimumCollapsedHeight
 
   private enum Metric {
+    static let minimumCollapsedHeight: CGFloat = 224
     static let collapsedBottomSpacing: CGFloat = 4
     static let timelineTopSpacing: CGFloat = 24
     static let timelineBottomPadding: CGFloat = 36
@@ -39,18 +36,42 @@ final class RouteBottomSheetViewController: UIViewController {
     self.content?.legs.isEmpty == false
   }
 
-  var minimumSheetHeight: CGFloat {
-    guard self.isViewLoaded, self.etaCard.bounds.width > 0 else { return 0 }
+  func configurePresentation() {
+    self.modalPresentationStyle = .pageSheet
+    guard let sheet = self.sheetPresentationController else { return }
+
+    sheet.detents = [
+      .custom(identifier: Self.collapsedDetent) { [weak self] context in
+        let height = self?.collapsedHeight ?? Metric.minimumCollapsedHeight
+        return min(height, max(0, context.maximumDetentValue - 1))
+      },
+      .large(),
+    ]
+    sheet.selectedDetentIdentifier = Self.collapsedDetent
+    sheet.largestUndimmedDetentIdentifier = .large
+    sheet.prefersGrabberVisible = true
+    sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+    sheet.prefersEdgeAttachedInCompactHeight = true
+    sheet.preferredCornerRadius = 38
+    sheet.delegate = self
+  }
+
+  private func updateCollapsedHeight() {
+    guard self.etaCard.bounds.width > 0 else { return }
 
     let cardHeight = self.etaCard.systemLayoutSizeFitting(
       CGSize(width: self.etaCard.bounds.width, height: UIView.layoutFittingCompressedSize.height),
       withHorizontalFittingPriority: .required,
       verticalFittingPriority: .fittingSizeLevel
     ).height
-    return ceil(
-      self.bodyStack.frame.minY + cardHeight
-        + self.view.safeAreaInsets.bottom + Metric.collapsedBottomSpacing
+    let height = max(
+      Metric.minimumCollapsedHeight,
+      ceil(self.bodyStack.frame.minY + cardHeight + Metric.collapsedBottomSpacing)
     )
+    guard height != self.collapsedHeight else { return }
+
+    self.collapsedHeight = height
+    self.sheetPresentationController?.invalidateDetents()
   }
 
   // MARK: - Setup
@@ -60,8 +81,6 @@ final class RouteBottomSheetViewController: UIViewController {
 
     self.view.backgroundColor = .clear
     self.view.isOpaque = false
-    self.view.cornerConfiguration = Self.sheetCorners
-    self.view.clipsToBounds = true
     self.bodyStack.setCustomSpacing(Metric.timelineTopSpacing, after: self.etaCard)
     self.configureFooter()
     #if DEBUG
@@ -72,6 +91,7 @@ final class RouteBottomSheetViewController: UIViewController {
 
     self.timelineTableView.dataSource = self
     self.timelineTableView.rowHeight = UITableView.automaticDimension
+    self.timelineTableView.showsVerticalScrollIndicator = false
     self.timelineTableView.contentInsetAdjustmentBehavior = .never
     self.timelineTableView.register(
       RouteTimelineCell.self,
@@ -92,6 +112,8 @@ final class RouteBottomSheetViewController: UIViewController {
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
 
+    self.updateCollapsedHeight()
+    self.onLayoutChange?()
     guard self.isExpanded else { return }
 
     let buttonHeight = self.endGuidanceButton.bounds.height
@@ -99,7 +121,6 @@ final class RouteBottomSheetViewController: UIViewController {
     guard self.timelineTableView.contentInset.bottom != bottomInset else { return }
 
     self.timelineTableView.contentInset.bottom = bottomInset
-    self.timelineTableView.verticalScrollIndicatorInsets.bottom = bottomInset
   }
 
   private func configureFooter() {
@@ -195,59 +216,56 @@ final class RouteBottomSheetViewController: UIViewController {
 
   #if DEBUG
   func collapseForDebugToolbar() {
-    guard self.isExpanded, let heightRange = self.heightRange?() else { return }
+    guard let sheet = self.sheetPresentationController,
+          sheet.selectedDetentIdentifier != Self.collapsedDetent
+    else {
+      return
+    }
 
-    self.setExpanded(false, heightRange: heightRange)
+    sheet.animateChanges {
+      sheet.selectedDetentIdentifier = Self.collapsedDetent
+      self.updateSelectedDetent(for: sheet)
+    }
   }
   #endif
 
-  @IBAction private func panelHandleDidTap(_: UIButton) {
-    guard let heightRange = self.heightRange?()
-    else {
-      return
-    }
+  @IBAction private func endGuidanceButtonDidTap(_: UIButton) {
+    guard self.presentedViewController == nil else { return }
 
-    self.setExpanded(!self.isExpanded, heightRange: heightRange)
+    let alert = UIAlertController(
+      title: String(localized: "안내를 종료할까요?"),
+      message: nil,
+      preferredStyle: .alert
+    )
+    alert.addAction(UIAlertAction(title: String(localized: "취소"), style: .cancel))
+    alert.addAction(UIAlertAction(
+      title: String(localized: "안내 종료"),
+      style: .destructive
+    ) { [weak self] _ in
+      self?.onEndGuidance?()
+    })
+    self.present(alert, animated: true)
   }
 
-  @IBAction private func panelHandleDidPan(_ gesture: UIPanGestureRecognizer) {
-    guard let heightRange = self.heightRange?()
-    else {
-      return
-    }
-
-    let draggedHeight = self.dragStartHeight - gesture.translation(in: self.view.window).y
-    switch gesture.state {
-    case .began:
-      self.dragStartHeight = self.isExpanded ? heightRange.upperBound : heightRange.lowerBound
-
-    case .changed:
-      let height = min(max(draggedHeight, heightRange.lowerBound), heightRange.upperBound)
-      self.onHeightChange?(height, false)
-
-    case .ended:
-      let midpoint = (heightRange.lowerBound + heightRange.upperBound) / 2
-      self.setExpanded(draggedHeight >= midpoint, heightRange: heightRange)
-
-    case .cancelled:
-      self.setExpanded(self.isExpanded, heightRange: heightRange)
-
-    default:
-      break
-    }
-  }
-
-  @IBAction private func endGuidanceButtonDidTap(_ sender: UIButton) {
-    self.onEndGuidance?()
-  }
-
-  private func setExpanded(_ isExpanded: Bool, heightRange: ClosedRange<CGFloat>) {
-    self.isExpanded = isExpanded
-    self.panelHandleButton.accessibilityLabel = isExpanded ? "경로 안내 접기" : "경로 안내 펼치기"
+  private func updateSelectedDetent(for sheet: UISheetPresentationController) {
+    self.isExpanded = sheet.selectedDetentIdentifier == .large
     self.updateExpandedContentVisibility()
+    self.view.setNeedsLayout()
+  }
+}
 
-    let height = isExpanded ? heightRange.upperBound : heightRange.lowerBound
-    self.onHeightChange?(height, true)
+// MARK: - UISheetPresentationControllerDelegate
+
+extension RouteBottomSheetViewController: UISheetPresentationControllerDelegate {
+  func sheetPresentationControllerDidChangeSelectedDetentIdentifier(
+    _ sheetPresentationController: UISheetPresentationController
+  ) {
+    self.updateSelectedDetent(for: sheetPresentationController)
+  }
+
+  func presentationControllerShouldDismiss(_ presentationController: UIPresentationController)
+    -> Bool {
+    false
   }
 }
 

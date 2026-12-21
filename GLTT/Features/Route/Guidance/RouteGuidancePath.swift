@@ -28,11 +28,39 @@ struct RouteGuidancePath {
       let fraction = (distance - self.startDistance) / (self.endDistance - self.startDistance)
       return CGFloat(min(max(0, fraction), 1))
     }
+
+    func remainingPoints(from fraction: CGFloat) -> [MKMapPoint] {
+      let points = UnsafeBufferPointer(
+        start: self.polyline.points(),
+        count: self.polyline.pointCount
+      )
+      if fraction == 0 { return Array(points) }
+      if fraction == 1 { return [] }
+
+      var distance = Double(fraction) * (self.endDistance - self.startDistance)
+      for index in points.indices.dropFirst() {
+        let start = points[index - 1]
+        let end = points[index]
+        let length = start.distance(to: end)
+        guard length.isFinite, length > 0 else { continue }
+        if distance < length {
+          let ratio = distance / length
+          let first = MKMapPoint(
+            x: start.x + (end.x - start.x) * ratio,
+            y: start.y + (end.y - start.y) * ratio
+          )
+          return [first] + points[index...]
+        }
+        distance -= length
+      }
+      return []
+    }
   }
 
   let sections: [Section]
   let length: CLLocationDistance
   private let edges: [Edge]
+  private let boardingStops: [(location: Coordinate, distance: CLLocationDistance)]
 
   init?(segment: RouteSegment, mode: TransportMode) {
     let lines = mode == .bus
@@ -40,11 +68,16 @@ struct RouteGuidancePath {
       : [(segment.polyline, mode)]
     var sections: [Section] = []
     var edges: [Edge] = []
+    var boardingStops: [(location: Coordinate, distance: CLLocationDistance)] = []
     var totalDistance: CLLocationDistance = 0
 
     for (coordinates, transportMode) in lines {
       let sectionStart = totalDistance
-      let points = coordinates.filter(\.isValid).map {
+      let coordinates = coordinates.filter(\.isValid)
+      if transportMode == .bus, let location = coordinates.first {
+        boardingStops.append((location: location, distance: sectionStart))
+      }
+      let points = coordinates.map {
         MKMapPoint(CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude))
       }
       for (start, end) in zip(points, points.dropFirst()) {
@@ -66,7 +99,12 @@ struct RouteGuidancePath {
     guard !edges.isEmpty else { return nil }
     self.sections = sections
     self.edges = edges
+    self.boardingStops = boardingStops
     self.length = totalDistance
+  }
+
+  func nextBoardingStop(at distance: CLLocationDistance) -> Coordinate? {
+    self.boardingStops.first { $0.distance >= distance }?.location
   }
 
   func distance(

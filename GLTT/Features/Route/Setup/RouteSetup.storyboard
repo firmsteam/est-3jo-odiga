@@ -135,7 +135,7 @@
                                                                                         <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="walking-title-height"/>
                                                                                     </constraints>
                                                                                     <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="15"/>
-                                                                                    <color key="textColor" name="textOnBrand"/>
+                                                                                    <color key="textColor" name="textPrimary"/>
                                                                                 </label>
                                                                             </subviews>
                                                                         </stackView>
@@ -147,7 +147,7 @@
                                                                             </connections>
                                                                         </button>
                                                                     </subviews>
-                                                                    <color key="backgroundColor" name="brandPrimary"/>
+                                                                    <color key="backgroundColor" name="backgroundSurface"/>
                                                                     <constraints>
                                                                         <constraint firstItem="walking-button" firstAttribute="bottom" secondItem="walking" secondAttribute="bottom" id="walking-button-bottom-to-walking"/>
                                                                         <constraint firstItem="walking-button" firstAttribute="leading" secondItem="walking" secondAttribute="leading" id="walking-button-leading-to-walking"/>
@@ -444,7 +444,7 @@
                                     <navigationItem title="경로 설정" largeTitleDisplayMode="never" id="n2i-21-s1c"/>
                                 </items>
                             </navigationBar>
-                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="2OT-5n-FPK">
+                            <button opaque="NO" contentMode="scaleToFill" enabled="NO" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="2OT-5n-FPK">
                                 <rect key="frame" x="20" y="762" width="353" height="56"/>
                                 <constraints>
                                     <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="56" id="fc3-0j-IMn"/>

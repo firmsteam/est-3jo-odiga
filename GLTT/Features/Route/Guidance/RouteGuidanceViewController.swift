@@ -5,8 +5,6 @@ import UIKit
 final class RouteGuidanceViewController: UIViewController {
 
   @IBOutlet weak var mapView: MKMapView!
-  @IBOutlet private weak var bottomSheetContainer: UIView!
-  @IBOutlet private weak var panelHeightConstraint: NSLayoutConstraint!
 
   private final class RoutePoint: MKPointAnnotation {
     let stopNumber: Int?
@@ -19,6 +17,22 @@ final class RouteGuidanceViewController: UIViewController {
         longitude: coordinate.longitude
       )
       self.title = title
+    }
+  }
+
+  private final class BoardingStop: MKPointAnnotation {
+    static let reuseIdentifier = "RouteBoardingStop"
+
+    let location: Coordinate
+
+    init(location: Coordinate, name: String?) {
+      self.location = location
+      super.init()
+      self.coordinate = CLLocationCoordinate2D(
+        latitude: location.latitude,
+        longitude: location.longitude
+      )
+      self.title = name?.isEmpty == false ? name : "승차 정류장"
     }
   }
 
@@ -92,7 +106,8 @@ final class RouteGuidanceViewController: UIViewController {
   #endif
 
   private weak var bottomSheet: RouteBottomSheetViewController?
-  private var collapsedPanelHeight: CGFloat = 0
+  private var userTrackingBottomConstraint: NSLayoutConstraint?
+  private var isEndingGuidance = false
 
   private var request: RouteGuidanceRequest?
   private var routeContent: RouteGuidanceContent?
@@ -106,6 +121,8 @@ final class RouteGuidanceViewController: UIViewController {
 
   private var routeOrigin: Coordinate?
   private var routePoints: [RoutePoint] = []
+  private var boardingStops: [BoardingStop] = []
+  private var targetBoardingStop: BoardingStop?
   private var routeOverlays: [MKPolyline: RouteLine] = [:]
   private var activeRoutePath: RouteGuidancePath?
   private var activeRouteDistance: CLLocationDistance = 0
@@ -117,17 +134,20 @@ final class RouteGuidanceViewController: UIViewController {
   private var nextStopIndex: Int { self.routeContent?.nextStopIndex ?? 0 }
   private var nextStopNumber: Int { self.nextStopIndex + 1 }
 
-  private var panelHeightRange: ClosedRange<CGFloat> {
-    let safeAreaHeight = self.view.safeAreaLayoutGuide.layoutFrame.height
-    let expandedHeight = max(self.collapsedPanelHeight, safeAreaHeight)
-    let minimumHeight = self.bottomSheet?.minimumSheetHeight ?? 0
-    let collapsedHeight = min(max(self.collapsedPanelHeight, minimumHeight), expandedHeight)
-    return collapsedHeight...expandedHeight
+  private var sheetTop: CGFloat {
+    guard let window = self.view.window,
+          let sheetView = self.bottomSheet?.sheetPresentationController?.presentedView,
+          sheetView.window === window
+    else {
+      return self.view.safeAreaLayoutGuide.layoutFrame.maxY
+    }
+    return sheetView.convert(sheetView.bounds, to: self.view).minY
   }
 
   /// 경로 설정에서 확정한 이동 수단과 방문 순서로 경로를 조회한다.
   func configure(with request: RouteGuidanceRequest) {
     self.request = request
+    self.isEndingGuidance = false
     guard self.isViewLoaded else { return }
 
     self.resetRoute()
@@ -139,10 +159,13 @@ final class RouteGuidanceViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    self.collapsedPanelHeight = self.panelHeightConstraint.constant
     self.mapView.register(
       RouteStopAnnotationView.self,
       forAnnotationViewWithReuseIdentifier: RouteStopAnnotationView.reuseIdentifier
+    )
+    self.mapView.register(
+      MKMarkerAnnotationView.self,
+      forAnnotationViewWithReuseIdentifier: BoardingStop.reuseIdentifier
     )
     self.mapView.delegate = self
     self.mapView.showsCompass = false
@@ -151,7 +174,6 @@ final class RouteGuidanceViewController: UIViewController {
     #if DEBUG
     self.configureDebugRouteControls()
     #endif
-    self.configureBottomSheetBackground()
     self.locationService.onStateChange = { [weak self] state in
       self?.locationDidChange(state)
     }
@@ -160,7 +182,10 @@ final class RouteGuidanceViewController: UIViewController {
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    guard !self.isEndingGuidance else { return }
+
     self.isGuidanceVisible = true
+    self.presentBottomSheet()
     if !self.didFinishRouteLoad {
       self.showRouteOverview(animated: false)
     }
@@ -182,28 +207,24 @@ final class RouteGuidanceViewController: UIViewController {
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-
-    let minimumHeight = self.panelHeightRange.lowerBound
-    if self.panelHeightConstraint.constant < minimumHeight {
-      self.panelHeightConstraint.constant = minimumHeight
-    }
     self.updateMapControlsVisibility()
   }
 
-  override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
-    super.prepare(for: segue, sender: sender)
-
-    guard let bottomSheet = segue.destination as? RouteBottomSheetViewController
+  private func presentBottomSheet() {
+    guard self.presentedViewController == nil,
+          let bottomSheet = self.storyboard?.instantiateViewController(
+            withIdentifier: RouteBottomSheetViewController.storyboardIdentifier
+          ) as? RouteBottomSheetViewController
     else {
       return
     }
 
+    bottomSheet.configurePresentation()
     self.bottomSheet = bottomSheet
-    bottomSheet.heightRange = { [weak self] in self?.panelHeightRange }
-    bottomSheet.onHeightChange = { [weak self] height, animated in
-      self?.setPanelHeight(height, animated: animated)
+    bottomSheet.onLayoutChange = { [weak self] in
+      self?.updateMapControlsVisibility()
     }
-    bottomSheet.onEndGuidance = { [weak self] in self?.confirmEndGuidance() }
+    bottomSheet.onEndGuidance = { [weak self] in self?.endGuidance() }
     #if DEBUG
     bottomSheet.onDebugToolbarToggle = { [weak self] in
       guard let self else { return }
@@ -216,28 +237,9 @@ final class RouteGuidanceViewController: UIViewController {
     #endif
 
     self.renderBottomSheet()
-  }
-
-  private func configureBottomSheetBackground() {
-    let effect = UIGlassEffect(style: .regular)
-    let surfaceColor = UIColor(named: "backgroundSurface") ?? .systemBackground
-    effect.tintColor = UIColor { traits in
-      let opacity: CGFloat = traits.userInterfaceStyle == .dark ? 0.7 : 0.35
-      return surfaceColor.resolvedColor(with: traits).withAlphaComponent(opacity)
+    self.present(bottomSheet, animated: false) { [weak self] in
+      self?.updateMapControlsVisibility()
     }
-
-    let glassView = UIVisualEffectView(effect: effect)
-    glassView.cornerConfiguration = RouteBottomSheetViewController.sheetCorners
-    glassView.isUserInteractionEnabled = false
-    glassView.translatesAutoresizingMaskIntoConstraints = false
-    self.view.insertSubview(glassView, belowSubview: self.bottomSheetContainer)
-
-    NSLayoutConstraint.activate([
-      glassView.topAnchor.constraint(equalTo: self.bottomSheetContainer.topAnchor),
-      glassView.leadingAnchor.constraint(equalTo: self.bottomSheetContainer.leadingAnchor),
-      glassView.trailingAnchor.constraint(equalTo: self.bottomSheetContainer.trailingAnchor),
-      glassView.bottomAnchor.constraint(equalTo: self.bottomSheetContainer.bottomAnchor),
-    ])
   }
 
   // MARK: - Map Controls
@@ -257,7 +259,7 @@ final class RouteGuidanceViewController: UIViewController {
     glassView.cornerConfiguration = .capsule()
     glassView.translatesAutoresizingMaskIntoConstraints = false
     glassView.isHidden = true
-    self.view.insertSubview(glassView, belowSubview: self.bottomSheetContainer)
+    self.view.addSubview(glassView)
 
     let button = self.userTrackingButton
     button.tintColor = UIColor(named: "iconPrimary") ?? .label
@@ -267,16 +269,15 @@ final class RouteGuidanceViewController: UIViewController {
     button.translatesAutoresizingMaskIntoConstraints = false
     let contentView = glassView.contentView
     contentView.addSubview(button)
+    let bottomConstraint = glassView.bottomAnchor.constraint(equalTo: self.view.bottomAnchor)
+    self.userTrackingBottomConstraint = bottomConstraint
 
     NSLayoutConstraint.activate([
       glassView.leadingAnchor.constraint(
         equalTo: self.view.safeAreaLayoutGuide.leadingAnchor,
         constant: MapControlLayout.horizontalInset
       ),
-      glassView.bottomAnchor.constraint(
-        equalTo: self.bottomSheetContainer.topAnchor,
-        constant: -MapControlLayout.verticalSpacing
-      ),
+      bottomConstraint,
       glassView.widthAnchor.constraint(equalToConstant: MapControlLayout.size),
       glassView.heightAnchor.constraint(equalToConstant: MapControlLayout.size),
       button.topAnchor.constraint(equalTo: contentView.topAnchor),
@@ -359,7 +360,7 @@ final class RouteGuidanceViewController: UIViewController {
     button.translatesAutoresizingMaskIntoConstraints = false
     button.isHidden = true
     button.addTarget(self, action: #selector(self.routeOverviewButtonDidTap), for: .touchUpInside)
-    self.view.insertSubview(button, belowSubview: self.bottomSheetContainer)
+    self.view.addSubview(button)
 
     NSLayoutConstraint.activate([
       button.topAnchor.constraint(
@@ -376,8 +377,12 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func updateMapControlsVisibility() {
-    let mapHeight = self.bottomSheetContainer.frame.minY
-      - self.view.safeAreaLayoutGuide.layoutFrame.minY
+    let sheetTop = self.sheetTop
+    let bottomOffset = sheetTop - self.view.bounds.maxY - MapControlLayout.verticalSpacing
+    if self.userTrackingBottomConstraint?.constant != bottomOffset {
+      self.userTrackingBottomConstraint?.constant = bottomOffset
+    }
+    let mapHeight = sheetTop - self.view.safeAreaLayoutGuide.layoutFrame.minY
     let hasRoomForButton = mapHeight >= MapControlLayout.size + MapControlLayout.verticalSpacing
     #if DEBUG
     let showsTrackingButton = self.mapView.showsUserLocation || self.debugRouteSession != nil
@@ -616,8 +621,15 @@ final class RouteGuidanceViewController: UIViewController {
         ).first
       }
 
-      guard let segment else {
+      guard var segment else {
         return LegLookup(segment: nil, message: "\(stop.name)까지의 경로가 없습니다.")
+      }
+      if mode == .bus {
+        segment = try await self.mapKitRouteService.resolvingTransitWalkingPaths(
+          in: segment,
+          from: origin,
+          to: stop.coordinate
+        )
       }
       let hasRouteLine = mode == .bus
         ? segment.steps.contains { $0.polyline.count > 1 }
@@ -659,13 +671,25 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func showSegment(_ segment: RouteSegment, mode: TransportMode, stopNumber: Int) {
-    guard let path = RouteGuidancePath(segment: segment, mode: mode) else { return }
-
     let isActive = stopNumber == self.nextStopNumber
+    let firstBoardingStop = mode == .bus ? self.showBoardingStops(in: segment) : nil
+    guard let path = RouteGuidancePath(segment: segment, mode: mode) else {
+      if isActive {
+        self.setTargetBoardingStop(at: firstBoardingStop)
+      }
+      return
+    }
+
     if isActive {
       self.activeRoutePath = path
+      self.setTargetBoardingStop(at: path.nextBoardingStop(at: self.activeRouteDistance))
     }
-    for section in path.sections {
+    // 같은 안내 구간의 버스 경로선 위에 도보 점선을 표시한다.
+    let sections = mode == .bus
+      ? path.sections.filter { $0.transportMode != .walking }
+        + path.sections.filter { $0.transportMode == .walking }
+      : path.sections
+    for (index, section) in sections.enumerated() {
       let overlay = section.polyline
       self.routeOverlays[overlay] = RouteLine(
         stopNumber: stopNumber,
@@ -675,7 +699,7 @@ final class RouteGuidanceViewController: UIViewController {
       if isActive {
         self.mapView.addOverlay(overlay, level: .aboveRoads)
       } else {
-        self.mapView.insertOverlay(overlay, at: 0, level: .aboveRoads)
+        self.mapView.insertOverlay(overlay, at: index, level: .aboveRoads)
       }
     }
     if isActive {
@@ -687,6 +711,42 @@ final class RouteGuidanceViewController: UIViewController {
       #endif
     }
     self.updateMapControlsVisibility()
+  }
+
+  private func showBoardingStops(in segment: RouteSegment) -> Coordinate? {
+    var firstLocation: Coordinate?
+    for step in segment.steps where step.transportMode == .bus {
+      // 정류장 이름과 별도로 제공되는 버스 경로의 첫 좌표를 승차 지점으로 사용한다.
+      guard let location = step.polyline.first(where: \.isValid) else { continue }
+      firstLocation = firstLocation ?? location
+      guard !self.boardingStops.contains(where: { $0.location == location }) else { continue }
+      let name = step.busRide?.stops.first?.trimmingCharacters(in: .whitespacesAndNewlines)
+      let stop = BoardingStop(location: location, name: name)
+      self.boardingStops.append(stop)
+      self.mapView.addAnnotation(stop)
+    }
+    return firstLocation
+  }
+
+  private func setTargetBoardingStop(at location: Coordinate?) {
+    let previous = self.targetBoardingStop
+    let target = location.flatMap { location in
+      self.boardingStops.first { $0.location == location }
+    }
+    guard previous !== target else { return }
+
+    self.targetBoardingStop = target
+    for stop in [previous, target].compactMap({ $0 }) {
+      let marker = self.mapView.view(for: stop) as? MKMarkerAnnotationView
+      marker?.markerTintColor = self.boardingStopColor(for: stop)
+    }
+  }
+
+  private func boardingStopColor(for stop: BoardingStop) -> UIColor {
+    if stop === self.targetBoardingStop {
+      return UIColor(named: "brandPrimary") ?? .systemOrange
+    }
+    return UIColor(white: 0.4, alpha: 1)
   }
 
   private func canMatchRouteLocation(_ location: CLLocation) -> Bool {
@@ -732,8 +792,9 @@ final class RouteGuidanceViewController: UIViewController {
   private func setActiveRouteDistance(_ distance: CLLocationDistance) {
     guard let path = self.activeRoutePath else { return }
     self.activeRouteDistance = min(max(0, distance), path.length)
+    self.setTargetBoardingStop(at: path.nextBoardingStop(at: self.activeRouteDistance))
     for section in path.sections {
-      guard let renderer = self.mapView.renderer(for: section.polyline) as? MKPolylineRenderer
+      guard let renderer = self.mapView.renderer(for: section.polyline) as? MKOverlayPathRenderer
       else {
         continue
       }
@@ -742,13 +803,17 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func trimRouteRenderer(
-    _ renderer: MKPolylineRenderer,
+    _ renderer: MKOverlayPathRenderer,
     section: RouteGuidancePath.Section
   ) {
     let start = section.strokeStart(at: self.activeRouteDistance)
-    guard renderer.strokeStart != start else { return }
-    renderer.strokeStart = start
-    renderer.alpha = start < 1 ? 1 : 0
+    if let dottedRenderer = renderer as? DottedRouteRenderer {
+      dottedRenderer.trim(from: start)
+    } else if let polylineRenderer = renderer as? MKPolylineRenderer,
+              polylineRenderer.strokeStart != start {
+      polylineRenderer.strokeStart = start
+      polylineRenderer.alpha = start < 1 ? 1 : 0
+    }
   }
 
   private func routeColor(for stopNumber: Int) -> UIColor {
@@ -761,6 +826,9 @@ final class RouteGuidanceViewController: UIViewController {
   private func clearRouteOverlays() {
     self.mapView.removeOverlays(Array(self.routeOverlays.keys))
     self.routeOverlays.removeAll()
+    self.mapView.removeAnnotations(self.boardingStops)
+    self.boardingStops.removeAll()
+    self.targetBoardingStop = nil
     self.activeRoutePath = nil
     self.activeRouteDistance = 0
     self.lastMatchedRouteLocation = nil
@@ -771,7 +839,7 @@ final class RouteGuidanceViewController: UIViewController {
     var bounds = self.routeOverlays.keys.reduce(MKMapRect.null) {
       $0.union($1.boundingMapRect)
     }
-    var coordinates = self.routePoints.map(\.coordinate)
+    var coordinates = self.routePoints.map(\.coordinate) + self.boardingStops.map(\.coordinate)
     if let origin = self.routeOrigin {
       coordinates.append(
         CLLocationCoordinate2D(latitude: origin.latitude, longitude: origin.longitude)
@@ -794,7 +862,7 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func fitMap(to rect: MKMapRect, animated: Bool) {
     let mapBounds = self.mapView.bounds
-    let sheetTop = self.bottomSheetContainer.convert(CGPoint.zero, to: self.mapView).y
+    let sheetTop = self.mapView.convert(CGPoint(x: 0, y: self.sheetTop), from: self.view).y
     let top = self.view.safeAreaInsets.top + 24
     let bottom = min(mapBounds.maxY - sheetTop + 24, max(0, mapBounds.height - top - 24))
     let padding = UIEdgeInsets(
@@ -808,39 +876,16 @@ final class RouteGuidanceViewController: UIViewController {
 
   // MARK: - Bottom Sheet
 
-  private func setPanelHeight(_ height: CGFloat, animated: Bool) {
-    self.view.layoutIfNeeded()
-    self.panelHeightConstraint.constant = height
-
-    if animated {
-      UIView.animate(withDuration: 0.25) {
-        self.view.layoutIfNeeded()
-      }
-    } else {
-      self.view.layoutIfNeeded()
-    }
-  }
-
-  private func confirmEndGuidance() {
-    guard self.presentedViewController == nil else { return }
-
-    let alert = UIAlertController(
-      title: String(localized: "안내를 종료할까요?"),
-      message: nil,
-      preferredStyle: .alert
-    )
-    alert.addAction(UIAlertAction(title: String(localized: "취소"), style: .cancel))
-    let end = UIAlertAction(
-      title: String(localized: "안내 종료"),
-      style: .destructive
-    ) { [weak self] _ in
-      self?.endGuidance()
-    }
-    alert.addAction(end)
-    self.present(alert, animated: true)
-  }
-
   private func endGuidance() {
+    guard !self.isEndingGuidance else { return }
+
+    self.isEndingGuidance = true
+    self.dismiss(animated: true) { [weak self] in
+      self?.showHomeAfterGuidance()
+    }
+  }
+
+  private func showHomeAfterGuidance() {
     if let tabBarController = self.tabBarController, self.selectHome(in: tabBarController) {
       return
     }
@@ -913,10 +958,12 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
       return MKOverlayRenderer(overlay: overlay)
     }
 
-    let renderer = MKPolylineRenderer(polyline: route)
+    let renderer: MKOverlayPathRenderer = line.isDashed
+      ? DottedRouteRenderer(section: line.section)
+      : MKPolylineRenderer(polyline: route)
     renderer.strokeColor = self.routeColor(for: line.stopNumber).withAlphaComponent(0.75)
-    renderer.lineDashPattern = line.isDashed ? [6, 9] : nil
-    renderer.lineWidth = 5
+    renderer.lineDashPattern = line.isDashed ? [1, 8] : nil
+    renderer.lineWidth = line.isDashed ? 3 : 5
     renderer.lineCap = .round
     renderer.lineJoin = .round
     if line.stopNumber == self.nextStopNumber {
@@ -946,6 +993,20 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
       return marker
     }
 
+    if let stop = annotation as? BoardingStop {
+      let marker = mapView.dequeueReusableAnnotationView(
+        withIdentifier: BoardingStop.reuseIdentifier,
+        for: stop
+      ) as? MKMarkerAnnotationView
+      marker?.glyphImage = UIImage(systemName: "bus")
+      marker?.glyphTintColor = .white
+      marker?.markerTintColor = self.boardingStopColor(for: stop)
+      marker?.titleVisibility = .hidden
+      marker?.displayPriority = .required
+      marker?.accessibilityLabel = stop.title
+      return marker
+    }
+
     guard let point = annotation as? RoutePoint else { return nil }
 
     if let number = point.stopNumber {
@@ -969,6 +1030,47 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     marker.displayPriority = .required
     marker.titleVisibility = .visible
     return marker
+  }
+
+  func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+    guard view.annotation is BoardingStop, let marker = view as? MKMarkerAnnotationView
+    else { return }
+    marker.titleVisibility = .visible
+  }
+
+  func mapView(_ mapView: MKMapView, didDeselect view: MKAnnotationView) {
+    guard view.annotation is BoardingStop, let marker = view as? MKMarkerAnnotationView
+    else { return }
+    marker.titleVisibility = .hidden
+  }
+}
+
+private final class DottedRouteRenderer: MKOverlayPathRenderer {
+  private let section: RouteGuidancePath.Section
+  private var start: CGFloat = 0
+
+  init(section: RouteGuidancePath.Section) {
+    self.section = section
+    super.init(overlay: section.polyline)
+  }
+
+  func trim(from start: CGFloat) {
+    guard self.start != start else { return }
+    self.start = start
+    self.invalidatePath()
+  }
+
+  override func createPath() {
+    // 점선에는 strokeStart 대신 남은 좌표로 경로를 만들어 적용한다.
+    let points = self.section.remainingPoints(from: self.start)
+    let path = CGMutablePath()
+    if let first = points.first {
+      path.move(to: self.point(for: first))
+      for point in points.dropFirst() {
+        path.addLine(to: self.point(for: point))
+      }
+    }
+    self.path = path
   }
 }
 
@@ -1012,7 +1114,7 @@ private extension RouteGuidanceViewController {
       item.action = action
     }
     self.updateDebugRouteSpeedMenu()
-    self.view.insertSubview(controls, belowSubview: self.bottomSheetContainer)
+    self.view.addSubview(controls)
 
     let safeArea = self.view.safeAreaLayoutGuide
     let width = controls.widthAnchor.constraint(
