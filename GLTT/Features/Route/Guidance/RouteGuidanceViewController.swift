@@ -38,6 +38,7 @@ final class RouteGuidanceViewController: UIViewController {
 
   private struct LegLookup {
     let segment: RouteSegment?
+    let transportMode: TransportMode
     var message: String? = nil
   }
 
@@ -515,7 +516,13 @@ final class RouteGuidanceViewController: UIViewController {
       RouteGuidanceContent(
         transportMode: request.transportMode,
         arrivalDate: nil,
-        legs: request.stops.map { RouteGuidanceContent.Leg(destination: $0, segment: nil) }
+        legs: request.stops.map {
+          RouteGuidanceContent.Leg(
+            destination: $0,
+            transportMode: request.transportMode,
+            segment: nil
+          )
+        }
       )
     }
     self.showRoutePoints(stops: self.request?.stops ?? [])
@@ -584,7 +591,11 @@ final class RouteGuidanceViewController: UIViewController {
         }
 
         let segment = lookup.segment
-        updatedContent.legs[index] = RouteGuidanceContent.Leg(destination: stop, segment: segment)
+        updatedContent.legs[index] = RouteGuidanceContent.Leg(
+          destination: stop,
+          transportMode: lookup.transportMode,
+          segment: segment
+        )
         if let segment, index == content.nextStopIndex {
           updatedContent.arrivalDate = Date().addingTimeInterval(segment.expectedTravelTime)
         }
@@ -594,8 +605,8 @@ final class RouteGuidanceViewController: UIViewController {
         }
 
         self.routeContent = updatedContent
-        if let segment = lookup.segment {
-          self.showSegment(segment, mode: request.transportMode, stopNumber: index + 1)
+        if let segment {
+          self.showSegment(segment, mode: lookup.transportMode, stopNumber: index + 1)
         }
         self.renderBottomSheet()
       }
@@ -656,53 +667,63 @@ final class RouteGuidanceViewController: UIViewController {
     mode: TransportMode
   ) async -> LegLookup {
     if origin == stop.coordinate {
-      return LegLookup(segment: RouteSegment(
-        distanceMeters: 0,
-        expectedTravelTime: 0,
-        polyline: [],
-        steps: []
-      ))
+      return LegLookup(
+        segment: RouteSegment(distanceMeters: 0, expectedTravelTime: 0, polyline: [], steps: []),
+        transportMode: mode
+      )
     }
 
     do {
+      let transportMode: TransportMode
       let segment: RouteSegment?
-      switch mode {
-      case .walking, .automobile:
+      if mode == .bus,
+         let transit = try await self.kakaoTransitService.fetchBusRoutes(
+           from: origin,
+           to: stop.coordinate
+         ).first {
+        transportMode = .bus
+        segment = try await self.mapKitRouteService.resolvingTransitWalkingPaths(
+          in: transit,
+          from: origin,
+          to: stop.coordinate
+        )
+      } else {
+        transportMode = mode == .bus ? .walking : mode
         segment = try await self.mapKitRouteService.route(
           from: origin,
           to: stop.coordinate,
-          mode: mode
+          mode: transportMode
         )
-      case .bus:
-        segment = try await self.kakaoTransitService.fetchBusRoutes(
-          from: origin,
-          to: stop.coordinate
-        ).first
       }
 
-      guard var segment else {
-        return LegLookup(segment: nil, message: "\(stop.name)까지의 경로가 없습니다.")
-      }
-      if mode == .bus {
-        segment = try await self.mapKitRouteService.resolvingTransitWalkingPaths(
-          in: segment,
-          from: origin,
-          to: stop.coordinate
+      guard let segment else {
+        return LegLookup(
+          segment: nil,
+          transportMode: transportMode,
+          message: "\(stop.name)까지의 경로가 없습니다."
         )
       }
-      let hasRouteLine = mode == .bus
+      let hasRouteLine = transportMode == .bus
         ? segment.steps.contains { $0.polyline.count > 1 }
         : segment.polyline.count > 1
       let message = !hasRouteLine
         ? "\(stop.name)까지의 경로선을 표시할 수 없습니다."
         : nil
-      return LegLookup(segment: segment, message: message)
+      return LegLookup(segment: segment, transportMode: transportMode, message: message)
     } catch KakaoTransitServiceError.missingRESTAPIKey,
             HTTPClientError.unexpectedStatusCode(401),
             HTTPClientError.unexpectedStatusCode(403) {
-      return LegLookup(segment: nil, message: "카카오맵 버스 경로 조회 설정을 확인해 주세요.")
+      return LegLookup(
+        segment: nil,
+        transportMode: mode,
+        message: "카카오맵 버스 경로 조회 설정을 확인해 주세요."
+      )
     } catch {
-      return LegLookup(segment: nil, message: "\(stop.name)까지의 경로를 불러오지 못했습니다.")
+      return LegLookup(
+        segment: nil,
+        transportMode: mode,
+        message: "\(stop.name)까지의 경로를 불러오지 못했습니다."
+      )
     }
   }
 
@@ -1176,12 +1197,13 @@ private extension RouteGuidanceViewController {
   }
 
   var canSkipDebugRoute: Bool {
-    guard let cursor = self.debugRouteCursor, cursor.stopIndex == self.nextStopIndex,
-          let content = self.routeContent, content.nextLeg != nil
+    guard let cursor = self.debugRouteCursor,
+          cursor.stopIndex == self.nextStopIndex,
+          let leg = self.routeContent?.nextLeg
     else {
       return false
     }
-    if content.transportMode == .bus {
+    if leg.transportMode == .bus {
       return cursor.path.boardingDistance(after: cursor.distance) != nil
     }
     return cursor.distance < cursor.path.length
@@ -1323,20 +1345,20 @@ private extension RouteGuidanceViewController {
   @objc func skipDebugRoute() {
     guard self.canSkipDebugRoute,
           var cursor = self.debugRouteCursor,
-          let content = self.routeContent,
-          let destination = content.nextLeg?.destination.coordinate
+          let leg = self.routeContent?.nextLeg
     else {
       return
     }
 
     self.debugPlaybackTickTime = ProcessInfo.processInfo.systemUptime
-    if content.transportMode == .bus {
+    if leg.transportMode == .bus {
       guard let distance = cursor.path.boardingDistance(after: cursor.distance) else { return }
       cursor.distance = distance
       self.debugRouteCursor = cursor
       self.setActiveRouteDistance(distance)
       self.updateDebugLocation(cursor.path.coordinate(at: distance))
     } else {
+      let destination = leg.destination.coordinate
       let location = self.updateDebugLocation(CLLocationCoordinate2D(
         latitude: destination.latitude,
         longitude: destination.longitude
@@ -1434,8 +1456,9 @@ private extension RouteGuidanceViewController {
       origin: session.originalOriginPinWasVisible ? session.originalOrigin : nil
     )
     for index in content.legs.indices.dropFirst(content.nextStopIndex) {
-      guard let segment = content.legs[index].segment else { continue }
-      self.showSegment(segment, mode: content.transportMode, stopNumber: index + 1)
+      let leg = content.legs[index]
+      guard let segment = leg.segment else { continue }
+      self.showSegment(segment, mode: leg.transportMode, stopNumber: index + 1)
     }
     self.lastMatchedRouteLocation = session.originalMatchedLocation
     self.setActiveRouteDistance(session.originalRouteDistance)

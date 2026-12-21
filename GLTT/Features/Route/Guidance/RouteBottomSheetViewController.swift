@@ -204,12 +204,17 @@ final class RouteBottomSheetViewController: UIViewController {
     let duration = arrivalDate == nil ? nil : nextLeg?.segment.map {
       RouteGuidanceContent.durationText($0.expectedTravelTime)
     }
+    let walkingFallbackMessage = self.content?.transportMode == .bus
+      && nextLeg?.transportMode == .walking
+      && duration != nil
+      ? "버스 경로가 없어 도보로 안내합니다."
+      : nil
     self.etaCard.render(
       destination: nextLeg?.destination.name,
       stopNumber: self.content.map { $0.nextStopIndex + 1 },
       arrivalDate: arrivalDate,
       duration: duration,
-      statusMessage: self.routeStatusMessage,
+      statusMessage: self.routeStatusMessage ?? walkingFallbackMessage,
       isLoading: self.isRouteLoading,
       isComplete: self.content?.isComplete == true
     )

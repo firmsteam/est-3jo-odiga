@@ -59,14 +59,14 @@ final class RouteTimelineCell: UITableViewCell {
     for (index, leg) in content.legs.enumerated() {
       let number = index + 1
       let isNextStop = index == content.nextStopIndex
-      if content.transportMode == .bus {
+      if leg.transportMode == .bus {
         lastMarker = self.appendTransitLeg(leg, number: number, isNextStop: isNextStop)
         continue
       }
 
       if let segment = leg.segment {
         let card = Self.makeTravelCard(
-          mode: content.transportMode,
+          mode: leg.transportMode,
           distance: segment.distanceMeters,
           duration: segment.expectedTravelTime,
           isFirstDrivingCard: isDriving && index == 0,
