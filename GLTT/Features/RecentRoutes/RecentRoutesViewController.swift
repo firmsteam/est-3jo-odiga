@@ -349,7 +349,11 @@ private struct StoreUnavailable: Error {}
 
 private extension RecentRoutesViewController {
   func configureRouteTabs() {
-    let home = self.tabButton(title: "일정 생성", image: .homeRouteTab, selected: false)
+    let home = self.tabButton(
+      title: HomeViewController.recommendationTabTitle,
+      image: .homeRouteTab,
+      selected: false
+    )
     let recent = self.tabButton(title: "최근 경로", image: .homeRecentTab, selected: true)
     home.addTarget(self, action: #selector(self.homeTabDidTap), for: .touchUpInside)
     recent.addTarget(self, action: #selector(self.recentTabDidTap), for: .touchUpInside)

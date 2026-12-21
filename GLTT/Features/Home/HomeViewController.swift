@@ -1,6 +1,8 @@
 import UIKit
 
 final class HomeViewController: UIViewController {
+  static let recommendationTabTitle = String(localized: "장소 추천")
+
   @IBOutlet private weak var themeButton: UIButton!
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
@@ -167,6 +169,12 @@ final class HomeViewController: UIViewController {
 
     controller.tabBar.tintColor = self.brandColor
     controller.tabBar.unselectedItemTintColor = UIColor(named: "textPrimary")
+    if let home = Self.homeNavigationController(in: controller) {
+      let icon = UIImage.homeRouteTab.withRenderingMode(.alwaysTemplate)
+      home.tabBarItem.title = Self.recommendationTabTitle
+      home.tabBarItem.image = icon
+      home.tabBarItem.selectedImage = icon
+    }
     if let recentRoutes = controller.viewControllers?.first(where: { child in
       let root = (child as? UINavigationController)?.viewControllers.first ?? child
       return root is RecentRoutesViewController

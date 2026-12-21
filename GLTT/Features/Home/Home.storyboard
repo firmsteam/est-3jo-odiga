@@ -8,11 +8,11 @@
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
-        <!--일정 생성-->
+        <!--장소 추천-->
         <scene sceneID="home-navigation-scene">
             <objects>
                 <navigationController navigationBarHidden="YES" id="home-navigation" sceneMemberID="viewController">
-                    <tabBarItem key="tabBarItem" title="일정 생성" image="HomeRouteTab" id="if3-01-jzc"/>
+                    <tabBarItem key="tabBarItem" title="장소 추천" image="HomeRouteTab" id="if3-01-jzc"/>
                     <navigationBar key="navigationBar" contentMode="scaleToFill" id="home-navigation-bar">
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                         <color key="tintColor" name="iconPrimary"/>
