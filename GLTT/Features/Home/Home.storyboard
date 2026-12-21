@@ -140,6 +140,27 @@
                                             <segue destination="search-filters-reference" kind="show" identifier="showSearchFilters" id="home-show-search-filters"/>
                                         </connections>
                                     </button>
+                                    <stackView hidden="YES" opaque="NO" contentMode="scaleToFill" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="region-notice">
+                                        <rect key="frame" x="0.0" y="118" width="353" height="0.0"/>
+                                        <subviews>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="장소 추천은 제주도에서 이용할 수 있어요." textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="region-notice-label">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="0.0"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                                <color key="textColor" name="textSecondary"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="region-retry">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="0.0"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" priority="999" constant="44" id="region-retry-min-height"/>
+                                                </constraints>
+                                                <state key="normal" title="위치 다시 확인"/>
+                                                <connections>
+                                                    <action selector="locationRetryButtonDidTap:" destination="screen" eventType="touchUpInside" id="region-retry-action"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
                                 </subviews>
                             </stackView>
                         </subviews>
@@ -167,7 +188,10 @@
                     <simulatedTabBarMetrics key="simulatedBottomBarMetrics"/>
                     <connections>
                         <outlet property="accentLabel" destination="accent" id="out-accent"/>
+                        <outlet property="locationRetryButton" destination="region-retry" id="out-region-retry"/>
                         <outlet property="randomButton" destination="random" id="out-random"/>
+                        <outlet property="regionNotice" destination="region-notice" id="out-region-notice"/>
+                        <outlet property="regionNoticeLabel" destination="region-notice-label" id="out-region-notice-label"/>
                         <outlet property="startButton" destination="manual" id="out-start"/>
                         <outlet property="subtitleLabel" destination="subtitle" id="out-subtitle"/>
                         <outlet property="themeButton" destination="theme" id="out-theme"/>

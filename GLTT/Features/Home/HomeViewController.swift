@@ -1,5 +1,4 @@
 import CoreLocation
-import Darwin
 import MapKit
 import UIKit
 
@@ -9,12 +8,17 @@ final class HomeViewController: UIViewController {
     case randomRecommendation
   }
 
+  private static let outsideJejuMessage = "장소 추천은 제주도에서 이용할 수 있어요."
+
   @IBOutlet private weak var themeButton: UIButton!
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
   @IBOutlet private weak var accentLabel: UILabel!
   @IBOutlet private weak var startButton: UIButton!
   @IBOutlet private weak var randomButton: UIButton!
+  @IBOutlet private weak var regionNotice: UIStackView!
+  @IBOutlet private weak var regionNoticeLabel: UILabel!
+  @IBOutlet private weak var locationRetryButton: UIButton!
 
   private let themeStore = ThemeStore()
   private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
@@ -27,6 +31,10 @@ final class HomeViewController: UIViewController {
   private var didShowLaunchLocationPermissionAlert = false
   private var isOutsideJeju = false
   private var didShowOutsideJejuAlert = false
+
+  private var isCheckingLaunchRegion: Bool {
+    self.launchLocationService != nil || self.launchGeocodingRequest != nil
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -61,6 +69,14 @@ final class HomeViewController: UIViewController {
       startConfiguration,
       title: "직접 거리/카테고리 선택 할게요"
     )
+
+    var locationRetryConfiguration = UIButton.Configuration.plain()
+    locationRetryConfiguration.baseForegroundColor = UIColor(named: "textPrimary")
+    self.locationRetryButton.configuration = self.planningButtonConfiguration(
+      locationRetryConfiguration,
+      title: "위치 다시 확인"
+    )
+    self.updateRegionControls()
 
     NotificationCenter.default.addObserver(
       self,
@@ -246,8 +262,7 @@ final class HomeViewController: UIViewController {
     guard self.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
           self.navigationController?.topViewController === self,
           !self.didFinishLaunchRegionCheck,
-          self.launchLocationService == nil,
-          self.launchGeocodingRequest == nil,
+          !self.isCheckingLaunchRegion,
           self.locationService == nil
     else { return }
 
@@ -256,6 +271,8 @@ final class HomeViewController: UIViewController {
       self?.handleLaunchLocation(state)
     }
     self.launchLocationService = service
+    self.regionNoticeLabel.text = Self.outsideJejuMessage
+    self.updateRegionControls()
     service.activate()
   }
 
@@ -265,12 +282,10 @@ final class HomeViewController: UIViewController {
       return
     case .denied:
       self.isLaunchLocationDenied = true
-      self.didFinishLaunchRegionCheck = true
-      self.cancelLaunchRegionCheck()
+      self.finishLaunchRegionCheck()
       self.showLaunchAlertsIfNeeded()
     case .failed:
-      self.didFinishLaunchRegionCheck = true
-      self.cancelLaunchRegionCheck()
+      self.finishLaunchRegionCheck(didFail: true)
     case .available(let coordinate):
       self.launchLocationService?.deactivate()
       self.launchLocationService = nil
@@ -283,14 +298,13 @@ final class HomeViewController: UIViewController {
     guard (32.5...34.5).contains(coordinate.latitude),
           (125...128).contains(coordinate.longitude)
     else {
-      self.didFinishLaunchRegionCheck = true
       self.applyLaunchRegion(isOutside: true)
       return
     }
 
     let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
     guard let request = MKReverseGeocodingRequest(location: location) else {
-      self.didFinishLaunchRegionCheck = true
+      self.finishLaunchRegionCheck(didFail: true)
       return
     }
     request.preferredLocale = Locale(identifier: "ko_KR")
@@ -300,14 +314,18 @@ final class HomeViewController: UIViewController {
       let address = try? await request.mapItems.first?.addressRepresentations
       guard let self, self.launchGeocodingRequest === request else { return }
       self.launchGeocodingRequest = nil
-      self.didFinishLaunchRegionCheck = true
 
-      guard let address else { return }
-      self.applyLaunchRegion(isOutside: Self.isOutsideJeju(
-        countryCode: address.region?.identifier,
-        city: address.cityName,
-        fullAddress: address.fullAddress(includingRegion: false, singleLine: true)
-      ))
+      guard let address,
+            let isOutside = Self.isOutsideJeju(
+              countryCode: address.region?.identifier,
+              city: address.cityName,
+              fullAddress: address.fullAddress(includingRegion: false, singleLine: true)
+            )
+      else {
+        self.finishLaunchRegionCheck(didFail: true)
+        return
+      }
+      self.applyLaunchRegion(isOutside: isOutside)
     }
   }
 
@@ -315,7 +333,7 @@ final class HomeViewController: UIViewController {
     countryCode: String?,
     city: String?,
     fullAddress: String?
-  ) -> Bool {
+  ) -> Bool? {
     if let countryCode, countryCode != "KR" { return true }
 
     let addressParts = (fullAddress ?? "").split(whereSeparator: { $0.isWhitespace })
@@ -323,7 +341,7 @@ final class HomeViewController: UIViewController {
     let jejuNames: Set<String> = ["제주특별자치도", "제주도", "제주", "제주시", "서귀포", "서귀포시"]
     if let administrativeArea, jejuNames.contains(String(administrativeArea)) { return false }
     if let city, !city.isEmpty { return !jejuNames.contains(city) }
-    return false
+    return nil
   }
 
   private func cancelLaunchRegionCheck() {
@@ -331,6 +349,18 @@ final class HomeViewController: UIViewController {
     self.launchLocationService = nil
     self.launchGeocodingRequest?.cancel()
     self.launchGeocodingRequest = nil
+    self.updateRegionControls()
+  }
+
+  private func finishLaunchRegionCheck(didFail: Bool = false) {
+    self.didFinishLaunchRegionCheck = true
+    if didFail, self.isOutsideJeju {
+      self.regionNoticeLabel.text = """
+        \(Self.outsideJejuMessage)
+        현재 위치를 확인하지 못했어요. 다시 시도해 주세요.
+        """
+    }
+    self.cancelLaunchRegionCheck()
   }
 
   private func applyLaunchRegion(isOutside: Bool) {
@@ -338,7 +368,17 @@ final class HomeViewController: UIViewController {
     if !isOutside {
       self.didShowOutsideJejuAlert = false
     }
+    self.finishLaunchRegionCheck()
     self.showOutsideJejuAlertIfNeeded()
+  }
+
+  private func updateRegionControls() {
+    let canPlan = !self.isOutsideJeju && !self.isCheckingLaunchRegion
+    self.startButton.isEnabled = canPlan
+    self.randomButton.isEnabled = canPlan && self.locationService == nil
+    self.regionNotice.isHidden = !self.isOutsideJeju
+    self.locationRetryButton.isEnabled = !self.isCheckingLaunchRegion
+    self.locationRetryButton.configuration?.showsActivityIndicator = self.isCheckingLaunchRegion
   }
 
   private func showLaunchAlertsIfNeeded() {
@@ -366,11 +406,16 @@ final class HomeViewController: UIViewController {
       message: "제주도에서 다시 만나요",
       preferredStyle: .alert
     )
-    alert.addAction(UIAlertAction(title: "확인", style: .default) { _ in
-      exit(EXIT_SUCCESS)
-    })
+    alert.addAction(UIAlertAction(title: "확인", style: .default))
     self.didShowOutsideJejuAlert = true
     self.present(alert, animated: true)
+  }
+
+  @IBAction private func locationRetryButtonDidTap(_ sender: UIButton) {
+    self.didFinishLaunchRegionCheck = false
+    self.isLaunchLocationDenied = false
+    self.didShowLaunchLocationPermissionAlert = false
+    self.checkLaunchRegion()
   }
 
   @IBAction private func randomButtonDidTap(_ sender: UIButton) {
@@ -378,19 +423,20 @@ final class HomeViewController: UIViewController {
   }
 
   private func requestRandomLocation() {
-    guard self.locationService == nil,
+    guard !self.isOutsideJeju,
+          !self.isCheckingLaunchRegion,
+          self.locationService == nil,
           self.view.window != nil,
           self.navigationController?.topViewController === self
     else { return }
 
-    self.cancelLaunchRegionCheck()
-    self.randomButton.isEnabled = false
     self.randomButton.configuration?.showsActivityIndicator = true
     let service = PlanningLocationService()
     service.onStateChange = { [weak self] state in
       self?.updateRandomLocation(state)
     }
     self.locationService = service
+    self.updateRegionControls()
     service.activate()
   }
 
@@ -417,9 +463,9 @@ final class HomeViewController: UIViewController {
   private func finishRandomLocationRequest() {
     self.locationService?.deactivate()
     self.locationService = nil
-    self.randomButton.isEnabled = true
     self.randomButton.configuration?.showsActivityIndicator = false
     self.randomButton.accessibilityValue = nil
+    self.updateRegionControls()
   }
 
   private func showLocationPermissionAlert(for source: LocationPermissionSource) {
@@ -486,7 +532,6 @@ final class HomeViewController: UIViewController {
     self.cancelLaunchRegionCheck()
     self.didFinishLaunchRegionCheck = false
     self.isLaunchLocationDenied = false
-    self.isOutsideJeju = false
   }
 
   private func makeRandomDraft() -> PlanningDraft {
@@ -501,7 +546,9 @@ final class HomeViewController: UIViewController {
   }
 
   func openSearchFilters(draft: PlanningDraft) {
-    guard self.navigationController?.topViewController === self else { return }
+    guard !self.isOutsideJeju,
+          self.navigationController?.topViewController === self
+    else { return }
     self.performSegue(withIdentifier: "showSearchFilters", sender: draft)
   }
 }
