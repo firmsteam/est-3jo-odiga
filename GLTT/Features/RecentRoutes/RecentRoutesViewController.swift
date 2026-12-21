@@ -81,7 +81,8 @@ final class RecentRoutesViewController: UIViewController {
     self.tableView.delegate = self
     self.tableView.backgroundColor = .clear
     self.tableView.separatorStyle = .none
-    self.tableView.contentInsetAdjustmentBehavior = .never
+    self.tableView.contentInsetAdjustmentBehavior = .always
+    self.setContentScrollView(self.tableView, for: .bottom)
     self.tableView.rowHeight = UITableView.automaticDimension
     self.tableView.estimatedRowHeight = 126
 
