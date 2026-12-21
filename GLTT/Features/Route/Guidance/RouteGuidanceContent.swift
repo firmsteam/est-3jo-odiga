@@ -9,6 +9,7 @@ nonisolated struct RouteGuidanceRequest: Sendable {
 struct RouteGuidanceContent {
   struct Leg {
     let destination: Place
+    let transportMode: TransportMode
     let segment: RouteSegment?
   }
 
