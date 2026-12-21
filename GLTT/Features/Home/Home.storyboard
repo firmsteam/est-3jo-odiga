@@ -179,6 +179,66 @@
             </objects>
             <point key="canvasLocation" x="1066.4122137404579" y="129.57746478873241"/>
         </scene>
+        <!--제주 외 지역 안내-->
+        <scene sceneID="home-region-alert-scene">
+            <objects>
+                <viewController storyboardIdentifier="HomeRegionAlert" modalTransitionStyle="crossDissolve" modalPresentationStyle="overFullScreen" id="home-region-alert" customClass="HomeRegionAlertViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="home-region-alert-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="home-region-alert-panel">
+                                <rect key="frame" x="46.5" y="348" width="300" height="156"/>
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="24" translatesAutoresizingMaskIntoConstraints="NO" id="home-region-alert-content">
+                                        <rect key="frame" x="14" y="22" width="272" height="120"/>
+                                        <subviews>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="home-region-alert-heading">
+                                                <rect key="frame" x="0.0" y="0.0" width="272" height="48"/>
+                                                <string key="text">제주도에서만 사용 가능해요,&#10;제주도에서 다시 만나요!</string>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
+                                                <color key="textColor" name="iconPrimary"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="home-region-alert-confirm">
+                                                <rect key="frame" x="0.0" y="72" width="272" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="home-region-alert-confirm-height"/>
+                                                </constraints>
+                                                <state key="normal" title="종료"/>
+                                                <connections>
+                                                    <action selector="confirmButtonDidTap:" destination="home-region-alert" eventType="touchUpInside" id="home-region-alert-confirm-action"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstAttribute="width" priority="999" constant="300" id="home-region-alert-panel-width"/>
+                                    <constraint firstItem="home-region-alert-content" firstAttribute="top" secondItem="home-region-alert-panel" secondAttribute="top" constant="22" id="home-region-alert-content-top"/>
+                                    <constraint firstItem="home-region-alert-content" firstAttribute="leading" secondItem="home-region-alert-panel" secondAttribute="leading" constant="14" id="home-region-alert-content-leading"/>
+                                    <constraint firstAttribute="trailing" secondItem="home-region-alert-content" secondAttribute="trailing" constant="14" id="home-region-alert-content-trailing"/>
+                                    <constraint firstAttribute="bottom" secondItem="home-region-alert-content" secondAttribute="bottom" constant="14" id="home-region-alert-content-bottom"/>
+                                </constraints>
+                            </view>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="home-region-alert-safe"/>
+                        <constraints>
+                            <constraint firstItem="home-region-alert-panel" firstAttribute="centerX" secondItem="home-region-alert-safe" secondAttribute="centerX" id="home-region-alert-panel-center-x"/>
+                            <constraint firstItem="home-region-alert-panel" firstAttribute="centerY" secondItem="home-region-alert-safe" secondAttribute="centerY" id="home-region-alert-panel-center-y"/>
+                            <constraint firstItem="home-region-alert-panel" firstAttribute="width" relation="lessThanOrEqual" secondItem="home-region-alert-safe" secondAttribute="width" constant="-32" id="home-region-alert-panel-width-limit"/>
+                        </constraints>
+                    </view>
+                    <connections>
+                        <outlet property="confirmButton" destination="home-region-alert-confirm" id="home-region-alert-out-confirm"/>
+                        <outlet property="heading" destination="home-region-alert-heading" id="home-region-alert-out-heading"/>
+                        <outlet property="panel" destination="home-region-alert-panel" id="home-region-alert-out-panel"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="home-region-alert-responder" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="1066" y="950"/>
+        </scene>
         <!--SearchFilters-->
         <scene sceneID="search-filters-reference-scene">
             <objects>
