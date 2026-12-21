@@ -44,7 +44,7 @@ final class HomeViewController: UIViewController {
     startConfiguration.baseForegroundColor = UIColor(named: "textPrimary")
     self.startButton.configuration = self.planningButtonConfiguration(
       startConfiguration,
-      title: "직접 거리/카테고리 선택 할게요"
+      title: "원하는 거리와 카테고리를 고를래요"
     )
 
     NotificationCenter.default.addObserver(
@@ -125,7 +125,7 @@ final class HomeViewController: UIViewController {
 
   private func configureRandomButtonTitle() {
     let label = UILabel()
-    label.text = "다 랜덤으로 할래요!"
+    label.text = "어디든 다 좋아요"
     label.font = Self.buttonFont()
     label.adjustsFontForContentSizeCategory = true
     label.textColor = UIColor(named: "textOnBrand")
