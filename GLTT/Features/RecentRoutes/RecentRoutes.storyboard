@@ -112,8 +112,8 @@
                                                         </stackView>
                                                     </subviews>
                                                     <constraints>
-                                                        <constraint firstItem="rh-cardstack" firstAttribute="leading" secondItem="rh-card" secondAttribute="leading" constant="17" id="rh-k01"/>
-                                                        <constraint firstAttribute="trailing" secondItem="rh-cardstack" secondAttribute="trailing" constant="17" id="rh-k02"/>
+                                                        <constraint firstItem="rh-cardstack" firstAttribute="leading" secondItem="rh-card" secondAttribute="leadingMargin" id="rh-k01"/>
+                                                        <constraint firstAttribute="trailingMargin" secondItem="rh-cardstack" secondAttribute="trailing" id="rh-k02"/>
                                                         <constraint firstItem="rh-cardstack" firstAttribute="top" secondItem="rh-card" secondAttribute="top" relation="greaterThanOrEqual" constant="12" id="rh-k03"/>
                                                         <constraint firstAttribute="bottom" secondItem="rh-cardstack" secondAttribute="bottom" relation="greaterThanOrEqual" constant="12" id="rh-k04"/>
                                                         <constraint firstItem="rh-cardstack" firstAttribute="centerY" secondItem="rh-card" secondAttribute="centerY" id="rh-k06"/>
@@ -152,13 +152,22 @@
                             <stackView hidden="YES" opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="rh-empty">
                                 <rect key="frame" x="20" y="360.66666666666669" width="353" height="106.66666666666669"/>
                                 <subviews>
-                                    <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" translatesAutoresizingMaskIntoConstraints="NO" id="rh-art" userLabel="Empty Illustration">
+                                    <view userInteractionEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="rh-art" userLabel="Empty Illustration">
                                         <rect key="frame" x="116.5" y="0.0" width="120" height="120"/>
+                                        <subviews>
+                                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="Mood=Oops" horizontalCompressionResistancePriority="250" verticalCompressionResistancePriority="250" translatesAutoresizingMaskIntoConstraints="NO" id="rh-oops">
+                                                <rect key="frame" x="-5.5" y="-10" width="132" height="140"/>
+                                            </imageView>
+                                        </subviews>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="120" priority="749" id="rh-art-h"/>
                                             <constraint firstAttribute="width" secondItem="rh-art" secondAttribute="height" id="rh-art-w"/>
+                                            <constraint firstItem="rh-oops" firstAttribute="centerX" secondItem="rh-art" secondAttribute="centerX" constant="0.5" id="rh-oops-x"/>
+                                            <constraint firstItem="rh-oops" firstAttribute="centerY" secondItem="rh-art" secondAttribute="centerY" id="rh-oops-y"/>
+                                            <constraint firstItem="rh-oops" firstAttribute="width" secondItem="rh-art" secondAttribute="width" multiplier="11:10" id="rh-oops-w"/>
+                                            <constraint firstItem="rh-oops" firstAttribute="height" secondItem="rh-art" secondAttribute="height" multiplier="7:6" id="rh-oops-h"/>
                                         </constraints>
-                                    </imageView>
+                                    </view>
                                     <label opaque="NO" contentMode="scaleToFill" text="최근 경로가 없어요" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="rh-emptytitle">
                                         <rect key="frame" x="113.66666666666666" y="0.0" width="125.66666666666666" height="20.333333333333332"/>
                                         <fontDescription key="fontDescription" type="boldSystem" pointSize="17"/>
@@ -191,7 +200,7 @@
                         <viewLayoutGuide key="safeArea" id="vDu-zF-Fre"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <constraints>
-                            <constraint firstItem="rh-table" firstAttribute="bottom" secondItem="vDu-zF-Fre" secondAttribute="bottom" priority="999" id="rh-bottom"/>
+                            <constraint firstItem="rh-table" firstAttribute="bottom" secondItem="5EZ-qb-Rvc" secondAttribute="bottom" constant="-83" priority="999" id="rh-bottom"/>
                             <constraint firstItem="rh-table" firstAttribute="bottom" secondItem="rh-footer" secondAttribute="top" constant="-12" priority="250" id="rh-edit-bottom"/>
                             <constraint firstItem="rh-head" firstAttribute="top" secondItem="vDu-zF-Fre" secondAttribute="top" id="rh-c01"/>
                             <constraint firstItem="rh-head" firstAttribute="leading" secondItem="5EZ-qb-Rvc" secondAttribute="leading" id="rh-c02"/>
@@ -200,7 +209,7 @@
                             <constraint firstItem="rh-table" firstAttribute="leading" secondItem="5EZ-qb-Rvc" secondAttribute="leading" id="rh-c05"/>
                             <constraint firstAttribute="trailing" secondItem="rh-table" secondAttribute="trailing" id="rh-c06"/>
                             <constraint firstItem="rh-empty" firstAttribute="centerY" secondItem="5EZ-qb-Rvc" secondAttribute="centerY" constant="5" priority="750" id="rh-c07"/>
-                            <constraint firstItem="vDu-zF-Fre" firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="rh-empty" secondAttribute="bottom" id="rh-em-bot"/>
+                            <constraint firstItem="5EZ-qb-Rvc" firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="rh-empty" secondAttribute="bottom" constant="83" id="rh-em-bot"/>
                             <constraint firstItem="rh-empty" firstAttribute="top" relation="greaterThanOrEqual" secondItem="rh-head" secondAttribute="bottom" id="rh-em-top"/>
                             <constraint firstItem="rh-empty" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" constant="20" id="rh-c08"/>
                             <constraint firstItem="vDu-zF-Fre" firstAttribute="trailing" secondItem="rh-empty" secondAttribute="trailing" constant="20" id="rh-c09"/>
@@ -236,6 +245,7 @@
         </scene>
     </scenes>
     <resources>
+        <image name="Mood=Oops" width="132" height="140"/>
         <image name="clock" catalog="system" width="128" height="128"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>

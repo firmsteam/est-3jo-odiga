@@ -11,7 +11,7 @@ final class RecentRoutesViewController: UIViewController {
   @IBOutlet private weak var subtitleLabel: UILabel!
   @IBOutlet private weak var emptyTitle: UILabel!
   @IBOutlet private weak var tableView: UITableView!
-  @IBOutlet private weak var emptyIllustration: UIImageView!
+  @IBOutlet private weak var emptyIllustration: UIView!
   @IBOutlet private weak var emptyStack: UIStackView!
   @IBOutlet private weak var emptyLabel: UILabel!
   @IBOutlet private weak var emptyButton: RecentRouteActionButton!
@@ -27,6 +27,7 @@ final class RecentRoutesViewController: UIViewController {
   }
 
   private let loadingIndicator = UIActivityIndicatorView(style: .large)
+  private let routeTabs = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
   private var activity = Activity.idle
   private var hasLoadedRoutes = false
   private var hasLoadError = false
@@ -46,9 +47,15 @@ final class RecentRoutesViewController: UIViewController {
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
+    self.tabBarController?.setTabBarHidden(true, animated: false)
     if self.activity != .deleting {
       self.loadRoutes()
     }
+  }
+
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    self.tabBarController?.setTabBarHidden(false, animated: false)
   }
 
   private func configureView() {
@@ -65,6 +72,7 @@ final class RecentRoutesViewController: UIViewController {
     self.countBadge.applyRouteFont(RecentRouteFont.badge, color: .textBrand)
     self.countBadge.backgroundColor = .brandTint
     self.configureEditButton()
+    self.configureRouteTabs()
     self.editButton.addTarget(self, action: #selector(self.editDidTap), for: .touchUpInside)
 
     self.tableView.dataSource = self
@@ -187,7 +195,7 @@ final class RecentRoutesViewController: UIViewController {
       self.editingTableBottom.priority = .defaultLow
       self.tableBottom.priority = UILayoutPriority(999)
     }
-    self.tabBarController?.setTabBarHidden(showsEditing, animated: false)
+    self.routeTabs.isHidden = showsEditing
     self.editButton.setTitle(self.isEditingRoutes ? "완료" : "편집", for: .normal)
     self.editButton.isEnabled = isIdle && hasRoutes
     self.countBadge.isHidden = self.routes.isEmpty
@@ -234,30 +242,29 @@ final class RecentRoutesViewController: UIViewController {
     if self.hasLoadError {
       self.loadRoutes()
     } else {
-      if let tabBarController = self.tabBarController,
-         let homeNavigation = HomeViewController.homeNavigationController(in: tabBarController)
-      {
-        homeNavigation.popToRootViewController(animated: false)
-        tabBarController.selectedViewController = homeNavigation
-      }
+      self.homeTabDidTap()
     }
+  }
+
+  @objc private func homeTabDidTap() {
+    guard let tabs = self.tabBarController,
+          let home = HomeViewController.homeNavigationController(in: tabs)
+    else { return }
+    home.popToRootViewController(animated: false)
+    tabs.selectedViewController = home
+  }
+
+  @objc private func recentTabDidTap() {
+    self.tableView.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
   }
 
   @objc private func deleteDidTap() {
     guard self.canDeleteRoutes, self.presentedViewController == nil else { return }
-    let alert = UIAlertController(
-      title: String(localized: "선택한 경로를 삭제할까요?"),
-      message: String(localized: "선택한 경로 \(self.selectedIDs.count)개를 삭제해요. 삭제한 경로는 다시 불러올 수 없어요."),
-      preferredStyle: .alert
-    )
-    alert.addAction(UIAlertAction(title: String(localized: "취소"), style: .cancel))
-    let delete = UIAlertAction(
-      title: String(localized: "삭제"),
-      style: .destructive
-    ) { [weak self] _ in
+    let selection = self.selectedIDs
+    let alert = RecentRouteDeleteAlert(count: selection.count) { [weak self] in
+      guard self?.selectedIDs == selection else { return }
       self?.deleteSelectedRoutes()
     }
-    alert.addAction(delete)
     self.present(alert, animated: true)
   }
 
@@ -306,6 +313,58 @@ final class RecentRoutesViewController: UIViewController {
 
 private struct StoreUnavailable: Error {}
 
+// MARK: - 최근 경로 하단 탭
+
+private extension RecentRoutesViewController {
+  func configureRouteTabs() {
+    let home = self.tabButton(title: "일정 생성", image: .homeRouteTab, selected: false)
+    let recent = self.tabButton(title: "최근 경로", image: .homeRecentTab, selected: true)
+    home.addTarget(self, action: #selector(self.homeTabDidTap), for: .touchUpInside)
+    recent.addTarget(self, action: #selector(self.recentTabDidTap), for: .touchUpInside)
+    let items = UIStackView(arrangedSubviews: [home, recent])
+    items.distribution = .fillEqually
+    items.translatesAutoresizingMaskIntoConstraints = false
+    self.routeTabs.accessibilityTraits.insert(.tabBar)
+    self.routeTabs.layer.cornerRadius = 31
+    self.routeTabs.clipsToBounds = true
+    self.routeTabs.translatesAutoresizingMaskIntoConstraints = false
+    self.routeTabs.contentView.addSubview(items)
+    self.view.addSubview(self.routeTabs)
+    NSLayoutConstraint.activate([
+      self.routeTabs.centerXAnchor.constraint(equalTo: self.view.centerXAnchor),
+      self.routeTabs.bottomAnchor.constraint(equalTo: self.view.bottomAnchor, constant: -21),
+      self.routeTabs.widthAnchor.constraint(equalToConstant: 208),
+      self.routeTabs.heightAnchor.constraint(equalToConstant: 62),
+      items.centerXAnchor.constraint(equalTo: self.routeTabs.contentView.centerXAnchor),
+      items.centerYAnchor.constraint(equalTo: self.routeTabs.contentView.centerYAnchor),
+      items.widthAnchor.constraint(equalToConstant: 200),
+      items.heightAnchor.constraint(equalToConstant: 54)
+    ])
+  }
+
+  func tabButton(title: String, image: UIImage, selected: Bool) -> UIButton {
+    var style = UIButton.Configuration.plain()
+    style.title = title
+    style.image = image.withRenderingMode(.alwaysTemplate)
+    style.imagePlacement = .top
+    style.imagePadding = 2
+    style.contentInsets = .init(top: 2, leading: 0, bottom: 0, trailing: 0)
+    style.baseForegroundColor = selected ? .brandPrimary : .textPrimary
+    style.titleTextAttributesTransformer = .init { attributes in
+      var result = attributes
+      result.font = RecentRouteFont.badge
+      return result
+    }
+    style.background.backgroundColor = selected ? .backgroundSubtle : .clear
+    style.cornerStyle = .capsule
+    let button = UIButton(configuration: style)
+    if selected {
+      button.accessibilityTraits.insert(.selected)
+    }
+    return button
+  }
+}
+
 // MARK: - UITableViewDataSource
 
 extension RecentRoutesViewController: UITableViewDataSource {
@@ -352,7 +411,7 @@ extension RecentRoutesViewController: UITableViewDelegate {
 
 // MARK: - 최근 경로 카드
 
-private enum RecentRouteFont {
+enum RecentRouteFont {
   static let title = UIFont(name: "Jua-Regular", size: 22) ?? .boldSystemFont(ofSize: 22)
   static let emptyTitle = UIFont(name: "Jua-Regular", size: 18) ?? .boldSystemFont(ofSize: 18)
   static let body = gothic("SemiBold", size: 14)
@@ -360,6 +419,7 @@ private enum RecentRouteFont {
   static let date = gothic("Regular", size: 12)
   static let badge = gothic("Bold", size: 12)
   static let button = gothic("Bold", size: 16)
+  static let alertTitle = gothic("Bold", size: 17)
 
   private static func gothic(_ weight: String, size: CGFloat) -> UIFont {
     UIFont(name: "AppleSDGothicNeo-\(weight)", size: size) ?? .systemFont(ofSize: size)
@@ -448,6 +508,7 @@ final class RecentRouteCardCell: UITableViewCell {
     self.selectionStyle = .none
     self.card.backgroundColor = .backgroundSurface
     self.card.layer.cornerRadius = 20
+    self.card.layer.cornerCurve = .circular
     self.checkbox.layer.cornerRadius = 12
     self.checkbox.clipsToBounds = true
     self.dateLabel.applyRouteFont(RecentRouteFont.date, color: .textTertiary, minimumHeight: 16)
@@ -492,6 +553,8 @@ final class RecentRouteCardCell: UITableViewCell {
     self.checkbox.layer.borderWidth = editing && !selected ? 1.5 : 0
     self.indicator.isHidden = editing
     self.card.layer.borderWidth = self.isRouteSelected ? 2 : 1
+    let inset = 16 + self.card.layer.borderWidth
+    self.card.directionalLayoutMargins = .init(top: 0, leading: inset, bottom: 0, trailing: inset)
     self.setNeedsLayout()
     self.accessibilityLabel = [self.dateLabel.text, self.routeLabel.text, self.metaLabel.text]
       .compactMap { $0 }
