@@ -120,6 +120,8 @@ final class HomeViewController: UIViewController {
     self.cancelLaunchRegionCheck()
     self.mascotSpeechDismissal?.cancel()
     self.mascotSpeechDismissal = nil
+    self.mascotImageView.layer.removeAllAnimations()
+    self.mascotImageView.transform = .identity
     self.mascotSpeechBubble.layer.removeAllAnimations()
     self.mascotSpeechBubble.alpha = 0
     self.mascotSpeechBubble.isHidden = true
@@ -273,6 +275,7 @@ final class HomeViewController: UIViewController {
     guard let message = messages.randomElement() else { return }
 
     self.mascotSpeechLabel.text = message
+    self.animateMascotBounce()
     self.animateMascotSpeechVisibility(isVisible: true)
     UIAccessibility.post(notification: .announcement, argument: message)
     self.mascotSpeechDismissal = Task { [weak self] in
@@ -280,6 +283,27 @@ final class HomeViewController: UIViewController {
       guard !Task.isCancelled else { return }
       self?.mascotSpeechDismissal = nil
       self?.animateMascotSpeechVisibility(isVisible: false)
+    }
+  }
+
+  private func animateMascotBounce() {
+    guard !UIAccessibility.isReduceMotionEnabled else { return }
+    let mascot: UIImageView = self.mascotImageView
+
+    UIView.animateKeyframes(
+      withDuration: 0.45,
+      delay: 0,
+      options: [.calculationModeCubic]
+    ) {
+      UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.35) {
+        mascot.transform = CGAffineTransform(translationX: 0, y: -8)
+      }
+      UIView.addKeyframe(withRelativeStartTime: 0.35, relativeDuration: 0.4) {
+        mascot.transform = CGAffineTransform(scaleX: 1.025, y: 0.975)
+      }
+      UIView.addKeyframe(withRelativeStartTime: 0.75, relativeDuration: 0.25) {
+        mascot.transform = .identity
+      }
     }
   }
 
