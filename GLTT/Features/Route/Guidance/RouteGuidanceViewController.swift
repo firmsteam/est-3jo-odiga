@@ -697,11 +697,7 @@ final class RouteGuidanceViewController: UIViewController {
       }
 
       guard let segment else {
-        return LegLookup(
-          segment: nil,
-          transportMode: transportMode,
-          message: "\(stop.name)까지의 경로가 없습니다."
-        )
+        return LegLookup(segment: nil, transportMode: transportMode)
       }
       let hasRouteLine = transportMode == .bus
         ? segment.steps.contains { $0.polyline.count > 1 }
