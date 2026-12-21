@@ -27,6 +27,7 @@ final class RouteSetupViewController: UIViewController {
   private var mode: TransportMode?
   private var schedule = RouteSetupViewController.defaultSchedule
   private var origin: Coordinate?
+  private var savedRouteLocationService: PlanningLocationService?
   private var searchFilters: RouteSearchFilters?
   private var wasInitiallySortedByDistance = false
   private var draggedPlaceID: String?
@@ -54,16 +55,15 @@ final class RouteSetupViewController: UIViewController {
 
   /// 새 일정의 방문지를 출발 위치에서 가까운 순으로 표시한다.
   func configure(draft: PlanningDraft) {
+    self.savedRouteLocationService?.deactivate()
+    self.savedRouteLocationService = nil
     self.mode = nil
     self.schedule = Self.defaultSchedule
     self.origin = draft.origin.flatMap { $0.isValid ? $0 : nil }
     self.searchFilters = draft.searchFilters
 
     let start = self.origin.flatMap(Self.location(for:))
-    let stops = draft.confirmedPlaces.map { place in
-      let distance = Self.location(for: place.coordinate).flatMap { start?.distance(from: $0) }
-      return Stop(place: place, distance: distance)
-    }
+    let stops = Self.makeStops(for: draft.confirmedPlaces, from: start)
     self.wasInitiallySortedByDistance = start != nil
     self.stops = stops.sorted { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
 
@@ -73,6 +73,12 @@ final class RouteSetupViewController: UIViewController {
   }
 
   func configure(savedPlan: RoutePlan) {
+    self.savedRouteLocationService?.deactivate()
+    let locationService = PlanningLocationService()
+    locationService.onStateChange = { [weak self] state in
+      self?.updateSavedRouteLocation(state)
+    }
+    self.savedRouteLocationService = locationService
     self.mode = savedPlan.transportMode
     self.schedule = savedPlan.schedule
     self.origin = nil
@@ -82,6 +88,33 @@ final class RouteSetupViewController: UIViewController {
 
     if self.isViewLoaded {
       self.refresh()
+    }
+    if self.isVisible {
+      locationService.activate()
+    }
+  }
+
+  private func updateSavedRouteLocation(_ state: PlanningLocationService.State) {
+    guard self.isVisible else { return }
+
+    switch state {
+    case .available(let coordinate):
+      self.origin = coordinate.isValid ? coordinate : nil
+    case .denied, .failed:
+      self.origin = nil
+    case .awaitingAuthorization, .locating:
+      return
+    }
+
+    let start = self.origin.flatMap(Self.location(for:))
+    self.stops = Self.makeStops(for: self.stops.map(\.place), from: start)
+    self.updateVisibleStops()
+  }
+
+  private static func makeStops(for places: [Place], from start: CLLocation?) -> [Stop] {
+    places.map { place in
+      let distance = Self.location(for: place.coordinate).flatMap { start?.distance(from: $0) }
+      return Stop(place: place, distance: distance)
     }
   }
 
@@ -102,11 +135,13 @@ final class RouteSetupViewController: UIViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     self.isVisible = true
+    self.savedRouteLocationService?.activate()
   }
 
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
     self.isVisible = false
+    self.savedRouteLocationService?.deactivate()
   }
 
   override func viewDidLayoutSubviews() {
@@ -324,12 +359,12 @@ final class RouteSetupViewController: UIViewController {
     self.tableView.performBatchUpdates {
       self.tableView.moveRow(at: source, to: destination)
     } completion: { [weak self] _ in
-      self?.updateVisibleStopNumbers()
+      self?.updateVisibleStops()
     }
     return true
   }
 
-  private func updateVisibleStopNumbers() {
+  private func updateVisibleStops() {
     for case let cell as RouteSetupStopCell in self.tableView.visibleCells {
       if let indexPath = self.tableView.indexPath(for: cell) {
         self.configure(cell, at: indexPath)
@@ -423,7 +458,7 @@ extension RouteSetupViewController: UITableViewDragDelegate, UITableViewDropDele
 
   func tableView(_ tableView: UITableView, dragSessionDidEnd session: any UIDragSession) {
     self.draggedPlaceID = nil
-    self.updateVisibleStopNumbers()
+    self.updateVisibleStops()
   }
 
   func tableView(
