@@ -102,8 +102,7 @@ final class RouteBottomSheetViewController: UIViewController {
     let emptyLabel = UILabel()
     emptyLabel.text = "표시할 경로가 없습니다."
     emptyLabel.textColor = .secondaryLabel
-    emptyLabel.font = .preferredFont(forTextStyle: .body)
-    emptyLabel.adjustsFontForContentSizeCategory = true
+    GLTextStyle.body.apply(to: emptyLabel)
     emptyLabel.numberOfLines = 0
     emptyLabel.textAlignment = .center
     self.timelineTableView.backgroundView = emptyLabel
@@ -154,13 +153,10 @@ final class RouteBottomSheetViewController: UIViewController {
 
     let title = UILabel()
     title.text = storyboardConfiguration.title
-    let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 16)
-      ?? .systemFont(ofSize: 16, weight: .bold)
-    title.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+    GLTextStyle.button.apply(to: title)
     title.textColor = UIColor(named: "textOnBrand")
     title.textAlignment = .center
     title.numberOfLines = 0
-    title.adjustsFontForContentSizeCategory = true
     title.isAccessibilityElement = false
     title.isUserInteractionEnabled = false
     title.translatesAutoresizingMaskIntoConstraints = false

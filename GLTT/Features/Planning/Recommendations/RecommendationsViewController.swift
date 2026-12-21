@@ -150,7 +150,7 @@ final class RecommendationsViewController: UIViewController {
     let appearance = UINavigationBarAppearance()
     appearance.configureWithTransparentBackground()
     appearance.titleTextAttributes = [
-      .font: UIFont.recommendationText(17),
+      .font: GLTextStyle.headline.scaledFont(),
       .foregroundColor: UIColor.textPrimary
     ]
     self.navigationItem.standardAppearance = appearance
@@ -158,30 +158,29 @@ final class RecommendationsViewController: UIViewController {
     for segment in self.progressStackView.arrangedSubviews {
       segment.layer.cornerRadius = 2
     }
-    self.stepLabel.font = .recommendationText(12, weight: "Bold")
+    GLTextStyle.captionStrong.apply(to: self.stepLabel)
     self.stepLabel.textColor = .textTertiary
-    self.instructionLabel.font = .recommendationHeading(19)
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.minimumLineHeight = 26
+    var instructionAttributes = GLTextStyle.title2.attributes(for: self.instructionLabel)
+    instructionAttributes[.baselineOffset] = 3
     self.instructionLabel.attributedText = NSAttributedString(
       string: self.instructionLabel.text ?? "",
-      attributes: [.paragraphStyle: paragraph, .baselineOffset: 3]
+      attributes: instructionAttributes
     )
-    self.likeCountLabel.font = .recommendationText(12, weight: "Bold")
+    GLTextStyle.captionStrong.apply(to: self.likeCountLabel)
     self.likeCountLabel.backgroundColor = .backgroundElevated
     self.likeCountLabel.textColor = .textOnElevated
-    self.swipeGuideLabel.font = .recommendationText(12, weight: "Bold")
+    GLTextStyle.captionStrong.apply(to: self.swipeGuideLabel)
     self.swipeGuideLabel.textColor = .textOnBrandMutedSecondary
     self.emptyStateView.backgroundColor = .backgroundElevated
-    self.emptyTitleLabel.font = .recommendationHeading(18)
+    GLTextStyle.title3.apply(to: self.emptyTitleLabel)
     self.emptyTitleLabel.textColor = .textOnElevated
-    self.emptyDescriptionLabel.font = .recommendationText(14)
+    GLTextStyle.callout.apply(to: self.emptyDescriptionLabel)
     self.emptyDescriptionLabel.textColor = .textOnElevatedSecondary
     self.emptyStack.isLayoutMarginsRelativeArrangement = true
     self.emptyStack.directionalLayoutMargins.top = 12
     self.emptyStack.spacing = 2
     self.emptyTitleLabel.heightAnchor.constraint(
-      greaterThanOrEqualToConstant: 22
+      greaterThanOrEqualToConstant: GLTextStyle.title3.lineHeight
     ).isActive = true
     self.emptyStack.setCustomSpacing(20, after: self.completionIcon)
     self.emptyStack.setCustomSpacing(16, after: self.emptyMascot)

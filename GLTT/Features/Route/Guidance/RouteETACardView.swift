@@ -38,11 +38,11 @@ final class RouteETACardView: UIView {
       card.updateBorderColor()
     }
 
-    self.scale(self.headingLabel, for: .body)
-    self.scale(self.destinationLabel, for: .title2)
-    self.scale(self.arrivalLabel, for: .title1)
-    self.scale(self.durationLabel, for: .title1)
-    self.statusLabel.adjustsFontForContentSizeCategory = true
+    GLTextStyle.bodyStrong.apply(to: self.headingLabel)
+    GLTextStyle.title1.apply(to: self.destinationLabel)
+    GLTextStyle.numberLarge.apply(to: self.arrivalLabel)
+    GLTextStyle.numberLarge.apply(to: self.durationLabel)
+    GLTextStyle.callout.apply(to: self.statusLabel)
     self.loadingIndicator.isAccessibilityElement = false
 
     self.headingLabel.accessibilityTraits.insert(.header)
@@ -57,7 +57,7 @@ final class RouteETACardView: UIView {
     #endif
     self.destinationMarker.accessibilityElementsHidden = true
     for caption in self.timeCaptions {
-      self.scale(caption, for: .callout)
+      GLTextStyle.callout.apply(to: caption)
       caption.isAccessibilityElement = false
     }
   }
@@ -110,11 +110,6 @@ final class RouteETACardView: UIView {
   private func updateBorderColor() {
     self.layer.borderColor = UIColor(named: "brandTint")?
       .resolvedColor(with: self.traitCollection).cgColor
-  }
-
-  private func scale(_ label: UILabel, for style: UIFont.TextStyle) {
-    label.font = UIFontMetrics(forTextStyle: style).scaledFont(for: label.font)
-    label.adjustsFontForContentSizeCategory = true
   }
 }
 

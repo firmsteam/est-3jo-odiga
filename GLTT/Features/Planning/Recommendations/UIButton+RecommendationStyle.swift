@@ -1,20 +1,10 @@
 import UIKit
 
-extension UIFont {
-  static func recommendationHeading(_ size: CGFloat) -> UIFont {
-    UIFont(name: "Jua-Regular", size: size) ?? .boldSystemFont(ofSize: size)
-  }
-
-  static func recommendationText(_ size: CGFloat, weight: String = "SemiBold") -> UIFont {
-    UIFont(name: "AppleSDGothicNeo-\(weight)", size: size) ?? .systemFont(ofSize: size)
-  }
-}
-
 extension UIButton {
   func applyRecommendationNextStyle() {
     let title = UILabel()
     title.text = self.configuration?.title
-    title.font = .recommendationText(16, weight: "Bold")
+    GLTextStyle.button.apply(to: title)
     self.accessibilityLabel = title.text
     self.centerRecommendationContent(title)
     self.configurationUpdateHandler = { button in
@@ -36,7 +26,7 @@ extension UIButton {
     style.contentInsets = .zero
     self.configuration = style
 
-    title.font = .recommendationText(16, weight: "Bold")
+    GLTextStyle.button.apply(to: title)
     title.textColor = .textOnBrand
     self.centerRecommendationContent(title)
     // 로딩 중에는 스택 뷰가 숨긴 버튼의 높이를 0으로 줄일 수 있게 한다.
@@ -56,7 +46,7 @@ extension UIButton {
 
     let title = UILabel()
     title.text = isLike ? "좋아요" : "패스"
-    title.font = .recommendationHeading(18)
+    GLTextStyle.buttonDisplay.apply(to: title)
     title.textColor = isLike ? .textOnBrand : .textOnElevated
     self.accessibilityLabel = title.text
 
@@ -88,9 +78,8 @@ extension UIButton {
     style.title = title
     style.baseForegroundColor = active ? .textOnBrandMuted : .textSecondary
     style.contentInsets = .init(top: 0, leading: 4, bottom: 0, trailing: 4)
-    style.titleTextAttributesTransformer = Self.titleFont(
-      .recommendationText(active ? 15 : 14, weight: active ? "Bold" : "SemiBold")
-    )
+    let textStyle: GLTextStyle = active ? .bodyStrong : .callout
+    style.titleTextAttributesTransformer = Self.titleFont(textStyle.scaledFont())
     self.configuration = style
     self.backgroundColor = active ? .backgroundBrandMuted : .backgroundSurface
     self.layer.cornerRadius = 14

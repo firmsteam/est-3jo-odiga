@@ -166,7 +166,7 @@ final class RouteSetupViewController: UIViewController {
     let appearance = UINavigationBarAppearance()
     appearance.configureWithTransparentBackground()
     appearance.titleTextAttributes = [
-      .font: RouteSetupTypography.font("SemiBold", size: 17, style: .headline),
+      .font: GLTextStyle.headline.scaledFont(),
       .foregroundColor: UIColor(named: "textPrimary") ?? .label,
     ]
     self.setupNavigationBar.standardAppearance = appearance
@@ -197,11 +197,10 @@ final class RouteSetupViewController: UIViewController {
     let title = UILabel()
     title.text = storyboardConfiguration.attributedTitle.map { String($0.characters) }
       ?? storyboardConfiguration.title
-    title.font = RouteSetupTypography.font("Bold", size: 16, style: .body)
+    GLTextStyle.button.apply(to: title)
     title.textColor = UIColor(named: "textOnBrand") ?? .label
     title.textAlignment = .center
     title.numberOfLines = 0
-    title.adjustsFontForContentSizeCategory = true
     title.isAccessibilityElement = false
     button.accessibilityLabel = title.text
 

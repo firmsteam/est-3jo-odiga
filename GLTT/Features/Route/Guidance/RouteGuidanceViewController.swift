@@ -306,8 +306,8 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func updateUserTrackingButton() {
     let isFollowing = self.isFollowingUserLocation
-    let symbolName = isFollowing ? "location.fill" : "location"
-    self.userTrackingButton.setImage(UIImage(systemName: symbolName), for: .normal)
+    let image = isFollowing ? UIImage(named: "RouteGuidanceLocation") : UIImage(systemName: "location")
+    self.userTrackingButton.setImage(image, for: .normal)
     if self.isLocationPermissionDenied {
       self.userTrackingButton.accessibilityLabel = "위치 권한 설정"
       self.userTrackingButton.accessibilityValue = nil
@@ -1110,7 +1110,7 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     marker.annotation = point
     marker.markerTintColor = UIColor(named: "locationCurrent") ?? .systemTeal
     marker.glyphTintColor = .white
-    marker.glyphImage = UIImage(systemName: "location.fill")
+    marker.glyphImage = UIImage(named: "RouteGuidanceLocation")
     marker.accessibilityLabel = point.title
     marker.displayPriority = .required
     marker.titleVisibility = .visible
