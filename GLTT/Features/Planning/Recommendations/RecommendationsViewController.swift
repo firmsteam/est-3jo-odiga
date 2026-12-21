@@ -15,6 +15,7 @@ final class RecommendationsViewController: UIViewController {
   @IBOutlet private weak var cardContentView: UIView!
   @IBOutlet private weak var nextButton: UIButton!
   @IBOutlet private weak var completionIcon: UIImageView!
+  @IBOutlet private weak var emptyMascot: UIView!
   @IBOutlet private weak var emptyStack: UIStackView!
   @IBOutlet private weak var emptyStateView: UIView!
   @IBOutlet private weak var emptyTitleLabel: UILabel!
@@ -183,6 +184,7 @@ final class RecommendationsViewController: UIViewController {
       greaterThanOrEqualToConstant: 22
     ).isActive = true
     self.emptyStack.setCustomSpacing(20, after: self.completionIcon)
+    self.emptyStack.setCustomSpacing(16, after: self.emptyMascot)
     self.emptyStack.setCustomSpacing(16, after: self.emptyDescriptionLabel)
     self.completionIcon.image = UIImage(named: "RecommendationComplete")
     self.completionIcon.tintColor = .textOnBrand
@@ -384,9 +386,9 @@ final class RecommendationsViewController: UIViewController {
   private func displayCards(state: RecommendationDeck.EmptyState?) {
     let places: ArraySlice<Place> = state == nil ? self.deck.readyPlaces : []
     self.emptyStateView.isHidden = !places.isEmpty
-    // 시안의 캐릭터 자리는 비워 두고 완료 상태에서만 체크를 표시한다.
-    self.completionIcon.isHidden = state == nil || state == .outsideHours
-    self.completionIcon.alpha = state == .completed ? 1 : 0
+    let showsMascot = state == .noPlaces || state == .exhausted || state == .maximumRadius
+    self.completionIcon.isHidden = state != .completed
+    self.setEmptyMascotVisible(showsMascot)
     if let state {
       self.configureEmptyState(state)
     }
@@ -491,6 +493,11 @@ final class RecommendationsViewController: UIViewController {
     }
   }
 
+  private func setEmptyMascotVisible(_ visible: Bool) {
+    self.emptyMascot.isHidden = !visible
+    self.emptyStack.directionalLayoutMargins.top = visible ? 0 : 12
+  }
+
   @objc private func retryButtonDidTap() {
     guard self.navigationController?.topViewController === self,
           self.locationRequest == nil, self.request == nil, !self.retryButton.isHidden
@@ -520,6 +527,7 @@ final class RecommendationsViewController: UIViewController {
   private func refreshLocation() {
     let service = PlanningLocationService()
     self.locationRequest = service
+    self.setEmptyMascotVisible(false)
     self.retryButton.isHidden = true
     self.emptyDescriptionLabel.isHidden = true
     self.emptyTitleLabel.text = "현재 위치를 확인하고 있어요."
