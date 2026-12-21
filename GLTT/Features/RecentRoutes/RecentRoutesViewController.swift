@@ -24,7 +24,6 @@ final class RecentRoutesViewController: UIViewController {
   }
 
   private let loadingIndicator = UIActivityIndicatorView(style: .large)
-  private let routeTabs = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
   private var activity = Activity.idle
   private var hasLoadedRoutes = false
   private var hasLoadError = false
@@ -49,7 +48,7 @@ final class RecentRoutesViewController: UIViewController {
       self.navigationController?.setNavigationBarHidden(wasHidden, animated: animated)
       self.previousNavigationBarHidden = nil
     }
-    self.tabBarController?.setTabBarHidden(true, animated: false)
+    self.tabBarController?.setTabBarHidden(self.isEditingRoutes, animated: false)
     if self.activity != .deleting {
       self.loadRoutes()
     }
@@ -57,7 +56,9 @@ final class RecentRoutesViewController: UIViewController {
 
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
-    self.tabBarController?.setTabBarHidden(false, animated: false)
+    if self.isEditingRoutes {
+      self.tabBarController?.setTabBarHidden(false, animated: false)
+    }
   }
 
   private func configureView() {
@@ -74,7 +75,6 @@ final class RecentRoutesViewController: UIViewController {
     self.countBadge.applyRouteFont(RecentRouteFont.badge, color: .textBrand)
     self.countBadge.backgroundColor = .brandTint
     self.configureEditButton()
-    self.configureRouteTabs()
     self.editButton.addTarget(self, action: #selector(self.editDidTap), for: .touchUpInside)
 
     self.tableView.dataSource = self
@@ -197,7 +197,13 @@ final class RecentRoutesViewController: UIViewController {
       self.editingTableBottom.priority = .defaultLow
       self.tableBottom.priority = UILayoutPriority(999)
     }
-    self.routeTabs.isHidden = showsEditing
+    if let tabs = self.tabBarController {
+      let selected = tabs.selectedViewController
+      let visible = (selected as? UINavigationController)?.topViewController ?? selected
+      if visible === self {
+        tabs.setTabBarHidden(showsEditing, animated: false)
+      }
+    }
     self.editButton.setTitle(self.isEditingRoutes ? "완료" : "편집", for: .normal)
     self.editButton.isEnabled = isIdle && hasRoutes
     self.countBadge.isHidden = self.routes.isEmpty
@@ -243,21 +249,14 @@ final class RecentRoutesViewController: UIViewController {
     guard self.activity == .idle, self.routes.isEmpty else { return }
     if self.hasLoadError {
       self.loadRoutes()
-    } else {
-      self.homeTabDidTap()
+      return
     }
-  }
 
-  @objc private func homeTabDidTap() {
     guard let tabs = self.tabBarController,
           let home = HomeViewController.homeNavigationController(in: tabs)
     else { return }
     home.popToRootViewController(animated: false)
     tabs.selectedViewController = home
-  }
-
-  @objc private func recentTabDidTap() {
-    self.tableView.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
   }
 
   private func openSavedRouteSetup(plan: RoutePlan) {
@@ -341,62 +340,6 @@ final class RecentRoutesViewController: UIViewController {
 }
 
 private struct StoreUnavailable: Error {}
-
-// MARK: - 최근 경로 하단 탭
-
-private extension RecentRoutesViewController {
-  func configureRouteTabs() {
-    let home = self.tabButton(
-      title: HomeViewController.recommendationTabTitle,
-      image: .homeRouteTab,
-      selected: false
-    )
-    let recent = self.tabButton(title: "최근 경로", image: .homeRecentTab, selected: true)
-    home.addTarget(self, action: #selector(self.homeTabDidTap), for: .touchUpInside)
-    recent.addTarget(self, action: #selector(self.recentTabDidTap), for: .touchUpInside)
-    let items = UIStackView(arrangedSubviews: [home, recent])
-    items.distribution = .fillEqually
-    items.translatesAutoresizingMaskIntoConstraints = false
-    self.routeTabs.accessibilityTraits.insert(.tabBar)
-    self.routeTabs.layer.cornerRadius = 31
-    self.routeTabs.clipsToBounds = true
-    self.routeTabs.translatesAutoresizingMaskIntoConstraints = false
-    self.routeTabs.contentView.addSubview(items)
-    self.view.addSubview(self.routeTabs)
-    NSLayoutConstraint.activate([
-      self.routeTabs.centerXAnchor.constraint(equalTo: self.view.centerXAnchor),
-      self.routeTabs.bottomAnchor.constraint(equalTo: self.view.bottomAnchor, constant: -21),
-      self.routeTabs.widthAnchor.constraint(equalToConstant: 208),
-      self.routeTabs.heightAnchor.constraint(equalToConstant: 62),
-      items.centerXAnchor.constraint(equalTo: self.routeTabs.contentView.centerXAnchor),
-      items.centerYAnchor.constraint(equalTo: self.routeTabs.contentView.centerYAnchor),
-      items.widthAnchor.constraint(equalToConstant: 200),
-      items.heightAnchor.constraint(equalToConstant: 54)
-    ])
-  }
-
-  func tabButton(title: String, image: UIImage, selected: Bool) -> UIButton {
-    var style = UIButton.Configuration.plain()
-    style.title = title
-    style.image = image.withRenderingMode(.alwaysTemplate)
-    style.imagePlacement = .top
-    style.imagePadding = 2
-    style.contentInsets = .init(top: 2, leading: 0, bottom: 0, trailing: 0)
-    style.baseForegroundColor = selected ? .brandPrimary : .textPrimary
-    style.titleTextAttributesTransformer = .init { attributes in
-      var result = attributes
-      result.font = RecentRouteFont.badge
-      return result
-    }
-    style.background.backgroundColor = selected ? .backgroundSubtle : .clear
-    style.cornerStyle = .capsule
-    let button = UIButton(configuration: style)
-    if selected {
-      button.accessibilityTraits.insert(.selected)
-    }
-    return button
-  }
-}
 
 // MARK: - UITableViewDataSource
 
