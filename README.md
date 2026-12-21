@@ -1,10 +1,10 @@
 # 귤렁뚱땅
 
-![귤렁뚱땅 제주 즉흥 여행 가이드. 앱에서 추천 방식을 고르는 홈 화면과 두 방문지를 잇는 도보 경로 안내 화면](./docs/product/images/readme/cover.png)
+![귤렁뚱땅 제주 즉흥 여행 가이드. 앱에서 추천 방식을 고르는 홈 화면과 두 방문지를 잇는 도보 경로 안내 화면](./assets/readme/cover.png)
 
 **귤렁뚱땅**은 제주에서 다음에 갈 곳을 정할 때 쓰는 iPhone 앱입니다. 현재 위치 주변의 장소를 카드로 둘러보고, 마음에 드는 곳을 골라 도보·버스·자동차로 이동할 코스를 만듭니다.
 
-[주요 기능](#주요-기능) · [앱 구조](#앱-구조) · [프로젝트 문서](#프로젝트-문서) · [팀원 소개](#팀원-소개)
+[주요 기능](#주요-기능) · [앱 구조](#앱-구조) · [팀원 소개](#팀원-소개)
 
 ## 주요 기능
 
@@ -17,7 +17,7 @@
 
 | 1. 탐색 조건 | 2. 랜덤 추천 | 3. 장소 확정 |
 | :---: | :---: | :---: |
-| <img src="./docs/product/images/app-screens/02-filters.png" width="240" alt="반경 5km에서 카페와 자연·힐링을 선택한 화면"> | <img src="./docs/product/images/app-screens/03-recommendations.png" width="240" alt="카페 사진과 영업시간, 패스와 좋아요 버튼이 있는 추천 카드"> | <img src="./docs/product/images/app-screens/04-place-selection.png" width="240" alt="카페와 자연·힐링 탭에서 방문할 장소를 확정하는 화면"> |
+| <img src="./assets/readme/02-filters.png" width="240" alt="반경 5km에서 카페와 자연·힐링을 선택한 화면"> | <img src="./assets/readme/03-recommendations.png" width="240" alt="카페 사진과 영업시간, 패스와 좋아요 버튼이 있는 추천 카드"> | <img src="./assets/readme/04-place-selection.png" width="240" alt="카페와 자연·힐링 탭에서 방문할 장소를 확정하는 화면"> |
 | 1·5·10·15·20km 중 하나를 고르고<br>카테고리를 여러 개 선택합니다. | 왼쪽으로 밀면 패스,<br>오른쪽으로 밀면 좋아요입니다. | 한 곳이 무작위로 선택됩니다.<br>다른 후보를 눌러 바꿀 수 있습니다. |
 
 카테고리마다 **최대 세 곳까지** 좋아요를 남길 수 있습니다. 위 예시에서는 카페와 자연/힐링에서 각각 한 곳 이상을 골라야 **다음** 버튼이 활성화됩니다. 장소 확정 화면에서 각 카테고리의 최종 방문지를 한 곳씩 정합니다.
@@ -28,7 +28,7 @@
 
 | 4. 경로 설정 | 5. 경로 안내 | 6. 최근 경로 |
 | :---: | :---: | :---: |
-| <img src="./docs/product/images/app-screens/05-route-setup.png" width="240" alt="도보를 선택하고 카페와 이호테우해변의 방문 순서를 정하는 화면"> | <img src="./docs/product/images/app-screens/07-route-guidance-expanded.png" width="240" alt="다음 장소까지 도착 예정 시각과 구간별 도보 거리 및 소요 시간"> | <img src="./docs/product/images/app-screens/08-recent-routes.png" width="240" alt="방문 순서와 이동 수단별로 저장된 최근 경로 두 개"> |
+| <img src="./assets/readme/05-route-setup.png" width="240" alt="도보를 선택하고 카페와 이호테우해변의 방문 순서를 정하는 화면"> | <img src="./assets/readme/07-route-guidance-expanded.png" width="240" alt="다음 장소까지 도착 예정 시각과 구간별 도보 거리 및 소요 시간"> | <img src="./assets/readme/08-recent-routes.png" width="240" alt="방문 순서와 이동 수단별로 저장된 최근 경로 두 개"> |
 | 도보·버스·자동차 중 하나를 고르고<br>방문 순서를 조정합니다. | 하단 패널을 펼치면 구간별 거리와<br>예상 소요 시간이 보입니다. | 최신순으로 최대 10개를 보관합니다.<br>여러 경로를 골라 삭제할 수 있습니다. |
 
 **저장한 코스를 다시 이용하려면** 최근 경로에서 카드를 누르세요. **경로 설정**에서 저장된 이동 수단과 방문 순서를 확인하거나 변경한 뒤 **안내 시작**을 누르면 현재 위치에서 출발하는 경로를 안내합니다.
@@ -38,29 +38,18 @@
 
 | 테마 선택 | 위치 권한 안내 | 제주 외 이용 안내 |
 | :---: | :---: | :---: |
-| <img src="./docs/product/images/readme/theme-menu.png" width="240" alt="시스템·라이트·다크 중 시스템이 선택된 홈 테마 메뉴"> | <img src="./docs/product/images/app-screens/10-location-permission.png" width="240" alt="위치 권한이 필요해요 팝업의 닫기와 설정으로 이동 버튼"> | <img src="./docs/product/images/app-screens/09-outside-jeju.png" width="240" alt="제주도에서만 사용 가능하다는 안내와 종료 버튼"> |
+| <img src="./assets/readme/theme-menu.png" width="240" alt="시스템·라이트·다크 중 시스템이 선택된 홈 테마 메뉴"> | <img src="./assets/readme/10-location-permission.png" width="240" alt="위치 권한이 필요해요 팝업의 닫기와 설정으로 이동 버튼"> | <img src="./assets/readme/09-outside-jeju.png" width="240" alt="제주도에서만 사용 가능하다는 안내와 종료 버튼"> |
 | 홈 왼쪽 위에서 고른 테마는<br>앱을 다시 열어도 유지됩니다. | 위치 접근을 거부했다면<br>**설정으로 이동**을 눌러 허용하세요. | 제주 밖에서는 안내창이 뜹니다.<br>**종료**를 누르면 앱이 종료됩니다. |
 
 </details>
 
 ## 앱 구조
 
-Swift와 UIKit으로 구현한 iOS 앱입니다. 화면 구성과 전환에는 Storyboard를, 기기 크기에 따른 배치에는 Auto Layout을 사용합니다.
+![귤렁뚱땅 iOS 앱의 화면별 서비스와 데이터 흐름, 장소 추천부터 경로 안내까지의 화면 전환](./assets/readme/architecture.png)
 
-![앱의 화면별 서비스와 위치·관광정보·길 찾기·기기 저장소의 연결 관계](./docs/product/images/readme/architecture.svg)
+한국관광공사의 관광 정보를 활용해 현재 위치에서 가까운 장소를 추천합니다. 도보와 자동차 경로는 MapKit으로, 버스 경로는 카카오맵으로 조회합니다. 기기에 저장한 일정은 최근 경로에서 다시 열어 방문 순서와 이동 수단을 바꿀 수 있습니다.
 
-HTTPClient는 URLSession으로 한국관광공사와 카카오맵에 정보를 요청하고 JSONDecoder로 응답을 앱에서 쓰는 데이터로 변환합니다. 버스 경로에서 정류장까지 걷는 구간은 MapKitRouteService가 보완합니다.
-
-### 화면 사이에서 전달하는 데이터
-
-| 데이터 | 쓰이는 시점 | 담고 있는 정보 |
-| --- | --- | --- |
-| PlanningDraft | 장소를 고르는 동안 메모리에 유지 | 탐색 기준 위치, 반경, 카테고리, 좋아요 후보와 확정한 장소 |
-| RoutePlan | 안내를 시작할 때 저장하고 최근 경로에서 복원 | 탐색 조건, 일정 시간, 이동 수단, 방문지와 방문 순서 |
-| RouteSegment | 길 안내 중 두 지점 사이를 조회할 때 계산 | 이동 거리, 예상 소요 시간, 지도에 그릴 좌표와 세부 이동 단계 |
-
-<details>
-<summary><strong>소스 코드 구조 보기</strong></summary>
+### 디렉터리 구조 보기
 
 ```text
 GLTT/
@@ -80,29 +69,6 @@ GLTT/
     ├── Persistence/       최근 경로 저장과 복원
     └── Places/            한국관광공사 주변 장소 조회
 ```
-
-</details>
-
-## 실행 방법
-
-iOS 27.0 이상을 지원하는 iPhone 앱입니다. 화면 예시는 iPhone 18 Pro 시뮬레이터에서 iOS 27.2로 촬영했습니다.
-
-1. 처음 설정할 때는 `GLTT/Config/Config.xcconfig.example`을 같은 폴더에 `Config.xcconfig`로 복사합니다. 기존 설정이 있으면 그대로 사용합니다.
-2. 아래 표에 따라 설정값을 입력합니다. 실제 인증키가 들어 있는 파일은 Git에 올리지 않습니다.
-3. Xcode에서 `GLTT.xcodeproj`를 열고 iPhone 시뮬레이터를 선택합니다. 위치는 제주 안으로 지정합니다. 제주시 일대의 예시 좌표는 위도 `33.4996`, 경도 `126.5312`입니다.
-4. `GLTT`를 Debug 구성으로 실행하고 홈에서 위치 접근을 허용합니다.
-
-| 설정 항목 | 입력값 |
-| --- | --- |
-| `BASE_URL_TOURISM` | `apis.data.go.kr/B551011/KorService2` (앱에서 `https://`를 붙입니다.) |
-| `API_KEY_TOURISM` | 한국관광공사 국문 관광정보 서비스의 인증키로 주변 장소와 영업 정보를 조회합니다. |
-| `API_KEY_KAKAO` | 버스 경로 조회에 쓰는 카카오맵 대중교통 REST API 키 |
-
-## 프로젝트 문서
-
-- **Figma** · 귤렁뚱땅 앱의 기획 페이지
-- **기획 문서** (`docs/product`) · 앱 기획 통합 명세와 화면별 설계
-- **개발 문서** (`docs/agents`) · 개발 가이드, 공통 구현 가이드, 화면별 개발 가이드, 데이터 모델과 저장소
 
 ## 팀원 소개
 
