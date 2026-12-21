@@ -10,6 +10,13 @@ nonisolated struct PlanningDraft: Sendable {
   private(set) var likedPlacesByCategory: [PlaceCategory: [Place]] = [:]
   private(set) var selectedPlacesByCategory: [PlaceCategory: Place] = [:]
 
+  var searchFilters: RouteSearchFilters? {
+    guard let radiusMeters = self.radiusMeters,
+          !self.selectedCategories.isEmpty
+    else { return nil }
+    return RouteSearchFilters(radiusMeters: radiusMeters, categories: self.selectedCategories)
+  }
+
   /// 확정한 장소를 카테고리의 선택 순서대로 반환한다. 경로 설정에서 방문 순서를 정한다.
   var confirmedPlaces: [Place] {
     self.selectedCategories.compactMap { self.selectedPlacesByCategory[$0] }

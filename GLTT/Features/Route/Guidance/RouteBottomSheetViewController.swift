@@ -21,6 +21,7 @@ final class RouteBottomSheetViewController: UIViewController {
 
   private var content: RouteGuidanceContent?
   private var routeStatusMessage: String?
+  private var isRouteLoading = false
   private var isExpanded = false
   private var collapsedHeight = Metric.minimumCollapsedHeight
 
@@ -174,9 +175,10 @@ final class RouteBottomSheetViewController: UIViewController {
 
   // MARK: - Rendering
 
-  func render(_ content: RouteGuidanceContent?, statusMessage: String?) {
+  func render(_ content: RouteGuidanceContent?, statusMessage: String?, isLoading: Bool) {
     self.content = content
     self.routeStatusMessage = statusMessage
+    self.isRouteLoading = isLoading
     guard self.isViewLoaded else { return }
 
     self.updateContent()
@@ -208,6 +210,7 @@ final class RouteBottomSheetViewController: UIViewController {
       arrivalDate: arrivalDate,
       duration: duration,
       statusMessage: self.routeStatusMessage,
+      isLoading: self.isRouteLoading,
       isComplete: self.content?.isComplete == true
     )
   }

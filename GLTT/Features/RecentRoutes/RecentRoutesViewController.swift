@@ -32,6 +32,7 @@ final class RecentRoutesViewController: UIViewController {
   private var selectedIDs: Set<UUID> = []
   private var isEditingRoutes = false
   private var loadTask: Task<Void, Never>?
+  private var previousNavigationBarHidden: Bool?
 
   private var canDeleteRoutes: Bool {
     self.activity == .idle && self.isEditingRoutes && !self.selectedIDs.isEmpty
@@ -44,6 +45,10 @@ final class RecentRoutesViewController: UIViewController {
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
+    if let wasHidden = self.previousNavigationBarHidden {
+      self.navigationController?.setNavigationBarHidden(wasHidden, animated: animated)
+      self.previousNavigationBarHidden = nil
+    }
     self.tabBarController?.setTabBarHidden(true, animated: false)
     if self.activity != .deleting {
       self.loadRoutes()
@@ -255,24 +260,34 @@ final class RecentRoutesViewController: UIViewController {
     self.tableView.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
   }
 
-  private func startGuidance(plan: RoutePlan) {
+  private func openSavedSearchFilters(plan: RoutePlan) {
     guard self.presentedViewController == nil else { return }
     if let navigation = self.navigationController, navigation.topViewController !== self {
       return
     }
 
-    let storyboard = UIStoryboard(name: "RouteGuidance", bundle: nil)
-    guard let guidance = storyboard.instantiateInitialViewController()
-            as? RouteGuidanceViewController
+    let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
+    guard let filters = storyboard.instantiateInitialViewController()
+            as? SearchFiltersViewController
     else {
-      self.showError(String(localized: "경로 안내 화면을 열 수 없습니다."))
+      self.showError(String(localized: "저장한 탐색 조건을 열 수 없습니다."))
       return
     }
 
-    guidance.configure(plan: plan)
-    guidance.hidesBottomBarWhenPushed = true
-    guidance.modalPresentationStyle = .fullScreen
-    self.show(guidance, sender: self)
+    filters.configure(savedPlan: plan)
+    filters.hidesBottomBarWhenPushed = true
+    if let navigation = self.navigationController {
+      self.previousNavigationBarHidden = navigation.isNavigationBarHidden
+      navigation.pushViewController(filters, animated: true)
+    } else {
+      let navigation = UINavigationController(rootViewController: filters)
+      filters.navigationItem.leftBarButtonItem = UIBarButtonItem(
+        systemItem: .close,
+        primaryAction: UIAction { [weak navigation] _ in navigation?.dismiss(animated: true) }
+      )
+      navigation.modalPresentationStyle = .fullScreen
+      self.present(navigation, animated: true)
+    }
   }
 
   @objc private func deleteDidTap() {
@@ -419,7 +434,7 @@ extension RecentRoutesViewController: UITableViewDelegate {
       }
       self.updateState()
     } else {
-      self.startGuidance(plan: route.plan)
+      self.openSavedSearchFilters(plan: route.plan)
     }
   }
 }
