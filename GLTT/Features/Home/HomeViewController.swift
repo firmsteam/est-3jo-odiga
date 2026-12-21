@@ -9,6 +9,8 @@ final class HomeViewController: UIViewController {
     case randomRecommendation
   }
 
+  static let recommendationTabTitle = String(localized: "장소 추천")
+
   @IBOutlet private weak var themeButton: UIButton!
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
@@ -63,7 +65,7 @@ final class HomeViewController: UIViewController {
     startConfiguration.baseForegroundColor = UIColor(named: "textPrimary")
     self.startButton.configuration = self.planningButtonConfiguration(
       startConfiguration,
-      title: "직접 거리/카테고리 선택 할게요"
+      title: "원하는 거리와 카테고리를 고를래요"
     )
 
     NotificationCenter.default.addObserver(
@@ -157,7 +159,7 @@ final class HomeViewController: UIViewController {
 
   private func configureRandomButtonTitle() {
     let label = UILabel()
-    label.text = "다 랜덤으로 할래요!"
+    label.text = "어디든 다 좋아요"
     label.font = Self.buttonFont()
     label.adjustsFontForContentSizeCategory = true
     label.textColor = UIColor(named: "textOnBrand")
@@ -199,6 +201,12 @@ final class HomeViewController: UIViewController {
 
     controller.tabBar.tintColor = self.brandColor
     controller.tabBar.unselectedItemTintColor = UIColor(named: "textPrimary")
+    if let home = Self.homeNavigationController(in: controller) {
+      let icon = UIImage.homeRouteTab.withRenderingMode(.alwaysTemplate)
+      home.tabBarItem.title = Self.recommendationTabTitle
+      home.tabBarItem.image = icon
+      home.tabBarItem.selectedImage = icon
+    }
     if let recentRoutes = controller.viewControllers?.first(where: { child in
       let root = (child as? UINavigationController)?.viewControllers.first ?? child
       return root is RecentRoutesViewController

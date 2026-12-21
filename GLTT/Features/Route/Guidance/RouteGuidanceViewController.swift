@@ -61,7 +61,7 @@ final class RouteGuidanceViewController: UIViewController {
     static let userTrackingRadius: CLLocationDistance = 100
   }
 
-  private let locationService = PlanningLocationService()
+  private let locationService = PlanningLocationService(usesContinuousUpdates: true)
   private let mapKitRouteService = MapKitRouteService()
   private lazy var kakaoTransitService = KakaoTransitService()
   private let userTrackingButton = UIButton(type: .system)
@@ -112,6 +112,8 @@ final class RouteGuidanceViewController: UIViewController {
   private var request: RouteGuidanceRequest?
   private var routeContent: RouteGuidanceContent?
   private var routeStatus: String?
+  private var isWaitingForLocation = false
+  private var isLocationPermissionDenied = false
   private var routeTask: Task<Void, Never>?
   private var isGuidanceVisible = false
   private var didFinishRouteLoad = false
@@ -144,9 +146,13 @@ final class RouteGuidanceViewController: UIViewController {
     return sheetView.convert(sheetView.bounds, to: self.view).minY
   }
 
-  /// 경로 설정에서 확정한 이동 수단과 방문 순서로 경로를 조회한다.
-  func configure(with request: RouteGuidanceRequest) {
-    self.request = request
+  /// 저장된 이동 수단과 방문 순서로 현재 위치에서 경로를 조회한다.
+  func configure(plan: RoutePlan, origin: Coordinate? = nil) {
+    self.request = RouteGuidanceRequest(
+      transportMode: plan.transportMode,
+      stops: plan.stops,
+      origin: origin
+    )
     self.isEndingGuidance = false
     guard self.isViewLoaded else { return }
 
@@ -177,7 +183,18 @@ final class RouteGuidanceViewController: UIViewController {
     self.locationService.onStateChange = { [weak self] state in
       self?.locationDidChange(state)
     }
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(self.refreshGuidanceLocation),
+      name: UIApplication.didBecomeActiveNotification,
+      object: nil
+    )
     self.resetRoute()
+  }
+
+  @objc private func refreshGuidanceLocation() {
+    guard self.isGuidanceVisible else { return }
+    self.locationService.refresh()
   }
 
   override func viewDidAppear(_ animated: Bool) {
@@ -291,10 +308,21 @@ final class RouteGuidanceViewController: UIViewController {
     let isFollowing = self.isFollowingUserLocation
     let symbolName = isFollowing ? "location.fill" : "location"
     self.userTrackingButton.setImage(UIImage(systemName: symbolName), for: .normal)
+    if self.isLocationPermissionDenied {
+      self.userTrackingButton.accessibilityLabel = "위치 권한 설정"
+      self.userTrackingButton.accessibilityValue = nil
+      return
+    }
+    self.userTrackingButton.accessibilityLabel = "현재 위치"
     self.userTrackingButton.accessibilityValue = isFollowing ? "추적 중" : "추적 꺼짐"
   }
 
   @objc private func userTrackingButtonDidTap() {
+    if self.isLocationPermissionDenied,
+       let url = URL(string: UIApplication.openSettingsURLString) {
+      UIApplication.shared.open(url)
+      return
+    }
     self.setUserTracking(!self.isFollowingUserLocation)
   }
 
@@ -396,7 +424,8 @@ final class RouteGuidanceViewController: UIViewController {
     #else
     let showsTrackingButton = self.mapView.showsUserLocation
     #endif
-    self.userTrackingGlassView.isHidden = !showsTrackingButton || !hasRoomForButton
+    self.userTrackingGlassView.isHidden = (!showsTrackingButton && !self.isLocationPermissionDenied)
+      || !hasRoomForButton
     self.routeOverviewButton.isHidden = self.routeOverlays.isEmpty || !hasRoomForButton
   }
 
@@ -411,44 +440,61 @@ final class RouteGuidanceViewController: UIViewController {
     #if DEBUG
     guard self.debugRouteSession == nil else { return }
     #endif
+    self.isLocationPermissionDenied = false
     switch state {
-    case .locating, .available:
+    case .locating:
+      self.isWaitingForLocation = true
+      self.mapView.showsUserLocation = true
+    case .available:
+      self.isWaitingForLocation = false
       self.mapView.showsUserLocation = true
     case .awaitingAuthorization, .denied:
+      self.isWaitingForLocation = false
       self.setUserTracking(false)
       self.mapView.showsUserLocation = false
+      if case .denied = state, self.routeContent?.nextLeg != nil {
+        self.isLocationPermissionDenied = true
+      }
     case .failed:
-      break
+      self.isWaitingForLocation = false
     }
+    self.updateUserTrackingButton()
     self.updateMapControlsVisibility()
 
     guard self.isGuidanceVisible,
           let request = self.request,
-          self.routeContent?.nextLeg != nil,
-          self.routeTask == nil,
-          !self.didFinishRouteLoad
+          self.routeContent?.nextLeg != nil
     else {
       return
     }
 
     switch state {
     case .available(let coordinate):
+      guard self.routeOrigin == nil || (self.routeTask == nil && !self.didFinishRouteLoad)
+      else { return }
       if let location = self.mapView.userLocation.location,
          self.advanceRouteIfArrived(at: location) {
         return
       }
-      self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
+      self.loadRouteFromCurrentLocation(coordinate)
     case .denied, .failed:
-      if let origin = request.origin {
-        self.loadRoute(from: origin, originName: "출발 위치", showOriginPin: true)
-      } else {
-        self.routeStatus = "출발 위치를 확인할 수 없습니다."
+      guard self.routeTask == nil, !self.didFinishRouteLoad else {
         self.renderBottomSheet()
+        return
       }
+      self.loadRoute(from: request.origin, originName: "출발 위치", showOriginPin: true)
     case .awaitingAuthorization, .locating:
+      guard self.routeOrigin == nil else { return }
       self.routeStatus = "출발 위치를 확인하는 중입니다."
       self.renderBottomSheet()
     }
+  }
+
+  private func loadRouteFromCurrentLocation(_ coordinate: Coordinate) {
+    self.isWaitingForLocation = false
+    self.cancelRouteRequest()
+    self.didFinishRouteLoad = false
+    self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
   }
 
   private func resetRoute() {
@@ -463,6 +509,7 @@ final class RouteGuidanceViewController: UIViewController {
     self.routeOrigin = nil
     self.didFinishRouteLoad = false
     self.routeStatus = nil
+    self.isWaitingForLocation = false
 
     self.routeContent = self.request.map { request in
       RouteGuidanceContent(
@@ -475,7 +522,7 @@ final class RouteGuidanceViewController: UIViewController {
     self.renderBottomSheet()
   }
 
-  private func loadRoute(from origin: Coordinate, originName: String, showOriginPin: Bool) {
+  private func loadRoute(from origin: Coordinate?, originName: String, showOriginPin: Bool) {
     guard let request = self.request,
           var content = self.routeContent,
           content.nextLeg != nil,
@@ -489,7 +536,7 @@ final class RouteGuidanceViewController: UIViewController {
     if content.nextStopIndex == 0 {
       content.originName = originName
       #if DEBUG
-      if self.debugRouteSession == nil {
+      if self.debugRouteSession == nil, let origin {
         self.debugRouteStart = DebugRouteOrigin(
           coordinate: origin,
           name: originName,
@@ -502,8 +549,16 @@ final class RouteGuidanceViewController: UIViewController {
     self.routeOrigin = origin
     self.clearRouteOverlays()
     self.showRoutePoints(stops: request.stops, origin: showOriginPin ? origin : nil)
-    self.routeStatus = "경로를 찾는 중입니다."
-    self.renderBottomSheet()
+    let missingOriginMessage: String? = if origin != nil {
+      nil
+    } else if self.isLocationPermissionDenied {
+      "첫 방문지까지 안내하려면 위치 권한을 허용해 주세요."
+    } else {
+      "현재 위치가 확인되면 첫 방문지까지 자동으로 안내합니다."
+    }
+    self.routeStatus = origin == nil && content.nextStopIndex + 1 < content.legs.count
+      ? "방문지 사이 경로를 불러오는 중입니다."
+      : missingOriginMessage ?? "경로를 찾는 중입니다."
 
     self.routeTask = Task { [weak self, content] in
       var updatedContent = content
@@ -512,9 +567,13 @@ final class RouteGuidanceViewController: UIViewController {
 
       for index in content.legs.indices.dropFirst(content.nextStopIndex) {
         let stop = content.legs[index].destination
+        guard let start = departure else {
+          departure = stop.coordinate
+          continue
+        }
         guard !Task.isCancelled,
               let lookup = await self?.lookupSegment(
-                from: departure,
+                from: start,
                 to: stop,
                 mode: request.transportMode
               ),
@@ -524,11 +583,10 @@ final class RouteGuidanceViewController: UIViewController {
           return
         }
 
-        if let segment = lookup.segment {
-          updatedContent.legs[index] = RouteGuidanceContent.Leg(destination: stop, segment: segment)
-          if index == content.nextStopIndex {
-            updatedContent.arrivalDate = Date().addingTimeInterval(segment.expectedTravelTime)
-          }
+        let segment = lookup.segment
+        updatedContent.legs[index] = RouteGuidanceContent.Leg(destination: stop, segment: segment)
+        if let segment, index == content.nextStopIndex {
+          updatedContent.arrivalDate = Date().addingTimeInterval(segment.expectedTravelTime)
         }
         departure = stop.coordinate
         if firstIssue == nil {
@@ -545,12 +603,13 @@ final class RouteGuidanceViewController: UIViewController {
       guard !Task.isCancelled, let self else { return }
       self.routeTask = nil
       self.didFinishRouteLoad = true
-      self.routeStatus = firstIssue
+      self.routeStatus = firstIssue ?? missingOriginMessage
       self.renderBottomSheet()
       if !self.isFollowingUserLocation {
         self.showRouteOverview(animated: true)
       }
     }
+    self.renderBottomSheet()
   }
 
   private func advanceRouteIfArrived(at location: CLLocation) -> Bool {
@@ -654,7 +713,12 @@ final class RouteGuidanceViewController: UIViewController {
   }
 
   private func renderBottomSheet() {
-    self.bottomSheet?.render(self.routeContent, statusMessage: self.routeStatus)
+    let isLoading = self.routeTask != nil || (self.routeOrigin == nil && self.isWaitingForLocation)
+    self.bottomSheet?.render(
+      self.routeContent,
+      statusMessage: self.routeStatus,
+      isLoading: isLoading && self.routeContent?.nextLeg != nil
+    )
   }
 
   // MARK: - Route Map
@@ -887,6 +951,18 @@ final class RouteGuidanceViewController: UIViewController {
 
   private func showHomeAfterGuidance() {
     if let tabBarController = self.tabBarController, self.selectHome(in: tabBarController) {
+      if let navigation = self.navigationController,
+         navigation.viewControllers.first is RecentRoutesViewController {
+        navigation.popToRootViewController(animated: false)
+      }
+      return
+    }
+
+    if let navigation = self.navigationController,
+       let presenter = navigation.presentingViewController,
+       let tabs = (presenter as? UITabBarController) ?? presenter.tabBarController,
+       self.selectHome(in: tabs) {
+      navigation.dismiss(animated: true)
       return
     }
 
@@ -934,6 +1010,17 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     self.followUserLocation(location)
     guard self.routeContent?.nextLeg != nil else { return }
     if self.advanceRouteIfArrived(at: location) { return }
+    if self.routeOrigin == nil,
+       abs(location.timestamp.timeIntervalSinceNow) <= Self.maximumArrivalLocationAge {
+      let coordinate = Coordinate(
+        latitude: location.coordinate.latitude,
+        longitude: location.coordinate.longitude
+      )
+      if coordinate.isValid {
+        self.loadRouteFromCurrentLocation(coordinate)
+        return
+      }
+    }
     if self.updateRouteProgress(at: location) { return }
 
     #if targetEnvironment(simulator)
@@ -947,9 +1034,7 @@ extension RouteGuidanceViewController: MKMapViewDelegate {
     let hasOriginPin = self.routePoints.contains { $0.stopNumber == nil }
     guard self.routeOrigin != coordinate || hasOriginPin else { return }
 
-    self.cancelRouteRequest()
-    self.didFinishRouteLoad = false
-    self.loadRoute(from: coordinate, originName: "시작 위치", showOriginPin: false)
+    self.loadRouteFromCurrentLocation(coordinate)
     #endif
   }
 

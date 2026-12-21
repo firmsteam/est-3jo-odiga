@@ -26,20 +26,32 @@ nonisolated enum TransportMode: String, CaseIterable, Sendable {
   }
 }
 
+nonisolated struct RouteSearchFilters: Equatable, Sendable {
+  let radiusMeters: Int
+  let categories: [PlaceCategory]
+}
+
 /// 경로 설정, 안내, 최근 경로 복원에서 공유하는 확정 일정이다.
 nonisolated struct RoutePlan: Equatable, Sendable {
   let schedule: TripSchedule
   let transportMode: TransportMode
+  let searchFilters: RouteSearchFilters?
 
   /// 배열의 순서가 실제 방문 순서다.
   let stops: [Place]
 
   /// 방문지가 없거나 좌표가 유효하지 않으면 생성에 실패한다.
-  init?(schedule: TripSchedule, transportMode: TransportMode, stops: [Place]) {
+  init?(
+    schedule: TripSchedule,
+    transportMode: TransportMode,
+    stops: [Place],
+    searchFilters: RouteSearchFilters? = nil
+  ) {
     guard !stops.isEmpty, stops.allSatisfy({ $0.coordinate.isValid }) else { return nil }
     self.schedule = schedule
     self.transportMode = transportMode
     self.stops = stops
+    self.searchFilters = searchFilters
   }
 }
 

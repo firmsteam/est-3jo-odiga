@@ -72,6 +72,10 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
     entity.createdAt = route.createdAt
     entity.durationMinutes = Int64(route.plan.schedule.durationMinutes)
     entity.transportMode = route.plan.transportMode.rawValue
+    if let filters = route.plan.searchFilters {
+      entity.searchRadiusMeters = NSNumber(value: filters.radiusMeters)
+      entity.searchCategories = filters.categories.map(\.rawValue).joined(separator: ",")
+    }
 
     // 저장 경로에서 장소를 다시 조회할 필요가 없도록 방문지 정보와 순서를 함께 보존한다.
     for (index, place) in route.plan.stops.enumerated() {
@@ -114,11 +118,27 @@ nonisolated final class CoreDataRecentRouteStore: RecentRouteStore, @unchecked S
       )
     }
 
-    guard let plan = RoutePlan(schedule: schedule, transportMode: transportMode, stops: places)
+    guard let plan = RoutePlan(
+      schedule: schedule,
+      transportMode: transportMode,
+      stops: places,
+      searchFilters: Self.searchFilters(from: entity)
+    )
     else {
       throw invalidRoute
     }
     return SavedRoute(id: id, createdAt: entity.createdAt, plan: plan)
+  }
+
+  private static func searchFilters(from entity: SavedRouteEntity) -> RouteSearchFilters? {
+    guard let radius = entity.searchRadiusMeters?.intValue,
+          PlanningDraft.availableRadiiMeters.contains(radius),
+          let rawCategories = entity.searchCategories?.split(separator: ",")
+    else { return nil }
+
+    let categories = rawCategories.compactMap { PlaceCategory(rawValue: String($0)) }
+    guard !categories.isEmpty, categories.count == rawCategories.count else { return nil }
+    return RouteSearchFilters(radiusMeters: radius, categories: categories)
   }
 
   private func saveChanges() throws {

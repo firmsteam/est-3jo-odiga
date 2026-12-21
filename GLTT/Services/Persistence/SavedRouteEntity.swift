@@ -8,6 +8,8 @@ nonisolated final class SavedRouteEntity: NSManagedObject {
   @NSManaged var createdAt: Date
   @NSManaged var durationMinutes: Int64
   @NSManaged var transportMode: String
+  @NSManaged var searchRadiusMeters: NSNumber?
+  @NSManaged var searchCategories: String?
   @NSManaged var stops: Set<SavedRouteStopEntity>
 }
 

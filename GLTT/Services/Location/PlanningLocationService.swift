@@ -1,6 +1,6 @@
 import CoreLocation
 
-/// 일정 만들기 화면에서 권한을 확인하고 현재 위치를 한 번 요청한다.
+/// 위치 권한을 확인하고 현재 위치를 받아 화면에 전달한다.
 final class PlanningLocationService: NSObject {
   enum State {
     case awaitingAuthorization
@@ -13,12 +13,15 @@ final class PlanningLocationService: NSObject {
   var onStateChange: ((State) -> Void)?
 
   private let manager = CLLocationManager()
+  private let usesContinuousUpdates: Bool
   private var coordinate: Coordinate?
   private var didRequestAuthorization = false
   private var locationTimeout: Task<Void, Never>?
   private var isActive = false
+  private var isRequestingLocation = false
 
-  override init() {
+  init(usesContinuousUpdates: Bool = false) {
+    self.usesContinuousUpdates = usesContinuousUpdates
     super.init()
     self.manager.delegate = self
     self.manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
@@ -63,7 +66,8 @@ final class PlanningLocationService: NSObject {
   }
 
   private func requestLocation() {
-    guard self.locationTimeout == nil else { return }
+    guard !self.isRequestingLocation else { return }
+    self.isRequestingLocation = true
 
     self.locationTimeout = Task { [weak self] in
       do {
@@ -72,17 +76,25 @@ final class PlanningLocationService: NSObject {
         return
       }
       guard let self, self.isActive else { return }
-      self.cancelLocationRequest()
+      self.locationTimeout = nil
+      if !self.usesContinuousUpdates {
+        self.cancelLocationRequest()
+      }
       self.reportLocationFailure()
     }
     self.onStateChange?(.locating)
-    self.manager.requestLocation()
+    if self.usesContinuousUpdates {
+      self.manager.startUpdatingLocation()
+    } else {
+      self.manager.requestLocation()
+    }
   }
 
   private func finishLocationRequest() -> Bool {
-    guard let timeout = self.locationTimeout else { return false }
+    guard self.isRequestingLocation else { return false }
+    self.isRequestingLocation = false
+    self.locationTimeout?.cancel()
     self.locationTimeout = nil
-    timeout.cancel()
     return true
   }
 
@@ -98,6 +110,7 @@ final class PlanningLocationService: NSObject {
     let authorization = self.manager.authorizationStatus
     let errorCode = (error as? CLError)?.code
     if authorization == .denied || authorization == .restricted || errorCode == .denied {
+      self.cancelLocationRequest()
       self.coordinate = nil
       self.onStateChange?(.denied)
     } else {
@@ -112,10 +125,16 @@ extension PlanningLocationService: CLLocationManagerDelegate {
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-    guard self.finishLocationRequest() else { return }
-
-    guard let location = locations.last, location.horizontalAccuracy >= 0 else {
-      self.reportLocationFailure()
+    guard self.isRequestingLocation else { return }
+    guard let location = locations.last,
+          location.horizontalAccuracy >= 0,
+          CLLocationCoordinate2DIsValid(location.coordinate),
+          !self.usesContinuousUpdates || abs(location.timestamp.timeIntervalSinceNow) <= 30
+    else {
+      if !self.usesContinuousUpdates {
+        self.cancelLocationRequest()
+        self.reportLocationFailure()
+      }
       return
     }
 
@@ -123,17 +142,18 @@ extension PlanningLocationService: CLLocationManagerDelegate {
       latitude: location.coordinate.latitude,
       longitude: location.coordinate.longitude
     )
-    guard coordinate.isValid else {
-      self.reportLocationFailure()
-      return
-    }
-
+    self.cancelLocationRequest()
     self.coordinate = coordinate
-    if self.isActive { self.onStateChange?(.available(coordinate)) }
+    self.onStateChange?(.available(coordinate))
   }
 
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-    guard self.finishLocationRequest() else { return }
+    guard self.isRequestingLocation else { return }
+    if self.usesContinuousUpdates {
+      if (error as? CLError)?.code == .locationUnknown { return }
+    } else {
+      self.cancelLocationRequest()
+    }
     self.reportLocationFailure(error)
   }
 }

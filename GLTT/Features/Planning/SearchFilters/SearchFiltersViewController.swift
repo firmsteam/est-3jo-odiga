@@ -12,16 +12,28 @@ final class SearchFiltersViewController: UIViewController {
 
   var draft = PlanningDraft()
 
+  private var savedPlan: RoutePlan?
+  private var isCheckingReplayPermission = false
   private let locationService = PlanningLocationService()
   private weak var permissionAlert: SearchLocationPermissionAlert?
   private var isOpeningSettings = false
-  private var isShowingRecommendations = false
+  private var isShowingNextScreen = false
   private var backGestureStates: [(recognizer: UIGestureRecognizer, wasEnabled: Bool)] = []
+
+  func configure(savedPlan: RoutePlan) {
+    self.savedPlan = savedPlan
+    if let filters = savedPlan.searchFilters {
+      self.draft.setRadius(filters.radiusMeters)
+      self.draft.setCategories(filters.categories)
+    } else {
+      self.draft.setCategories(savedPlan.stops.map(\.category))
+    }
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    if self.draft.radiusMeters == nil {
+    if self.savedPlan == nil, self.draft.radiusMeters == nil {
       self.draft.setRadius(5_000)
     }
     self.configureNavigation()
@@ -46,7 +58,7 @@ final class SearchFiltersViewController: UIViewController {
     if self.transitionCoordinator?.isInteractive != true {
       self.disableBackGestures()
     }
-    self.isShowingRecommendations = false
+    self.isShowingNextScreen = false
     self.updateSelection()
   }
 
@@ -54,7 +66,9 @@ final class SearchFiltersViewController: UIViewController {
     super.viewDidAppear(animated)
     // 다음 화면에서 스와이프로 돌아왔다면 전환이 끝난 뒤 제스처를 끈다.
     self.disableBackGestures()
-    self.locationService.activate()
+    if self.savedPlan == nil {
+      self.locationService.activate()
+    }
   }
 
   override func viewDidDisappear(_ animated: Bool) {
@@ -64,6 +78,7 @@ final class SearchFiltersViewController: UIViewController {
     }
     self.backGestureStates.removeAll()
     self.locationService.deactivate()
+    self.isCheckingReplayPermission = false
   }
 
   private func disableBackGestures() {
@@ -151,6 +166,10 @@ final class SearchFiltersViewController: UIViewController {
 
   private func makeProgress() -> UIStackView {
     let progress = UIStackView()
+    if self.savedPlan != nil {
+      progress.isHidden = true
+      return progress
+    }
     progress.distribution = .fillEqually
     progress.spacing = 6
     for index in 0..<4 {
@@ -166,6 +185,8 @@ final class SearchFiltersViewController: UIViewController {
 
   private func makeBody() -> UIStackView {
     let step = UILabel()
+    let isReplay = self.savedPlan != nil
+    step.isHidden = isReplay
     step.text = "STEP 1 / 4"
     step.font = searchFont("Bold", size: 12, style: .caption1)
     step.textColor = UIColor(named: "textTertiary")
@@ -174,7 +195,9 @@ final class SearchFiltersViewController: UIViewController {
 
     let radiusHeader = self.makeSectionHeader(
       title: "얼마나 멀리 가볼까요?",
-      hint: "현재 위치에서 탐색할 범위를 하나 선택해 주세요.",
+      hint: isReplay
+        ? "저장한 일정의 탐색 범위예요."
+        : "현재 위치에서 탐색할 범위를 하나 선택해 주세요.",
       badgeLabel: self.radiusSelectionLabel
     )
     self.radiusSlider.addTarget(
@@ -182,6 +205,9 @@ final class SearchFiltersViewController: UIViewController {
       action: #selector(self.radiusSliderDidChange),
       for: .valueChanged
     )
+    self.radiusSlider.isUserInteractionEnabled = !isReplay
+    self.radiusSlider.isHidden = isReplay && self.draft.radiusMeters == nil
+    if isReplay { self.radiusSlider.accessibilityTraits = .staticText }
 
     let divider = UIView()
     divider.backgroundColor = UIColor(named: "borderSubtle")
@@ -189,7 +215,9 @@ final class SearchFiltersViewController: UIViewController {
 
     let categoryHeader = self.makeSectionHeader(
       title: "어떤 곳에 가고 싶나요?",
-      hint: "가고 싶은 장소의 카테고리를 모두 골라주세요.",
+      hint: isReplay
+        ? "저장한 방문 경로의 카테고리예요."
+        : "가고 싶은 장소의 카테고리를 모두 골라주세요.",
       badgeLabel: self.categorySelectionLabel
     )
 
@@ -256,6 +284,7 @@ final class SearchFiltersViewController: UIViewController {
   private func makeCategoryGrid() -> UIStackView {
     self.categoryButtons = PlaceCategory.allCases.map { category in
       let button = SearchCategoryTile(category: category)
+      button.isUserInteractionEnabled = self.savedPlan == nil
       button.addTarget(self, action: #selector(self.categoryButtonDidTap(_:)), for: .touchUpInside)
       return button
     }
@@ -329,6 +358,8 @@ final class SearchFiltersViewController: UIViewController {
     if let radius = self.draft.radiusMeters {
       self.radiusSlider.selectRadius(radius)
       self.radiusSelectionLabel.text = "반경 \(radius / 1_000)km"
+    } else if self.savedPlan != nil {
+      self.radiusSelectionLabel.text = "거리 기록 없음"
     }
     let selectedCategories = self.draft.selectedCategories
     self.categorySelectionLabel.text = "\(selectedCategories.count)개 선택됨"
@@ -339,17 +370,20 @@ final class SearchFiltersViewController: UIViewController {
   }
 
   private func updateNextButton() {
-    self.nextButton.isEnabled = self.draft.origin != nil
-      && self.draft.radiusMeters != nil
-      && !self.draft.selectedCategories.isEmpty
+    self.nextButton.isEnabled = self.savedPlan != nil || (
+      self.draft.origin != nil && self.draft.radiusMeters != nil
+        && !self.draft.selectedCategories.isEmpty
+    )
   }
 
   @objc private func radiusSliderDidChange() {
+    guard self.savedPlan == nil else { return }
     self.draft.setRadius(self.radiusSlider.radius)
     self.updateSelection()
   }
 
   @objc private func categoryButtonDidTap(_ sender: SearchCategoryTile) {
+    guard self.savedPlan == nil else { return }
     var categories = self.draft.selectedCategories
     if let index = categories.firstIndex(of: sender.category) {
       categories.remove(at: index)
@@ -365,6 +399,16 @@ final class SearchFiltersViewController: UIViewController {
   private func updateLocation(_ state: PlanningLocationService.State) {
     self.locationStatusLabel.isHidden = true
     self.retryLocationButton.isHidden = true
+
+    if let plan = self.savedPlan, self.isCheckingReplayPermission {
+      switch state {
+      case .locating, .available:
+        self.showSavedGuidance(plan: plan)
+        return
+      case .awaitingAuthorization, .denied, .failed:
+        break
+      }
+    }
 
     switch state {
     case .awaitingAuthorization:
@@ -398,7 +442,7 @@ final class SearchFiltersViewController: UIViewController {
       && self.view.window != nil
       && !self.isOpeningSettings
       && !self.isMovingFromParent
-      && !self.isShowingRecommendations
+      && !self.isShowingNextScreen
   }
 
   private func showPermissionAlert() {
@@ -407,6 +451,7 @@ final class SearchFiltersViewController: UIViewController {
           let alert = SearchLocationPermissionAlert.make()
     else { return }
 
+    alert.isForRouteGuidance = self.savedPlan != nil
     alert.onSettings = { [weak self, weak alert] in
       self?.isOpeningSettings = true
       alert?.dismiss(animated: true) { [weak self] in
@@ -456,12 +501,37 @@ final class SearchFiltersViewController: UIViewController {
   }
 
   @objc private func nextButtonDidTap() {
+    if self.savedPlan != nil {
+      guard !self.isShowingNextScreen, self.presentedViewController == nil else { return }
+      self.isCheckingReplayPermission = true
+      self.locationService.activate()
+      return
+    }
     self.showRecommendations()
+  }
+
+  private func showSavedGuidance(plan: RoutePlan) {
+    guard !self.isShowingNextScreen,
+          let navigation = self.navigationController,
+          navigation.topViewController === self
+    else { return }
+
+    let storyboard = UIStoryboard(name: "RouteGuidance", bundle: nil)
+    guard let guidance = storyboard.instantiateInitialViewController()
+            as? RouteGuidanceViewController
+    else { return }
+
+    self.isShowingNextScreen = true
+    self.isCheckingReplayPermission = false
+    guidance.configure(plan: plan)
+    guidance.hidesBottomBarWhenPushed = true
+    navigation.setNavigationBarHidden(true, animated: false)
+    navigation.pushViewController(guidance, animated: true)
   }
 
   private func showRecommendations() {
     guard self.nextButton.isEnabled,
-          !self.isShowingRecommendations,
+          !self.isShowingNextScreen,
           !self.isMovingFromParent,
           let navigationController = self.navigationController,
           navigationController.topViewController === self
@@ -472,7 +542,7 @@ final class SearchFiltersViewController: UIViewController {
       as? RecommendationsViewController
     else { return }
 
-    self.isShowingRecommendations = true
+    self.isShowingNextScreen = true
     recommendations.draft = self.draft
     recommendations.onDraftChange = { [weak self] draft in
       self?.draft = draft
@@ -494,6 +564,7 @@ final class SearchLocationPermissionAlert: UIViewController {
   }
 
   var onSettings: (() -> Void)?
+  var isForRouteGuidance = false
 
   private let heading = UILabel()
   private let message = UILabel()
@@ -516,8 +587,9 @@ final class SearchLocationPermissionAlert: UIViewController {
     self.message.adjustsFontForContentSizeCategory = true
     self.message.numberOfLines = 0
     self.message.textColor = UIColor(named: "textPrimary")
+    let purpose = self.isForRouteGuidance ? "경로를 안내" : "주변 장소를 추천"
     self.setMessage("""
-      현재 위치 기준으로 주변 장소를 추천하려면 위치 권한이 필요해요.
+      현재 위치 기준으로 \(purpose)하려면 위치 권한이 필요해요.
       설정 > 귤렁뚱땅 > 위치에서 위치 접근을 허용해 주세요.
       """)
 
@@ -625,8 +697,9 @@ final class SearchLocationPermissionAlert: UIViewController {
 
   private func showDeviceLocationInstructions() {
     self.loadViewIfNeeded()
+    let purpose = self.isForRouteGuidance ? "경로를 안내" : "주변 장소를 추천"
     self.setMessage("""
-      현재 위치 기준으로 주변 장소를 추천하려면 위치 서비스가 필요해요.
+      현재 위치 기준으로 \(purpose)하려면 위치 서비스가 필요해요.
       설정 > 개인정보 보호 및 보안 > 위치 서비스에서 켜 주세요.
       """)
   }

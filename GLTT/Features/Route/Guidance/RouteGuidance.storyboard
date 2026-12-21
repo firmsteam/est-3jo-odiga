@@ -182,11 +182,20 @@
                                                             </userDefinedRuntimeAttribute>
                                                         </userDefinedRuntimeAttributes>
                                                     </view>
-                                                    <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-status" opaque="NO" userInteractionEnabled="NO" text="경로를 찾는 중입니다." textAlignment="natural" numberOfLines="0" hidden="YES">
+                                                    <stackView hidden="YES" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="eta-status-row">
                                                         <rect key="frame" x="0" y="150" width="311" height="0"/>
-                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
-                                                        <color key="textColor" name="routeTextSecondary"/>
-                                                    </label>
+                                                        <subviews>
+                                                            <activityIndicatorView hidden="YES" opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="1000" verticalHuggingPriority="750" hidesWhenStopped="YES" style="medium" translatesAutoresizingMaskIntoConstraints="NO" id="eta-loading-indicator">
+                                                                <rect key="frame" x="0" y="0" width="0" height="0"/>
+                                                                <color key="color" name="routeTextSecondary"/>
+                                                            </activityIndicatorView>
+                                                            <label contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="eta-status" opaque="NO" userInteractionEnabled="NO" text="경로를 찾는 중입니다." textAlignment="natural" numberOfLines="0">
+                                                                <rect key="frame" x="0" y="0" width="311" height="0"/>
+                                                                <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                                                <color key="textColor" name="routeTextSecondary"/>
+                                                            </label>
+                                                        </subviews>
+                                                    </stackView>
                                                 </subviews>
                                             </stackView>
                                         </subviews>
@@ -211,6 +220,8 @@
                                             <outlet property="arrivalLabel" destination="eta-arrival" id="outlet-eta-arrival"/>
                                             <outlet property="durationLabel" destination="eta-duration" id="outlet-eta-duration"/>
                                             <outlet property="statusLabel" destination="eta-status" id="outlet-eta-status"/>
+                                            <outlet property="statusRow" destination="eta-status-row" id="outlet-eta-status-row"/>
+                                            <outlet property="loadingIndicator" destination="eta-loading-indicator" id="outlet-eta-loading-indicator"/>
                                             <outletCollection property="timeCaptions" destination="eta-arrival-title" collectionClass="NSMutableArray" id="outlet-eta-arrival-title"/>
                                             <outletCollection property="timeCaptions" destination="eta-duration-title" collectionClass="NSMutableArray" id="outlet-eta-duration-title"/>
                                         </connections>

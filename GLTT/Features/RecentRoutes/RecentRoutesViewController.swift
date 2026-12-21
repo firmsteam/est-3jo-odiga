@@ -1,9 +1,6 @@
 import UIKit
 
 final class RecentRoutesViewController: UIViewController {
-  /// 경로 설정 화면에서 저장된 일정을 받을 준비가 되면 연결한다.
-  var onSelectRoute: ((RoutePlan) -> Void)?
-
   @IBOutlet private weak var editButton: UIButton!
   @IBOutlet private weak var countBadge: UILabel!
   @IBOutlet private weak var headingLabel: UILabel!
@@ -35,6 +32,7 @@ final class RecentRoutesViewController: UIViewController {
   private var selectedIDs: Set<UUID> = []
   private var isEditingRoutes = false
   private var loadTask: Task<Void, Never>?
+  private var previousNavigationBarHidden: Bool?
 
   private var canDeleteRoutes: Bool {
     self.activity == .idle && self.isEditingRoutes && !self.selectedIDs.isEmpty
@@ -47,6 +45,10 @@ final class RecentRoutesViewController: UIViewController {
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
+    if let wasHidden = self.previousNavigationBarHidden {
+      self.navigationController?.setNavigationBarHidden(wasHidden, animated: animated)
+      self.previousNavigationBarHidden = nil
+    }
     self.tabBarController?.setTabBarHidden(true, animated: false)
     if self.activity != .deleting {
       self.loadRoutes()
@@ -258,6 +260,36 @@ final class RecentRoutesViewController: UIViewController {
     self.tableView.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
   }
 
+  private func openSavedSearchFilters(plan: RoutePlan) {
+    guard self.presentedViewController == nil else { return }
+    if let navigation = self.navigationController, navigation.topViewController !== self {
+      return
+    }
+
+    let storyboard = UIStoryboard(name: "SearchFilters", bundle: nil)
+    guard let filters = storyboard.instantiateInitialViewController()
+            as? SearchFiltersViewController
+    else {
+      self.showError(String(localized: "저장한 탐색 조건을 열 수 없습니다."))
+      return
+    }
+
+    filters.configure(savedPlan: plan)
+    filters.hidesBottomBarWhenPushed = true
+    if let navigation = self.navigationController {
+      self.previousNavigationBarHidden = navigation.isNavigationBarHidden
+      navigation.pushViewController(filters, animated: true)
+    } else {
+      let navigation = UINavigationController(rootViewController: filters)
+      filters.navigationItem.leftBarButtonItem = UIBarButtonItem(
+        systemItem: .close,
+        primaryAction: UIAction { [weak navigation] _ in navigation?.dismiss(animated: true) }
+      )
+      navigation.modalPresentationStyle = .fullScreen
+      self.present(navigation, animated: true)
+    }
+  }
+
   @objc private func deleteDidTap() {
     guard self.canDeleteRoutes, self.presentedViewController == nil else { return }
     let selection = self.selectedIDs
@@ -317,7 +349,11 @@ private struct StoreUnavailable: Error {}
 
 private extension RecentRoutesViewController {
   func configureRouteTabs() {
-    let home = self.tabButton(title: "일정 생성", image: .homeRouteTab, selected: false)
+    let home = self.tabButton(
+      title: HomeViewController.recommendationTabTitle,
+      image: .homeRouteTab,
+      selected: false
+    )
     let recent = self.tabButton(title: "최근 경로", image: .homeRecentTab, selected: true)
     home.addTarget(self, action: #selector(self.homeTabDidTap), for: .touchUpInside)
     recent.addTarget(self, action: #selector(self.recentTabDidTap), for: .touchUpInside)
@@ -401,10 +437,8 @@ extension RecentRoutesViewController: UITableViewDelegate {
         self.selectedIDs.remove(route.id)
       }
       self.updateState()
-    } else if let onSelectRoute = self.onSelectRoute {
-      onSelectRoute(route.plan)
     } else {
-      self.showError(String(localized: "경로 설정 화면을 아직 사용할 수 없습니다."))
+      self.openSavedSearchFilters(plan: route.plan)
     }
   }
 }
