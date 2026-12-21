@@ -1,4 +1,5 @@
 import CoreLocation
+import Darwin
 import MapKit
 import UIKit
 
@@ -8,17 +9,12 @@ final class HomeViewController: UIViewController {
     case randomRecommendation
   }
 
-  private static let outsideJejuMessage = "장소 추천은 제주도에서 이용할 수 있어요."
-
   @IBOutlet private weak var themeButton: UIButton!
   @IBOutlet private weak var titleLabel: UILabel!
   @IBOutlet private weak var subtitleLabel: UILabel!
   @IBOutlet private weak var accentLabel: UILabel!
   @IBOutlet private weak var startButton: UIButton!
   @IBOutlet private weak var randomButton: UIButton!
-  @IBOutlet private weak var regionNotice: UIStackView!
-  @IBOutlet private weak var regionNoticeLabel: UILabel!
-  @IBOutlet private weak var locationRetryButton: UIButton!
 
   private let themeStore = ThemeStore()
   private let brandColor = UIColor(named: "brandPrimary") ?? .systemOrange
@@ -69,14 +65,6 @@ final class HomeViewController: UIViewController {
       startConfiguration,
       title: "직접 거리/카테고리 선택 할게요"
     )
-
-    var locationRetryConfiguration = UIButton.Configuration.plain()
-    locationRetryConfiguration.baseForegroundColor = UIColor(named: "textPrimary")
-    self.locationRetryButton.configuration = self.planningButtonConfiguration(
-      locationRetryConfiguration,
-      title: "위치 다시 확인"
-    )
-    self.updateRegionControls()
 
     NotificationCenter.default.addObserver(
       self,
@@ -271,8 +259,6 @@ final class HomeViewController: UIViewController {
       self?.handleLaunchLocation(state)
     }
     self.launchLocationService = service
-    self.regionNoticeLabel.text = Self.outsideJejuMessage
-    self.updateRegionControls()
     service.activate()
   }
 
@@ -285,7 +271,7 @@ final class HomeViewController: UIViewController {
       self.finishLaunchRegionCheck()
       self.showLaunchAlertsIfNeeded()
     case .failed:
-      self.finishLaunchRegionCheck(didFail: true)
+      self.finishLaunchRegionCheck()
     case .available(let coordinate):
       self.launchLocationService?.deactivate()
       self.launchLocationService = nil
@@ -304,7 +290,7 @@ final class HomeViewController: UIViewController {
 
     let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
     guard let request = MKReverseGeocodingRequest(location: location) else {
-      self.finishLaunchRegionCheck(didFail: true)
+      self.finishLaunchRegionCheck()
       return
     }
     request.preferredLocale = Locale(identifier: "ko_KR")
@@ -322,7 +308,7 @@ final class HomeViewController: UIViewController {
               fullAddress: address.fullAddress(includingRegion: false, singleLine: true)
             )
       else {
-        self.finishLaunchRegionCheck(didFail: true)
+        self.finishLaunchRegionCheck()
         return
       }
       self.applyLaunchRegion(isOutside: isOutside)
@@ -349,17 +335,10 @@ final class HomeViewController: UIViewController {
     self.launchLocationService = nil
     self.launchGeocodingRequest?.cancel()
     self.launchGeocodingRequest = nil
-    self.updateRegionControls()
   }
 
-  private func finishLaunchRegionCheck(didFail: Bool = false) {
+  private func finishLaunchRegionCheck() {
     self.didFinishLaunchRegionCheck = true
-    if didFail, self.isOutsideJeju {
-      self.regionNoticeLabel.text = """
-        \(Self.outsideJejuMessage)
-        현재 위치를 확인하지 못했어요. 다시 시도해 주세요.
-        """
-    }
     self.cancelLaunchRegionCheck()
   }
 
@@ -370,15 +349,6 @@ final class HomeViewController: UIViewController {
     }
     self.finishLaunchRegionCheck()
     self.showOutsideJejuAlertIfNeeded()
-  }
-
-  private func updateRegionControls() {
-    let canPlan = !self.isOutsideJeju && !self.isCheckingLaunchRegion
-    self.startButton.isEnabled = canPlan
-    self.randomButton.isEnabled = canPlan && self.locationService == nil
-    self.regionNotice.isHidden = !self.isOutsideJeju
-    self.locationRetryButton.isEnabled = !self.isCheckingLaunchRegion
-    self.locationRetryButton.configuration?.showsActivityIndicator = self.isCheckingLaunchRegion
   }
 
   private func showLaunchAlertsIfNeeded() {
@@ -398,24 +368,14 @@ final class HomeViewController: UIViewController {
           !self.didShowOutsideJejuAlert,
           self.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
           self.navigationController?.topViewController === self,
-          self.presentedViewController == nil
+          self.presentedViewController == nil,
+          let alert = self.storyboard?.instantiateViewController(
+            withIdentifier: "HomeRegionAlert"
+          )
     else { return }
 
-    let alert = UIAlertController(
-      title: "제주도에서만 사용 가능해요",
-      message: "제주도에서 다시 만나요",
-      preferredStyle: .alert
-    )
-    alert.addAction(UIAlertAction(title: "확인", style: .default))
     self.didShowOutsideJejuAlert = true
     self.present(alert, animated: true)
-  }
-
-  @IBAction private func locationRetryButtonDidTap(_ sender: UIButton) {
-    self.didFinishLaunchRegionCheck = false
-    self.isLaunchLocationDenied = false
-    self.didShowLaunchLocationPermissionAlert = false
-    self.checkLaunchRegion()
   }
 
   @IBAction private func randomButtonDidTap(_ sender: UIButton) {
@@ -423,20 +383,19 @@ final class HomeViewController: UIViewController {
   }
 
   private func requestRandomLocation() {
-    guard !self.isOutsideJeju,
-          !self.isCheckingLaunchRegion,
-          self.locationService == nil,
+    guard self.locationService == nil,
           self.view.window != nil,
           self.navigationController?.topViewController === self
     else { return }
 
+    self.cancelLaunchRegionCheck()
+    self.randomButton.isEnabled = false
     self.randomButton.configuration?.showsActivityIndicator = true
     let service = PlanningLocationService()
     service.onStateChange = { [weak self] state in
       self?.updateRandomLocation(state)
     }
     self.locationService = service
-    self.updateRegionControls()
     service.activate()
   }
 
@@ -463,9 +422,9 @@ final class HomeViewController: UIViewController {
   private func finishRandomLocationRequest() {
     self.locationService?.deactivate()
     self.locationService = nil
+    self.randomButton.isEnabled = true
     self.randomButton.configuration?.showsActivityIndicator = false
     self.randomButton.accessibilityValue = nil
-    self.updateRegionControls()
   }
 
   private func showLocationPermissionAlert(for source: LocationPermissionSource) {
@@ -546,9 +505,69 @@ final class HomeViewController: UIViewController {
   }
 
   func openSearchFilters(draft: PlanningDraft) {
-    guard !self.isOutsideJeju,
-          self.navigationController?.topViewController === self
-    else { return }
+    guard self.navigationController?.topViewController === self else { return }
     self.performSegue(withIdentifier: "showSearchFilters", sender: draft)
+  }
+}
+
+final class HomeRegionAlertViewController: UIViewController {
+  @IBOutlet private weak var panel: UIView!
+  @IBOutlet private weak var heading: UILabel!
+  @IBOutlet private weak var confirmButton: UIButton!
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    self.view.backgroundColor = UIColor(named: "overlayDim")
+    self.view.accessibilityViewIsModal = true
+
+    let glass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
+    let surfaceColor = UIColor(named: "backgroundSurface")
+    glass.contentView.backgroundColor = surfaceColor?.withAlphaComponent(0.60)
+    glass.layer.cornerRadius = 38
+    glass.layer.cornerCurve = .continuous
+    glass.clipsToBounds = true
+    self.panel.layer.shadowColor = UIColor.black.cgColor
+    self.panel.layer.shadowOpacity = 0.23
+    self.panel.layer.shadowRadius = 20
+    self.panel.layer.shadowOffset = CGSize(width: 0, height: 10)
+    glass.translatesAutoresizingMaskIntoConstraints = false
+    self.panel.insertSubview(glass, at: 0)
+    NSLayoutConstraint.activate([
+      glass.topAnchor.constraint(equalTo: self.panel.topAnchor),
+      glass.bottomAnchor.constraint(equalTo: self.panel.bottomAnchor),
+      glass.leadingAnchor.constraint(equalTo: self.panel.leadingAnchor),
+      glass.trailingAnchor.constraint(equalTo: self.panel.trailingAnchor),
+    ])
+
+    let font = UIFont(name: "AppleSDGothicNeo-Bold", size: 17)
+      ?? .systemFont(ofSize: 17, weight: .bold)
+    self.heading.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: font)
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = .center
+    paragraph.lineSpacing = 4
+    self.heading.attributedText = NSAttributedString(
+      string: self.heading.text ?? "",
+      attributes: [.paragraphStyle: paragraph]
+    )
+    self.heading.accessibilityTraits.insert(.header)
+
+    var configuration = UIButton.Configuration.filled()
+    configuration.title = self.confirmButton.title(for: .normal)
+    configuration.cornerStyle = .capsule
+    configuration.baseBackgroundColor = UIColor(named: "brandPrimary")
+    configuration.baseForegroundColor = UIColor(named: "textOnBrand")
+    configuration.contentInsets = .init(top: 10, leading: 8, bottom: 10, trailing: 8)
+    configuration.titleTextAttributesTransformer = .init { attributes in
+      var updated = attributes
+      let font = UIFont(name: "AppleSDGothicNeo-ExtraBold", size: 15)
+        ?? .systemFont(ofSize: 15, weight: .heavy)
+      updated.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: font)
+      return updated
+    }
+    self.confirmButton.configuration = configuration
+  }
+
+  @IBAction private func confirmButtonDidTap(_ sender: UIButton) {
+    exit(EXIT_SUCCESS)
   }
 }
