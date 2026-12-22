@@ -1,0 +1,549 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25509" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="Y6W-OH-hqX">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <customFonts key="customFonts">
+        <array key="Jua-Regular.ttf">
+            <string>Jua-Regular</string>
+        </array>
+    </customFonts>
+    <scenes>
+        <!--Route Setup View Controller-->
+        <scene sceneID="s0d-6b-0kx">
+            <objects>
+                <viewController id="Y6W-OH-hqX" customClass="RouteSetupViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="5EZ-qb-Rvc">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <tableView clipsSubviews="YES" contentMode="scaleToFill" dataMode="prototypes" style="plain" separatorStyle="none" allowsSelection="NO" rowHeight="-1" estimatedRowHeight="78" sectionHeaderHeight="22" sectionFooterHeight="22" translatesAutoresizingMaskIntoConstraints="NO" id="setup-table" userLabel="경로 설정 콘텐츠">
+                                <rect key="frame" x="0.0" y="103" width="393" height="647"/>
+                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <view key="tableHeaderView" contentMode="scaleToFill" id="setup-header" userLabel="이동 수단과 방문 순서" customClass="RouteSetupHeader" customModule="GLTT" customModuleProvider="target">
+                                    <rect key="frame" x="0.0" y="0.0" width="393" height="370"/>
+                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
+                                    <subviews>
+                                        <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="progress" userLabel="4단계 진행 표시">
+                                            <rect key="frame" x="24" y="14" width="345" height="4"/>
+                                            <subviews>
+                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-1" userLabel="1단계">
+                                                    <rect key="frame" x="0.0" y="0.0" width="81.666666666666671" height="4"/>
+                                                    <color key="backgroundColor" name="brandPrimary"/>
+                                                    <userDefinedRuntimeAttributes>
+                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                            <real key="value" value="2"/>
+                                                        </userDefinedRuntimeAttribute>
+                                                    </userDefinedRuntimeAttributes>
+                                                </view>
+                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-2" userLabel="2단계">
+                                                    <rect key="frame" x="87.666666666666686" y="0.0" width="82" height="4"/>
+                                                    <color key="backgroundColor" name="brandPrimary"/>
+                                                    <userDefinedRuntimeAttributes>
+                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                            <real key="value" value="2"/>
+                                                        </userDefinedRuntimeAttribute>
+                                                    </userDefinedRuntimeAttributes>
+                                                </view>
+                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-3" userLabel="3단계">
+                                                    <rect key="frame" x="175.66666666666666" y="0.0" width="81.666666666666657" height="4"/>
+                                                    <color key="backgroundColor" name="brandPrimary"/>
+                                                    <userDefinedRuntimeAttributes>
+                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                            <real key="value" value="2"/>
+                                                        </userDefinedRuntimeAttribute>
+                                                    </userDefinedRuntimeAttributes>
+                                                </view>
+                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-4" userLabel="4단계">
+                                                    <rect key="frame" x="263.33333333333331" y="0.0" width="81.666666666666686" height="4"/>
+                                                    <color key="backgroundColor" name="brandPrimary"/>
+                                                    <userDefinedRuntimeAttributes>
+                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                            <real key="value" value="2"/>
+                                                        </userDefinedRuntimeAttribute>
+                                                    </userDefinedRuntimeAttributes>
+                                                </view>
+                                            </subviews>
+                                            <constraints>
+                                                <constraint firstAttribute="height" constant="4" id="progress-height"/>
+                                            </constraints>
+                                        </stackView>
+                                        <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="24" translatesAutoresizingMaskIntoConstraints="NO" id="header-content" userLabel="이동 수단 및 방문 안내">
+                                            <rect key="frame" x="20" y="34" width="353" height="316"/>
+                                            <subviews>
+                                                <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="20" translatesAutoresizingMaskIntoConstraints="NO" id="transport-content" userLabel="이동 수단 영역">
+                                                    <rect key="frame" x="0.0" y="0.0" width="353" height="213"/>
+                                                    <subviews>
+                                                        <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="transport-intro" userLabel="이동 수단 설명">
+                                                            <rect key="frame" x="0.0" y="0.0" width="353" height="79"/>
+                                                            <subviews>
+                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" ambiguous="YES" text="STEP 4 / 4" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="step-label">
+                                                                    <rect key="frame" x="0.0" y="0.0" width="353" height="19"/>
+                                                                    <accessibility key="accessibilityConfiguration" label="전체 4단계 중 4단계"/>
+                                                                    <constraints>
+                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="16" id="step-label-height"/>
+                                                                    </constraints>
+                                                                    <fontDescription key="fontDescription" name="AppleSDGothicNeo-Bold" family="Apple SD Gothic Neo" pointSize="12"/>
+                                                                    <color key="textColor" name="textTertiary"/>
+                                                                </label>
+                                                                <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="2" translatesAutoresizingMaskIntoConstraints="NO" id="transport-prompt" userLabel="이동 수단 제목과 도움말">
+                                                                    <rect key="frame" x="0.0" y="25" width="353" height="54"/>
+                                                                    <subviews>
+                                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" ambiguous="YES" text="어떤 이동 수단으로 갈까요?" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="transport-title">
+                                                                            <rect key="frame" x="0.0" y="0.0" width="353" height="30"/>
+                                                                            <constraints>
+                                                                                <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="30" id="transport-title-height"/>
+                                                                            </constraints>
+                                                                            <fontDescription key="fontDescription" name="Jua-Regular" family="Jua" pointSize="22"/>
+                                                                            <color key="textColor" name="textPrimary"/>
+                                                                        </label>
+                                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" ambiguous="YES" text="선택한 이동 수단에 맞춰 경로와 소요 시간을 안내해요." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="transport-hint">
+                                                                            <rect key="frame" x="0.0" y="32" width="353" height="22"/>
+                                                                            <constraints>
+                                                                                <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="transport-hint-height"/>
+                                                                            </constraints>
+                                                                            <fontDescription key="fontDescription" name="AppleSDGothicNeo-SemiBold" family="Apple SD Gothic Neo" pointSize="14"/>
+                                                                            <color key="textColor" name="textSecondary"/>
+                                                                        </label>
+                                                                    </subviews>
+                                                                </stackView>
+                                                            </subviews>
+                                                        </stackView>
+                                                        <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" distribution="fillEqually" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="transport-tiles" userLabel="이동 수단 카드">
+                                                            <rect key="frame" x="0.0" y="99" width="353" height="114"/>
+                                                            <subviews>
+                                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="walking" userLabel="도보 카드" customClass="RouteSetupTransportTile" customModule="GLTT" customModuleProvider="target">
+                                                                    <rect key="frame" x="0.0" y="0.0" width="111" height="114"/>
+                                                                    <subviews>
+                                                                        <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="walking-content" userLabel="도보 아이콘과 이름">
+                                                                            <rect key="frame" x="8" y="22" width="95" height="70"/>
+                                                                            <subviews>
+                                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="🚶🏻" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="walking-icon">
+                                                                                    <rect key="frame" x="0.0" y="0.0" width="95" height="40"/>
+                                                                                    <constraints>
+                                                                                        <constraint firstAttribute="height" constant="40" id="walking-icon-height"/>
+                                                                                    </constraints>
+                                                                                    <fontDescription key="fontDescription" type="system" pointSize="40"/>
+                                                                                </label>
+                                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="도보" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="walking-title">
+                                                                                    <rect key="frame" x="0.0" y="48" width="95" height="22"/>
+                                                                                    <constraints>
+                                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="walking-title-height"/>
+                                                                                    </constraints>
+                                                                                    <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="15"/>
+                                                                                    <color key="textColor" name="textPrimary"/>
+                                                                                </label>
+                                                                            </subviews>
+                                                                        </stackView>
+                                                                        <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="walking-button" userLabel="도보 선택">
+                                                                            <rect key="frame" x="0.0" y="0.0" width="111" height="114"/>
+                                                                            <accessibility key="accessibilityConfiguration" label="도보"/>
+                                                                            <connections>
+                                                                                <action selector="transportButtonDidTap:" destination="setup-header" eventType="touchUpInside" id="action-walking"/>
+                                                                            </connections>
+                                                                        </button>
+                                                                    </subviews>
+                                                                    <color key="backgroundColor" name="backgroundSurface"/>
+                                                                    <constraints>
+                                                                        <constraint firstItem="walking-button" firstAttribute="bottom" secondItem="walking" secondAttribute="bottom" id="walking-button-bottom-to-walking"/>
+                                                                        <constraint firstItem="walking-button" firstAttribute="leading" secondItem="walking" secondAttribute="leading" id="walking-button-leading-to-walking"/>
+                                                                        <constraint firstItem="walking-button" firstAttribute="top" secondItem="walking" secondAttribute="top" id="walking-button-top-to-walking"/>
+                                                                        <constraint firstItem="walking-button" firstAttribute="trailing" secondItem="walking" secondAttribute="trailing" id="walking-button-trailing-to-walking"/>
+                                                                        <constraint firstItem="walking-content" firstAttribute="centerY" secondItem="walking" secondAttribute="centerY" id="walking-content-centerY-to-walking"/>
+                                                                        <constraint firstItem="walking-content" firstAttribute="leading" secondItem="walking" secondAttribute="leading" constant="8" id="walking-content-leading-to-walking"/>
+                                                                        <constraint firstItem="walking-content" firstAttribute="top" relation="greaterThanOrEqual" secondItem="walking" secondAttribute="top" constant="12" id="walking-content-top-to-walking"/>
+                                                                        <constraint firstItem="walking-content" firstAttribute="trailing" secondItem="walking" secondAttribute="trailing" constant="-8" id="walking-content-trailing-to-walking"/>
+                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="114" id="walking-height"/>
+                                                                    </constraints>
+                                                                    <userDefinedRuntimeAttributes>
+                                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                                            <real key="value" value="24"/>
+                                                                        </userDefinedRuntimeAttribute>
+                                                                    </userDefinedRuntimeAttributes>
+                                                                    <connections>
+                                                                        <outlet property="button" destination="walking-button" id="outlet-walking-button"/>
+                                                                        <outlet property="nameLabel" destination="walking-title" id="outlet-walking-title"/>
+                                                                    </connections>
+                                                                </view>
+                                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="bus" userLabel="버스 카드" customClass="RouteSetupTransportTile" customModule="GLTT" customModuleProvider="target">
+                                                                    <rect key="frame" x="121" y="0.0" width="111" height="114"/>
+                                                                    <subviews>
+                                                                        <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="bus-content" userLabel="버스 아이콘과 이름">
+                                                                            <rect key="frame" x="8" y="22" width="95" height="70"/>
+                                                                            <subviews>
+                                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="🚌" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="bus-icon">
+                                                                                    <rect key="frame" x="0.0" y="0.0" width="95" height="40"/>
+                                                                                    <constraints>
+                                                                                        <constraint firstAttribute="height" constant="40" id="bus-icon-height"/>
+                                                                                    </constraints>
+                                                                                    <fontDescription key="fontDescription" type="system" pointSize="40"/>
+                                                                                </label>
+                                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="버스" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="bus-title">
+                                                                                    <rect key="frame" x="0.0" y="48" width="95" height="22"/>
+                                                                                    <constraints>
+                                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="bus-title-height"/>
+                                                                                    </constraints>
+                                                                                    <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="15"/>
+                                                                                    <color key="textColor" name="textPrimary"/>
+                                                                                </label>
+                                                                            </subviews>
+                                                                        </stackView>
+                                                                        <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="bus-button" userLabel="버스 선택">
+                                                                            <rect key="frame" x="0.0" y="0.0" width="111" height="114"/>
+                                                                            <accessibility key="accessibilityConfiguration" label="버스"/>
+                                                                            <connections>
+                                                                                <action selector="transportButtonDidTap:" destination="setup-header" eventType="touchUpInside" id="action-bus"/>
+                                                                            </connections>
+                                                                        </button>
+                                                                    </subviews>
+                                                                    <color key="backgroundColor" name="backgroundSurface"/>
+                                                                    <constraints>
+                                                                        <constraint firstItem="bus-button" firstAttribute="bottom" secondItem="bus" secondAttribute="bottom" id="bus-button-bottom-to-bus"/>
+                                                                        <constraint firstItem="bus-button" firstAttribute="leading" secondItem="bus" secondAttribute="leading" id="bus-button-leading-to-bus"/>
+                                                                        <constraint firstItem="bus-button" firstAttribute="top" secondItem="bus" secondAttribute="top" id="bus-button-top-to-bus"/>
+                                                                        <constraint firstItem="bus-button" firstAttribute="trailing" secondItem="bus" secondAttribute="trailing" id="bus-button-trailing-to-bus"/>
+                                                                        <constraint firstItem="bus-content" firstAttribute="centerY" secondItem="bus" secondAttribute="centerY" id="bus-content-centerY-to-bus"/>
+                                                                        <constraint firstItem="bus-content" firstAttribute="leading" secondItem="bus" secondAttribute="leading" constant="8" id="bus-content-leading-to-bus"/>
+                                                                        <constraint firstItem="bus-content" firstAttribute="top" relation="greaterThanOrEqual" secondItem="bus" secondAttribute="top" constant="12" id="bus-content-top-to-bus"/>
+                                                                        <constraint firstItem="bus-content" firstAttribute="trailing" secondItem="bus" secondAttribute="trailing" constant="-8" id="bus-content-trailing-to-bus"/>
+                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="114" id="bus-height"/>
+                                                                    </constraints>
+                                                                    <userDefinedRuntimeAttributes>
+                                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                                            <real key="value" value="24"/>
+                                                                        </userDefinedRuntimeAttribute>
+                                                                    </userDefinedRuntimeAttributes>
+                                                                    <connections>
+                                                                        <outlet property="button" destination="bus-button" id="outlet-bus-button"/>
+                                                                        <outlet property="nameLabel" destination="bus-title" id="outlet-bus-title"/>
+                                                                    </connections>
+                                                                </view>
+                                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="automobile" userLabel="자동차 카드" customClass="RouteSetupTransportTile" customModule="GLTT" customModuleProvider="target">
+                                                                    <rect key="frame" x="242" y="0.0" width="111" height="114"/>
+                                                                    <subviews>
+                                                                        <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="automobile-content" userLabel="자동차 아이콘과 이름">
+                                                                            <rect key="frame" x="8" y="22" width="95" height="70"/>
+                                                                            <subviews>
+                                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="🚙" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="automobile-icon">
+                                                                                    <rect key="frame" x="0.0" y="0.0" width="95" height="40"/>
+                                                                                    <constraints>
+                                                                                        <constraint firstAttribute="height" constant="40" id="automobile-icon-height"/>
+                                                                                    </constraints>
+                                                                                    <fontDescription key="fontDescription" type="system" pointSize="40"/>
+                                                                                </label>
+                                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="자동차" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="automobile-title">
+                                                                                    <rect key="frame" x="0.0" y="48" width="95" height="22"/>
+                                                                                    <constraints>
+                                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="automobile-title-height"/>
+                                                                                    </constraints>
+                                                                                    <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="15"/>
+                                                                                    <color key="textColor" name="textPrimary"/>
+                                                                                </label>
+                                                                            </subviews>
+                                                                        </stackView>
+                                                                        <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="automobile-button" userLabel="자동차 선택">
+                                                                            <rect key="frame" x="0.0" y="0.0" width="111" height="114"/>
+                                                                            <accessibility key="accessibilityConfiguration" label="자동차"/>
+                                                                            <connections>
+                                                                                <action selector="transportButtonDidTap:" destination="setup-header" eventType="touchUpInside" id="action-automobile"/>
+                                                                            </connections>
+                                                                        </button>
+                                                                    </subviews>
+                                                                    <color key="backgroundColor" name="backgroundSurface"/>
+                                                                    <constraints>
+                                                                        <constraint firstItem="automobile-button" firstAttribute="bottom" secondItem="automobile" secondAttribute="bottom" id="automobile-button-bottom-to-automobile"/>
+                                                                        <constraint firstItem="automobile-button" firstAttribute="leading" secondItem="automobile" secondAttribute="leading" id="automobile-button-leading-to-automobile"/>
+                                                                        <constraint firstItem="automobile-button" firstAttribute="top" secondItem="automobile" secondAttribute="top" id="automobile-button-top-to-automobile"/>
+                                                                        <constraint firstItem="automobile-button" firstAttribute="trailing" secondItem="automobile" secondAttribute="trailing" id="automobile-button-trailing-to-automobile"/>
+                                                                        <constraint firstItem="automobile-content" firstAttribute="centerY" secondItem="automobile" secondAttribute="centerY" id="automobile-content-centerY-to-automobile"/>
+                                                                        <constraint firstItem="automobile-content" firstAttribute="leading" secondItem="automobile" secondAttribute="leading" constant="8" id="automobile-content-leading-to-automobile"/>
+                                                                        <constraint firstItem="automobile-content" firstAttribute="top" relation="greaterThanOrEqual" secondItem="automobile" secondAttribute="top" constant="12" id="automobile-content-top-to-automobile"/>
+                                                                        <constraint firstItem="automobile-content" firstAttribute="trailing" secondItem="automobile" secondAttribute="trailing" constant="-8" id="automobile-content-trailing-to-automobile"/>
+                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="114" id="automobile-height"/>
+                                                                    </constraints>
+                                                                    <userDefinedRuntimeAttributes>
+                                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                                            <real key="value" value="24"/>
+                                                                        </userDefinedRuntimeAttribute>
+                                                                    </userDefinedRuntimeAttributes>
+                                                                    <connections>
+                                                                        <outlet property="button" destination="automobile-button" id="outlet-automobile-button"/>
+                                                                        <outlet property="nameLabel" destination="automobile-title" id="outlet-automobile-title"/>
+                                                                    </connections>
+                                                                </view>
+                                                            </subviews>
+                                                        </stackView>
+                                                    </subviews>
+                                                </stackView>
+                                                <view contentMode="scaleToFill" ambiguous="YES" translatesAutoresizingMaskIntoConstraints="NO" id="setup-divider" userLabel="구분선">
+                                                    <rect key="frame" x="0.0" y="237" width="353" height="1"/>
+                                                    <color key="backgroundColor" name="borderSubtle"/>
+                                                    <constraints>
+                                                        <constraint firstAttribute="height" constant="1" id="setup-divider-height"/>
+                                                    </constraints>
+                                                </view>
+                                                <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="2" translatesAutoresizingMaskIntoConstraints="NO" id="order-intro" userLabel="방문 순서 영역">
+                                                    <rect key="frame" x="0.0" y="262" width="353" height="54"/>
+                                                    <subviews>
+                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" ambiguous="YES" text="방문 순서" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="order-title">
+                                                            <rect key="frame" x="0.0" y="0.0" width="353" height="30"/>
+                                                            <constraints>
+                                                                <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="30" id="order-title-height"/>
+                                                            </constraints>
+                                                            <fontDescription key="fontDescription" name="Jua-Regular" family="Jua" pointSize="22"/>
+                                                            <color key="textColor" name="textPrimary"/>
+                                                        </label>
+                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" ambiguous="YES" text="확정한 방문지가 없어요." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="order-hint">
+                                                            <rect key="frame" x="0.0" y="32" width="353" height="22"/>
+                                                            <constraints>
+                                                                <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="order-hint-height"/>
+                                                            </constraints>
+                                                            <fontDescription key="fontDescription" name="AppleSDGothicNeo-SemiBold" family="Apple SD Gothic Neo" pointSize="14"/>
+                                                            <color key="textColor" name="textSecondary"/>
+                                                        </label>
+                                                    </subviews>
+                                                </stackView>
+                                            </subviews>
+                                        </stackView>
+                                    </subviews>
+                                    <constraints>
+                                        <constraint firstItem="header-content" firstAttribute="bottom" secondItem="setup-header" secondAttribute="bottom" constant="-20" id="header-content-bottom-to-setup-header"/>
+                                        <constraint firstItem="header-content" firstAttribute="leading" secondItem="setup-header" secondAttribute="leading" constant="20" id="header-content-leading-to-setup-header"/>
+                                        <constraint firstItem="header-content" firstAttribute="top" secondItem="progress" secondAttribute="bottom" constant="16" id="header-content-top-to-progress"/>
+                                        <constraint firstItem="header-content" firstAttribute="trailing" secondItem="setup-header" secondAttribute="trailing" constant="-20" id="header-content-trailing-to-setup-header"/>
+                                        <constraint firstItem="progress" firstAttribute="leading" secondItem="setup-header" secondAttribute="leading" constant="24" id="progress-leading-to-setup-header"/>
+                                        <constraint firstItem="progress" firstAttribute="top" secondItem="setup-header" secondAttribute="top" constant="14" id="progress-top-to-setup-header"/>
+                                        <constraint firstItem="progress" firstAttribute="trailing" secondItem="setup-header" secondAttribute="trailing" constant="-24" id="progress-trailing-to-setup-header"/>
+                                    </constraints>
+                                    <connections>
+                                        <outlet property="automobileTile" destination="automobile" id="outlet-automobile"/>
+                                        <outlet property="busTile" destination="bus" id="outlet-bus"/>
+                                        <outlet property="orderHintLabel" destination="order-hint" id="outlet-order-hint"/>
+                                        <outlet property="orderTitleLabel" destination="order-title" id="outlet-order-title"/>
+                                        <outlet property="stepLabel" destination="step-label" id="outlet-step-label"/>
+                                        <outlet property="transportHintLabel" destination="transport-hint" id="outlet-transport-hint"/>
+                                        <outlet property="transportTitleLabel" destination="transport-title" id="outlet-transport-title"/>
+                                        <outlet property="walkingTile" destination="walking" id="outlet-walking"/>
+                                    </connections>
+                                </view>
+                                <prototypes>
+                                    <tableViewCell contentMode="scaleToFill" selectionStyle="none" indentationWidth="10" reuseIdentifier="RouteSetupStopCell" rowHeight="78" id="stop-cell" userLabel="방문지 행" customClass="RouteSetupStopCell" customModule="GLTT" customModuleProvider="target">
+                                        <rect key="frame" x="0.0" y="420.33333396911621" width="393" height="78"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" contentMode="center" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="stop-cell" id="stop-content">
+                                            <rect key="frame" x="0.0" y="0.0" width="393" height="78"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                            <subviews>
+                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="stop-card" userLabel="방문지 카드">
+                                                    <rect key="frame" x="20" y="0.0" width="353" height="68"/>
+                                                    <subviews>
+                                                        <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="stop-row" userLabel="방문지 정보">
+                                                            <rect key="frame" x="17" y="13" width="319" height="42"/>
+                                                            <subviews>
+                                                                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="stop-badge" userLabel="방문 순서 번호 배지">
+                                                                    <rect key="frame" x="0.0" y="7" width="28" height="28"/>
+                                                                    <subviews>
+                                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="stop-number">
+                                                                            <rect key="frame" x="0.0" y="0.0" width="28" height="28"/>
+                                                                            <fontDescription key="fontDescription" name="AppleSDGothicNeo-Bold" family="Apple SD Gothic Neo" pointSize="12"/>
+                                                                            <color key="textColor" name="textOnInverse"/>
+                                                                        </label>
+                                                                    </subviews>
+                                                                    <color key="backgroundColor" name="backgroundInverse"/>
+                                                                    <constraints>
+                                                                        <constraint firstAttribute="height" constant="28" id="stop-badge-height"/>
+                                                                        <constraint firstAttribute="width" constant="28" id="stop-badge-width"/>
+                                                                        <constraint firstItem="stop-number" firstAttribute="bottom" secondItem="stop-badge" secondAttribute="bottom" id="stop-number-bottom"/>
+                                                                        <constraint firstItem="stop-number" firstAttribute="leading" secondItem="stop-badge" secondAttribute="leading" id="stop-number-leading"/>
+                                                                        <constraint firstItem="stop-number" firstAttribute="top" secondItem="stop-badge" secondAttribute="top" id="stop-number-top"/>
+                                                                        <constraint firstItem="stop-number" firstAttribute="trailing" secondItem="stop-badge" secondAttribute="trailing" id="stop-number-trailing"/>
+                                                                    </constraints>
+                                                                    <userDefinedRuntimeAttributes>
+                                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                                            <real key="value" value="14"/>
+                                                                        </userDefinedRuntimeAttribute>
+                                                                    </userDefinedRuntimeAttributes>
+                                                                </view>
+                                                                <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="2" translatesAutoresizingMaskIntoConstraints="NO" id="stop-text" userLabel="장소명과 거리">
+                                                                    <rect key="frame" x="40" y="0.0" width="243" height="42"/>
+                                                                    <subviews>
+                                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="stop-name">
+                                                                            <rect key="frame" x="0.0" y="0.0" width="243" height="24"/>
+                                                                            <constraints>
+                                                                                <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="24" id="stop-name-height"/>
+                                                                            </constraints>
+                                                                            <fontDescription key="fontDescription" name="AppleSDGothicNeo-SemiBold" family="Apple SD Gothic Neo" pointSize="17"/>
+                                                                            <color key="textColor" name="textPrimary"/>
+                                                                        </label>
+                                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="stop-detail">
+                                                                            <rect key="frame" x="0.0" y="26" width="243" height="16"/>
+                                                                            <constraints>
+                                                                                <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="16" id="stop-detail-height"/>
+                                                                            </constraints>
+                                                                            <fontDescription key="fontDescription" name="AppleSDGothicNeo-Regular" family="Apple SD Gothic Neo" pointSize="12"/>
+                                                                            <color key="textColor" name="textTertiary"/>
+                                                                        </label>
+                                                                    </subviews>
+                                                                </stackView>
+                                                                <imageView userInteractionEnabled="NO" contentMode="center" image="RouteSetupDragHandle" translatesAutoresizingMaskIntoConstraints="NO" id="stop-handle" userLabel="순서 변경 핸들">
+                                                                    <rect key="frame" x="295" y="9" width="24" height="24"/>
+                                                                    <color key="tintColor" name="textTertiary"/>
+                                                                    <constraints>
+                                                                        <constraint firstAttribute="height" constant="24" id="stop-handle-height"/>
+                                                                        <constraint firstAttribute="width" constant="24" id="stop-handle-width"/>
+                                                                    </constraints>
+                                                                </imageView>
+                                                            </subviews>
+                                                        </stackView>
+                                                    </subviews>
+                                                    <color key="backgroundColor" name="backgroundSurface"/>
+                                                    <constraints>
+                                                        <constraint firstItem="stop-row" firstAttribute="bottom" secondItem="stop-card" secondAttribute="bottom" constant="-13" id="stop-row-bottom-to-stop-card"/>
+                                                        <constraint firstItem="stop-row" firstAttribute="leading" secondItem="stop-card" secondAttribute="leading" constant="17" id="stop-row-leading-to-stop-card"/>
+                                                        <constraint firstItem="stop-row" firstAttribute="top" secondItem="stop-card" secondAttribute="top" constant="13" id="stop-row-top-to-stop-card"/>
+                                                        <constraint firstItem="stop-row" firstAttribute="trailing" secondItem="stop-card" secondAttribute="trailing" constant="-17" id="stop-row-trailing-to-stop-card"/>
+                                                    </constraints>
+                                                    <userDefinedRuntimeAttributes>
+                                                        <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                            <real key="value" value="20"/>
+                                                        </userDefinedRuntimeAttribute>
+                                                    </userDefinedRuntimeAttributes>
+                                                </view>
+                                            </subviews>
+                                            <constraints>
+                                                <constraint firstItem="stop-card" firstAttribute="bottom" secondItem="stop-content" secondAttribute="bottom" constant="-10" id="stop-card-bottom-to-stop-content"/>
+                                                <constraint firstItem="stop-card" firstAttribute="leading" secondItem="stop-content" secondAttribute="leading" constant="20" id="stop-card-leading-to-stop-content"/>
+                                                <constraint firstItem="stop-card" firstAttribute="top" secondItem="stop-content" secondAttribute="top" id="stop-card-top-to-stop-content"/>
+                                                <constraint firstItem="stop-card" firstAttribute="trailing" secondItem="stop-content" secondAttribute="trailing" constant="-20" id="stop-card-trailing-to-stop-content"/>
+                                            </constraints>
+                                        </tableViewCellContentView>
+                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <connections>
+                                            <outlet property="card" destination="stop-card" id="outlet-stop-card"/>
+                                            <outlet property="detailLabel" destination="stop-detail" id="outlet-stop-detail"/>
+                                            <outlet property="dragHandle" destination="stop-handle" id="outlet-stop-handle"/>
+                                            <outlet property="nameLabel" destination="stop-name" id="outlet-stop-name"/>
+                                            <outlet property="order" destination="stop-number" id="outlet-stop-number"/>
+                                        </connections>
+                                    </tableViewCell>
+                                </prototypes>
+                                <connections>
+                                    <outlet property="dataSource" destination="Y6W-OH-hqX" id="outlet-table-data-source"/>
+                                </connections>
+                            </tableView>
+                            <navigationBar contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="QYp-Yr-Ubk">
+                                <rect key="frame" x="0.0" y="59" width="393" height="44"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="44" id="setup-bar-height"/>
+                                </constraints>
+                                <items>
+                                    <navigationItem title="경로 설정" largeTitleDisplayMode="never" id="n2i-21-s1c"/>
+                                </items>
+                            </navigationBar>
+                            <button opaque="NO" contentMode="scaleToFill" enabled="NO" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="2OT-5n-FPK">
+                                <rect key="frame" x="20" y="762" width="353" height="56"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="56" id="fc3-0j-IMn"/>
+                                </constraints>
+                                <buttonConfiguration key="configuration" style="filled" title="안내 시작" cornerStyle="capsule">
+                                    <fontDescription key="titleFontDescription" type="boldSystem" pointSize="16"/>
+                                    <color key="baseForegroundColor" name="textOnBrand"/>
+                                    <color key="baseBackgroundColor" name="brandPrimary"/>
+                                </buttonConfiguration>
+                                <connections>
+                                    <action selector="startGuidanceButtonDidTap" destination="Y6W-OH-hqX" eventType="touchUpInside" id="route-setup-start-action"/>
+                                </connections>
+                            </button>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="setup-back" userLabel="뒤로 가기">
+                                <rect key="frame" x="20" y="59" width="44" height="44"/>
+                                <accessibility key="accessibilityConfiguration" label="뒤로 가기"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="44" id="setup-back-height"/>
+                                    <constraint firstAttribute="width" constant="44" id="setup-back-width"/>
+                                </constraints>
+                                <buttonConfiguration key="configuration" style="plain" image="SearchFiltersBack"/>
+                                <connections>
+                                    <action selector="backButtonDidTap" destination="Y6W-OH-hqX" eventType="touchUpInside" id="action-setup-back"/>
+                                </connections>
+                            </button>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="vDu-zF-Fre"/>
+                        <color key="backgroundColor" name="backgroundCanvas"/>
+                        <constraints>
+                            <constraint firstItem="vDu-zF-Fre" firstAttribute="trailing" secondItem="2OT-5n-FPK" secondAttribute="trailing" constant="20" id="LTf-iu-i7H"/>
+                            <constraint firstItem="2OT-5n-FPK" firstAttribute="bottom" secondItem="vDu-zF-Fre" secondAttribute="bottom" id="azf-gX-Xaz"/>
+                            <constraint firstItem="2OT-5n-FPK" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" constant="20" id="eWC-gP-sXz"/>
+                            <constraint firstItem="setup-back" firstAttribute="centerY" secondItem="QYp-Yr-Ubk" secondAttribute="centerY" id="setup-back-centerY-to-QYp-Yr-Ubk"/>
+                            <constraint firstItem="setup-back" firstAttribute="leading" secondItem="QYp-Yr-Ubk" secondAttribute="leading" constant="20" id="setup-back-leading-to-QYp-Yr-Ubk"/>
+                            <constraint firstItem="QYp-Yr-Ubk" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" id="setup-bar-leading"/>
+                            <constraint firstItem="QYp-Yr-Ubk" firstAttribute="top" secondItem="vDu-zF-Fre" secondAttribute="top" id="setup-bar-top"/>
+                            <constraint firstItem="QYp-Yr-Ubk" firstAttribute="trailing" secondItem="vDu-zF-Fre" secondAttribute="trailing" id="setup-bar-trailing"/>
+                            <constraint firstItem="setup-table" firstAttribute="bottom" secondItem="2OT-5n-FPK" secondAttribute="top" constant="-12" id="setup-table-bottom-to-2OT-5n-FPK"/>
+                            <constraint firstItem="setup-table" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" id="setup-table-leading-to-vDu-zF-Fre"/>
+                            <constraint firstItem="setup-table" firstAttribute="top" secondItem="QYp-Yr-Ubk" secondAttribute="bottom" id="setup-table-top-to-QYp-Yr-Ubk"/>
+                            <constraint firstItem="setup-table" firstAttribute="trailing" secondItem="vDu-zF-Fre" secondAttribute="trailing" id="setup-table-trailing-to-vDu-zF-Fre"/>
+                        </constraints>
+                    </view>
+                    <connections>
+                        <outlet property="backButton" destination="setup-back" id="outlet-setup-back"/>
+                        <outlet property="header" destination="setup-header" id="outlet-setup-header"/>
+                        <outlet property="setupNavigationBar" destination="QYp-Yr-Ubk" id="setup-bar-outlet"/>
+                        <outlet property="startButton" destination="2OT-5n-FPK" id="setup-start-outlet"/>
+                        <outlet property="tableView" destination="setup-table" id="outlet-setup-table"/>
+                        <segue destination="yuo-Bi-sTB" kind="show" identifier="showRouteGuidance" id="LLF-OV-sqU"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="Ief-a0-LHa" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="701.52671755725191" y="-70.422535211267615"/>
+        </scene>
+        <!--RouteGuidance-->
+        <scene sceneID="uRN-Hk-fEO">
+            <objects>
+                <viewControllerPlaceholder storyboardName="RouteGuidance" id="yuo-Bi-sTB" sceneMemberID="viewController">
+                    <navigationItem key="navigationItem" id="0kA-rE-Tar"/>
+                </viewControllerPlaceholder>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="Csw-lO-T2I" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="1427" y="-70"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="RouteSetupDragHandle" width="24" height="24"/>
+        <image name="SearchFiltersBack" width="24" height="24"/>
+        <namedColor name="backgroundCanvas">
+            <color red="1" green="0.98039215803146362" blue="0.9529411792755127" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="backgroundInverse">
+            <color red="0.12156862765550613" green="0.11764705926179886" blue="0.13333332538604736" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="backgroundSurface">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="borderSubtle">
+            <color red="0.94901961088180542" green="0.94117647409439087" blue="0.93333333730697632" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="brandPrimary">
+            <color red="1" green="0.54117649793624878" blue="0.12156862765550613" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textOnBrand">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textOnInverse">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textPrimary">
+            <color red="0.12156862765550613" green="0.11764705926179886" blue="0.13333332538604736" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textSecondary">
+            <color red="0.27058824896812439" green="0.26274511218070984" blue="0.29019609093666077" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textTertiary">
+            <color red="0.47843137383460999" green="0.47058823704719543" blue="0.50196075439453125" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+    </resources>
+</document>

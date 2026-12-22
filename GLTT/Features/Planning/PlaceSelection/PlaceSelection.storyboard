@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25509" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="9Nb-L6-8zE">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25507"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--Place Selection View Controller-->
+        <scene sceneID="GFe-o3-OtC">
+            <objects>
+                <viewController storyboardIdentifier="PlaceSelectionViewController" id="9Nb-L6-8zE" customClass="PlaceSelectionViewController" customModule="GLTT" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="p6R-At-PdF">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="back">
+                                <rect key="frame" x="16" y="59" width="44" height="44"/>
+                                <accessibility key="accessibilityConfiguration" label="뒤로 가기"/>
+                                <buttonConfiguration key="configuration" style="plain" image="SearchFiltersBack"/>
+                                <connections>
+                                    <action selector="backButtonDidTap:" destination="9Nb-L6-8zE" eventType="touchUpInside" id="action-back"/>
+                                </connections>
+                            </button>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="장소 확정" textAlignment="center" lineBreakMode="tailTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="title">
+                                <rect key="frame" x="67" y="71" width="259" height="20.333333333333329"/>
+                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="17"/>
+                                <color key="textColor" name="textPrimary"/>
+                            </label>
+                            <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="progress">
+                                <rect key="frame" x="20" y="111" width="353" height="4"/>
+                                <subviews>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-1">
+                                        <rect key="frame" x="0.0" y="0.0" width="83.666666666666671" height="4"/>
+                                        <color key="backgroundColor" name="brandPrimary"/>
+                                    </view>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-2">
+                                        <rect key="frame" x="89.666666666666686" y="0.0" width="84" height="4"/>
+                                        <color key="backgroundColor" name="brandPrimary"/>
+                                    </view>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-3">
+                                        <rect key="frame" x="179.66666666666666" y="0.0" width="83.666666666666657" height="4"/>
+                                        <color key="backgroundColor" name="brandPrimary"/>
+                                    </view>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="progress-4">
+                                        <rect key="frame" x="269.33333333333331" y="0.0" width="83.666666666666686" height="4"/>
+                                        <color key="backgroundColor" name="backgroundDisabled"/>
+                                    </view>
+                                </subviews>
+                            </stackView>
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="intro">
+                                <rect key="frame" x="20" y="131" width="353" height="96"/>
+                                <subviews>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="STEP 3 / 4" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="step">
+                                        <rect key="frame" x="0.0" y="0.0" width="353" height="15.666666666666666"/>
+                                        <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="13"/>
+                                        <color key="textColor" name="textTertiary"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="16" id="step-min-height"/>
+                                        </constraints>
+                                    </label>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="prompt">
+                                        <rect key="frame" x="0.0" y="21.666666666666661" width="353" height="50.333333333333343"/>
+                                        <string key="text">카테고리별로 방문할 장소를
+1곳씩 골라주세요</string>
+                                        <fontDescription key="fontDescription" type="boldSystem" pointSize="21"/>
+                                        <color key="textColor" name="textPrimary"/>
+                                    </label>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="처음에는 랜덤으로 1곳이 선택되어 있어요." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="hint">
+                                        <rect key="frame" x="0.0" y="78" width="353" height="18"/>
+                                        <fontDescription key="fontDescription" type="system" pointSize="15"/>
+                                        <color key="textColor" name="textSecondary"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="hint-min-height"/>
+                                        </constraints>
+                                    </label>
+                                </subviews>
+                            </stackView>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" showsHorizontalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="tabs">
+                                <rect key="frame" x="20" y="243" width="353" height="44"/>
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="tab-stack">
+                                        <rect key="frame" x="0.0" y="0.0" width="370" height="44"/>
+                                        <subviews>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="tab-0">
+                                                <rect key="frame" x="0.0" y="0.0" width="50" height="44"/>
+                                                <buttonConfiguration key="configuration" style="plain" title="식당"/>
+                                                <connections>
+                                                    <action selector="categoryButtonDidTap:" destination="9Nb-L6-8zE" eventType="touchUpInside" id="action-tab-0"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="tab-1">
+                                                <rect key="frame" x="58" y="0.0" width="50" height="44"/>
+                                                <buttonConfiguration key="configuration" style="plain" title="카페"/>
+                                                <connections>
+                                                    <action selector="categoryButtonDidTap:" destination="9Nb-L6-8zE" eventType="touchUpInside" id="action-tab-1"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="tab-2">
+                                                <rect key="frame" x="116" y="0.0" width="81" height="44"/>
+                                                <buttonConfiguration key="configuration" style="plain" title="자연/힐링"/>
+                                                <connections>
+                                                    <action selector="categoryButtonDidTap:" destination="9Nb-L6-8zE" eventType="touchUpInside" id="action-tab-2"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="tab-3">
+                                                <rect key="frame" x="205" y="0.0" width="76" height="44"/>
+                                                <buttonConfiguration key="configuration" style="plain" title="액티비티"/>
+                                                <connections>
+                                                    <action selector="categoryButtonDidTap:" destination="9Nb-L6-8zE" eventType="touchUpInside" id="action-tab-3"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="tab-4">
+                                                <rect key="frame" x="289" y="0.0" width="81" height="44"/>
+                                                <buttonConfiguration key="configuration" style="plain" title="체험·문화"/>
+                                                <connections>
+                                                    <action selector="categoryButtonDidTap:" destination="9Nb-L6-8zE" eventType="touchUpInside" id="action-tab-4"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="tab-stack" firstAttribute="bottom" secondItem="tab-content" secondAttribute="bottom" id="c-tab-stack-bottom-tab-content"/>
+                                    <constraint firstItem="tab-stack" firstAttribute="height" secondItem="tab-frame" secondAttribute="height" id="c-tab-stack-height-tab-frame"/>
+                                    <constraint firstItem="tab-stack" firstAttribute="leading" secondItem="tab-content" secondAttribute="leading" id="c-tab-stack-leading-tab-content"/>
+                                    <constraint firstItem="tab-stack" firstAttribute="top" secondItem="tab-content" secondAttribute="top" id="c-tab-stack-top-tab-content"/>
+                                    <constraint firstItem="tab-stack" firstAttribute="trailing" secondItem="tab-content" secondAttribute="trailing" id="c-tab-stack-trailing-tab-content"/>
+                                </constraints>
+                                <viewLayoutGuide key="contentLayoutGuide" id="tab-content"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="tab-frame"/>
+                            </scrollView>
+                            <tableView clipsSubviews="YES" contentMode="scaleToFill" dataMode="prototypes" style="plain" rowHeight="-1" estimatedRowHeight="86" sectionHeaderHeight="22" sectionFooterHeight="22" translatesAutoresizingMaskIntoConstraints="NO" id="places">
+                                <rect key="frame" x="20" y="295" width="353" height="451"/>
+                                <color key="backgroundColor" name="backgroundCanvas"/>
+                                <color key="separatorColor" name="borderSubtle"/>
+                                <prototypes>
+                                    <tableViewCell contentMode="scaleToFill" selectionStyle="none" indentationWidth="10" reuseIdentifier="PlaceSelectionCell" rowHeight="76" id="place-cell" customClass="PlaceSelectionCell" customModule="GLTT" customModuleProvider="target">
+                                        <rect key="frame" x="0.0" y="50.333333969116211" width="353" height="76"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="place-cell" id="cell-content">
+                                            <rect key="frame" x="0.0" y="0.0" width="353" height="76"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                            <subviews>
+                                                <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="cell-row">
+                                                    <rect key="frame" x="12" y="17" width="329" height="42"/>
+                                                    <subviews>
+                                                        <imageView userInteractionEnabled="NO" contentMode="center" translatesAutoresizingMaskIntoConstraints="NO" id="selection-radio">
+                                                            <rect key="frame" x="0.0" y="10" width="22" height="22"/>
+                                                            <constraints>
+                                                                <constraint firstAttribute="width" constant="22" id="selection-radio-width"/>
+                                                                <constraint firstAttribute="height" constant="22" id="selection-radio-height"/>
+                                                            </constraints>
+                                                        </imageView>
+                                                        <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="2" translatesAutoresizingMaskIntoConstraints="NO" id="cell-text">
+                                                            <rect key="frame" x="40" y="0.33333333333333215" width="289" height="41.333333333333343"/>
+                                                            <subviews>
+                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="장소 이름" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="place-name">
+                                                                    <rect key="frame" x="0.0" y="0.0" width="289" height="20.333333333333332"/>
+                                                                    <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="17"/>
+                                                                    <color key="textColor" name="textPrimary"/>
+                                                                    <constraints>
+                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="24" priority="999" id="place-name-min-height"/>
+                                                                    </constraints>
+                                                                </label>
+                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="영업시간" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="place-hours">
+                                                                    <rect key="frame" x="0.0" y="24.333333333333329" width="289" height="17"/>
+                                                                    <fontDescription key="fontDescription" type="system" pointSize="14"/>
+                                                                    <color key="textColor" name="textTertiary"/>
+                                                                    <constraints>
+                                                                        <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="16" priority="999" id="place-hours-min-height"/>
+                                                                    </constraints>
+                                                                </label>
+                                                            </subviews>
+                                                        </stackView>
+                                                    </subviews>
+                                                </stackView>
+                                            </subviews>
+                                            <constraints>
+                                                <constraint firstItem="cell-row" firstAttribute="bottom" secondItem="cell-content" secondAttribute="bottom" constant="-10" id="c-cell-row-bottom-cell-content"/>
+                                                <constraint firstItem="cell-row" firstAttribute="leading" secondItem="cell-content" secondAttribute="leading" id="c-cell-row-leading-cell-content"/>
+                                                <constraint firstItem="cell-row" firstAttribute="top" secondItem="cell-content" secondAttribute="top" id="c-cell-row-top-cell-content"/>
+                                                <constraint firstItem="cell-row" firstAttribute="trailing" secondItem="cell-content" secondAttribute="trailing" id="c-cell-row-trailing-cell-content"/>
+                                            </constraints>
+                                        </tableViewCellContentView>
+                                        <connections>
+                                            <outlet property="hoursLabel" destination="place-hours" id="outlet-place-hours"/>
+                                            <outlet property="nameLabel" destination="place-name" id="outlet-place-name"/>
+                                            <outlet property="radioView" destination="selection-radio" id="outlet-selection-radio"/>
+                                            <outlet property="rowStack" destination="cell-row" id="outlet-cell-row"/>
+                                        </connections>
+                                    </tableViewCell>
+                                </prototypes>
+                            </tableView>
+                            <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="선택할 장소가 없어요." textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="empty">
+                                <rect key="frame" x="20" y="510.99999999999994" width="353" height="19.333333333333314"/>
+                                <fontDescription key="fontDescription" type="system" pointSize="16"/>
+                                <color key="textColor" name="textSecondary"/>
+                            </label>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="SearchFiltersScrollFade" translatesAutoresizingMaskIntoConstraints="NO" id="place-scroll-fade" userLabel="스크롤 하단 페이드">
+                                <rect key="frame" x="0.0" y="726" width="393" height="28"/>
+                            </imageView>
+                            <button opaque="NO" contentMode="scaleToFill" enabled="NO" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="next" colorLabel="IBBuiltInLabel-Red">
+                                <rect key="frame" x="20" y="764" width="353" height="54"/>
+                                <buttonConfiguration key="configuration" style="filled" title="다음" cornerStyle="capsule">
+                                    <color key="baseForegroundColor" name="textOnBrand"/>
+                                    <color key="baseBackgroundColor" name="brandPrimary"/>
+                                </buttonConfiguration>
+                                <connections>
+                                    <action selector="nextButtonDidTap:" destination="9Nb-L6-8zE" eventType="touchUpInside" id="action-next"/>
+                                    <segue destination="KeK-VO-OnI" kind="show" identifier="showRouteSetup" id="Ua5-DO-Ht1"/>
+                                </connections>
+                            </button>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="qi3-Q4-bOB"/>
+                        <color key="backgroundColor" name="backgroundCanvas"/>
+                        <constraints>
+                            <constraint firstItem="back" firstAttribute="height" constant="44" id="c-back-height-size"/>
+                            <constraint firstItem="back" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="16" id="c-back-leading-qi3-Q4-bOB"/>
+                            <constraint firstItem="back" firstAttribute="top" secondItem="qi3-Q4-bOB" secondAttribute="top" id="c-back-top-qi3-Q4-bOB"/>
+                            <constraint firstItem="back" firstAttribute="width" constant="44" id="c-back-width-size"/>
+                            <constraint firstItem="empty" firstAttribute="centerY" secondItem="places" secondAttribute="centerY" id="c-empty-centerY-places"/>
+                            <constraint firstItem="empty" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-empty-leading-qi3-Q4-bOB"/>
+                            <constraint firstItem="empty" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-20" id="c-empty-trailing-qi3-Q4-bOB"/>
+                            <constraint firstItem="intro" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-intro-leading-qi3-Q4-bOB"/>
+                            <constraint firstItem="intro" firstAttribute="top" secondItem="progress" secondAttribute="bottom" constant="16" id="c-intro-top-progress"/>
+                            <constraint firstItem="intro" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-20" id="c-intro-trailing-qi3-Q4-bOB"/>
+                            <constraint firstItem="next" firstAttribute="bottom" secondItem="qi3-Q4-bOB" secondAttribute="bottom" id="c-next-bottom-qi3-Q4-bOB"/>
+                            <constraint firstItem="next" firstAttribute="height" constant="54" id="c-next-height-size"/>
+                            <constraint firstItem="next" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-next-leading-qi3-Q4-bOB"/>
+                            <constraint firstItem="next" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-20" id="c-next-trailing-qi3-Q4-bOB"/>
+                            <constraint firstItem="places" firstAttribute="bottom" secondItem="next" secondAttribute="top" constant="-12" id="c-places-bottom-next"/>
+                            <constraint firstItem="places" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-places-leading-qi3-Q4-bOB"/>
+                            <constraint firstItem="places" firstAttribute="top" secondItem="tabs" secondAttribute="bottom" constant="10" id="c-places-top-tabs"/>
+                            <constraint firstItem="places" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-20" id="c-places-trailing-qi3-Q4-bOB"/>
+                            <constraint firstItem="progress" firstAttribute="height" constant="4" id="c-progress-height-size"/>
+                            <constraint firstItem="progress" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="24" id="c-progress-leading-qi3-Q4-bOB"/>
+                            <constraint firstItem="progress" firstAttribute="top" secondItem="back" secondAttribute="bottom" constant="14" id="c-progress-top-back"/>
+                            <constraint firstItem="progress" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-24" id="c-progress-trailing-qi3-Q4-bOB"/>
+                            <constraint firstItem="tabs" firstAttribute="height" relation="greaterThanOrEqual" constant="39" id="c-tabs-height-size"/>
+                            <constraint firstItem="tabs" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="20" id="c-tabs-leading-qi3-Q4-bOB"/>
+                            <constraint firstItem="tabs" firstAttribute="top" secondItem="intro" secondAttribute="bottom" constant="20" id="c-tabs-top-intro"/>
+                            <constraint firstItem="tabs" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-20" id="c-tabs-trailing-qi3-Q4-bOB"/>
+                            <constraint firstItem="title" firstAttribute="centerY" secondItem="back" secondAttribute="centerY" constant="2" id="c-title-centerY-back"/>
+                            <constraint firstItem="title" firstAttribute="leading" secondItem="qi3-Q4-bOB" secondAttribute="leading" constant="67" id="c-title-leading-qi3-Q4-bOB"/>
+                            <constraint firstItem="title" firstAttribute="trailing" secondItem="qi3-Q4-bOB" secondAttribute="trailing" constant="-67" id="c-title-trailing-qi3-Q4-bOB"/>
+                            <constraint firstItem="place-scroll-fade" firstAttribute="bottom" secondItem="places" secondAttribute="bottom" constant="2" id="place-fade-bottom"/>
+                            <constraint firstItem="place-scroll-fade" firstAttribute="leading" secondItem="p6R-At-PdF" secondAttribute="leading" id="place-fade-leading"/>
+                            <constraint firstItem="place-scroll-fade" firstAttribute="trailing" secondItem="p6R-At-PdF" secondAttribute="trailing" id="place-fade-trailing"/>
+                            <constraint firstItem="place-scroll-fade" firstAttribute="height" constant="28" id="place-fade-height"/>
+                        </constraints>
+                    </view>
+                    <connections>
+                        <outlet property="backButton" destination="back" id="outlet-back-button"/>
+                        <outlet property="categoryScrollView" destination="tabs" id="outlet-tabs"/>
+                        <outlet property="categoryStack" destination="tab-stack" id="outlet-tab-stack"/>
+                        <outlet property="emptyLabel" destination="empty" id="outlet-empty"/>
+                        <outlet property="hintLabel" destination="hint" id="outlet-hint"/>
+                        <outlet property="introStack" destination="intro" id="outlet-intro"/>
+                        <outlet property="nextButton" destination="next" id="outlet-next"/>
+                        <outlet property="progressStack" destination="progress" id="outlet-progress-stack"/>
+                        <outlet property="promptLabel" destination="prompt" id="outlet-prompt"/>
+                        <outlet property="scrollFadeView" destination="place-scroll-fade" id="outlet-place-scroll-fade"/>
+                        <outlet property="stepLabel" destination="step" id="outlet-step"/>
+                        <outlet property="tableView" destination="places" id="outlet-places"/>
+                        <outlet property="titleLabel" destination="title" id="outlet-title"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="Zqv-ni-yeV" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="1036" y="131"/>
+        </scene>
+        <!--RouteSetup-->
+        <scene sceneID="kvB-JB-gCo">
+            <objects>
+                <viewControllerPlaceholder storyboardName="RouteSetup" id="KeK-VO-OnI" sceneMemberID="viewController">
+                    <navigationItem key="navigationItem" id="FLq-Rb-cjh"/>
+                </viewControllerPlaceholder>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="Soy-hk-SG7" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="1831" y="131"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="SearchFiltersBack" width="24" height="24"/>
+        <image name="SearchFiltersScrollFade" width="402" height="28"/>
+        <namedColor name="backgroundCanvas">
+            <color red="1" green="0.98039215803146362" blue="0.9529411792755127" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="backgroundDisabled">
+            <color red="0.94901961088180542" green="0.94117647409439087" blue="0.93333333730697632" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="backgroundSurface">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="borderSubtle">
+            <color red="0.94901961088180542" green="0.94117647409439087" blue="0.93333333730697632" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="brandPrimary">
+            <color red="1" green="0.54117649793624878" blue="0.12156862765550613" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="iconPrimary">
+            <color red="0.12156862765550613" green="0.11764705926179886" blue="0.13333332538604736" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textOnBrand">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textPrimary">
+            <color red="0.12156862765550613" green="0.11764705926179886" blue="0.13333332538604736" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textSecondary">
+            <color red="0.27058824896812439" green="0.26274511218070984" blue="0.29019609093666077" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textTertiary">
+            <color red="0.47843137383460999" green="0.47058823704719543" blue="0.50196075439453125" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+    </resources>
+</document>
